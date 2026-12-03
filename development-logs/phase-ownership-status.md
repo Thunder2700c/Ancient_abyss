@@ -9,8 +9,10 @@ This file records the user's clarified completion state. It takes precedence ove
 ## Current continuation
 
 - **Phase 22 — Echo Dweller:** user's stated last completed Claude phase.
-- **Phase 23 — Harmonic barter:** partial implementation committed; see [phase23-harmonic-barter.md](phase23-harmonic-barter.md). The custom Padded Treads enchantment is not implemented; current named leather-boots reward is an explicitly documented placeholder. In-game validation remains outstanding.
-- **Phase 24–30:** pending.
+- **Phase 23 — Harmonic barter:** implemented and source-corrected; see [phase23-harmonic-barter.md](phase23-harmonic-barter.md). Trust gates now enforce Tier II at 10 and Tier III at 25. Padded Treads remains a scripted passive, not a native custom enchantment. In-game validation remains outstanding.
+- **Phase 24 — Resonant Warden:** implementation exists and received a neutral-ally pulse-targeting correction; see [phase24-resonant-warden.md](phase24-resonant-warden.md). In-game validation remains outstanding.
+- **Phase 25 — Tri-Citadel Earth Duo:** implementation exists and its temporary Mage barrier was changed from bedrock to breakable deepslate; see [phase25-earth-duo.md](phase25-earth-duo.md). In-game validation remains outstanding.
+- **Phases 26–30:** pending.
 
 Historical phase logs are retained as records of phase assignments/work tracking, not proof that every listed phase was completed.
 ## Phase 21 terrain quality pass (2026-11-15)
