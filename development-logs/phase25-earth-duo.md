@@ -5,7 +5,7 @@
 ### Tectonic Weft Mage
 - Added `meridian:tectonic_weft_mage` behavior entity, client entity, custom geometry, animations, render controller, and creative spawn egg.
 - The mage searches for nearby players and alternates two scripted attacks:
-  - Raises a 5-wide, 3-block-high temporary bedrock wall between itself and its target.
+  - Raises a 5-wide, 3-block-high temporary deepslate barrier between itself and its target.
   - Calls down three temporary hanging pointed-dripstone stalactites above/around the target. A delayed impact deals 6 damage only when the player remains in the strike area.
 - Attack blocks are placed only into air and self-clear after their short lifetime, avoiding permanent replacement of terrain and player structures.
 
@@ -33,6 +33,7 @@
 - Mage animation bone names were checked against the Mage model; Colossus shares the existing Resonant Warden animation and render controller with matching bone names.
 - Static checks confirmed startup wiring, entity spawn flags, three chain axes, non-collision, temporary attack-block cleanup, Mage attacks, and Colossus ram logic.
 - The Earth-duo JavaScript passed a syntax compilation check.
+- Follow-up safety correction: the temporary barrier uses breakable deepslate rather than unbreakable bedrock, and its temporary cleanup remains time-limited.
 
 ## Not yet verified in retail Bedrock
 - Visual quality of the two new models and the reused vanilla Evoker/Warden textures.
