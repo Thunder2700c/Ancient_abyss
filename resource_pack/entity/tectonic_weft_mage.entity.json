@@ -3,33 +3,18 @@
   "minecraft:client_entity": {
     "description": {
       "identifier": "meridian:tectonic_weft_mage",
-      "materials": {
-        "default": "entity_alphatest"
-      },
-      "textures": {
-        "default": "textures/entity/illager/evoker"
-      },
-      "geometry": {
-        "default": "geometry.tectonic_weft_mage"
-      },
+      "materials": {"default": "entity_alphatest"},
+      "textures": {"default": "textures/entity/ancient_abyss/tectonic_weft_mage"},
+      "geometry": {"default": "geometry.tectonic_weft_mage"},
       "animations": {
         "movement": "controller.animation.mage.movement",
         "idle": "animation.tectonic_weft_mage.idle",
         "walk": "animation.tectonic_weft_mage.walk",
         "look": "animation.tectonic_weft_mage.look"
       },
-      "scripts": {
-        "animate": [
-          "movement"
-        ]
-      },
-      "render_controllers": [
-        "controller.render.tectonic_weft_mage"
-      ],
-      "spawn_egg": {
-        "base_color": "#302a25",
-        "overlay_color": "#d28a3d"
-      }
+      "scripts": {"animate": ["movement"]},
+      "render_controllers": ["controller.render.tectonic_weft_mage"],
+      "spawn_egg": {"base_color": "#302a25", "overlay_color": "#d28a3d"}
     }
   }
 }
