@@ -331,6 +331,17 @@ function updateWardens() {
         continue;
       }
 
+      // Never pulse neutral/friendly custom entities. The family query narrows
+      // the scan to monsters; this explicit guard protects future custom allies
+      // if their entity definitions inherit the monster family.
+      hostiles = hostiles.filter((hostile) => {
+        if (hostile.id === warden.id || hostile.typeId === WARDEN_ID) return false;
+        try {
+          return !hostile.matches({ families: ["meridian_neutral"] });
+        } catch (error) {
+          return true;
+        }
+      });
       if (hostiles.length === 0) continue;
       const lastPulse = lastPulseTick.get(warden.id) ?? -PULSE_INTERVAL_TICKS;
       if (elapsedTicks - lastPulse < PULSE_INTERVAL_TICKS) continue;
