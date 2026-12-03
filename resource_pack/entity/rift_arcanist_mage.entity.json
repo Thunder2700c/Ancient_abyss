@@ -13,15 +13,14 @@
         "default": "geometry.tectonic_weft_mage"
       },
       "animations": {
+        "movement": "controller.animation.mage.movement",
         "idle": "animation.tectonic_weft_mage.idle",
         "walk": "animation.tectonic_weft_mage.walk",
         "look": "animation.tectonic_weft_mage.look"
       },
       "scripts": {
         "animate": [
-          "idle",
-          "walk",
-          "look"
+          "movement"
         ]
       },
       "render_controllers": [
