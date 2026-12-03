@@ -1,7 +1,7 @@
 // PHASE 23 — Harmonic Barter.
 import { EntityComponentTypes, GameMode, ItemStack } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { registerDwellerInteractHandler, getTrust, getTrustTier, chime } from "./echo_dweller.js";
+import { registerDwellerInteractHandler, getTrust, chime } from "./echo_dweller.js";
 
 const ANY_WOOL = "minecraft:__any_wool__";
 const TIERS = [
