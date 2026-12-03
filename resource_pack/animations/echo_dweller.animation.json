@@ -1,24 +1,112 @@
 {
   "format_version": "1.8.0",
   "animations": {
-    "animation.echo_dweller.general": {
+    "animation.echo_dweller.idle": {
       "loop": true,
+      "animation_length": 3,
       "bones": {
+        "body": {
+          "rotation": {
+            "0.0": [
+              4,
+              0,
+              0
+            ],
+            "1.5": [
+              7,
+              0,
+              0
+            ],
+            "3.0": [
+              4,
+              0,
+              0
+            ]
+          },
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "1.5": [
+              0,
+              0.6,
+              0
+            ],
+            "3.0": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
         "arms": {
-          "position": [0.0, -1.0, -1.0],
-          "rotation": ["-42.97 - this", 0.0, 0.0]
+          "rotation": {
+            "0.0": [
+              -12,
+              0,
+              -3
+            ],
+            "1.5": [
+              -7,
+              0,
+              0
+            ],
+            "3.0": [
+              -12,
+              0,
+              -3
+            ]
+          }
+        },
+        "leg0": {
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "leg1": {
+          "rotation": [
+            0,
+            0,
+            0
+          ]
         }
       }
     },
     "animation.echo_dweller.walk": {
-      "anim_time_update": "query.modified_distance_moved",
       "loop": true,
+      "anim_time_update": "query.modified_distance_moved",
       "bones": {
+        "body": {
+          "rotation": [
+            "10 + math.sin(query.anim_time * 6.283) * 2.5",
+            0,
+            0
+          ]
+        },
+        "arms": {
+          "rotation": [
+            "math.sin(query.anim_time * 6.283) * 12",
+            0,
+            0
+          ]
+        },
         "leg0": {
-          "rotation": ["(math.cos(query.anim_time * 38.17) * 40.0) - this", "-this", 0.0]
+          "rotation": [
+            "math.cos(query.anim_time * 38.17) * 38",
+            0,
+            0
+          ]
         },
         "leg1": {
-          "rotation": ["(math.cos(query.anim_time * 38.17 + 180) * 40.0) - this", "-this", 0.0]
+          "rotation": [
+            "math.cos(query.anim_time * 38.17 + 180) * 38",
+            0,
+            0
+          ]
         }
       }
     },
@@ -26,7 +114,11 @@
       "loop": true,
       "bones": {
         "head": {
-          "rotation": ["query.target_x_rotation", "query.target_y_rotation", 0.0]
+          "rotation": [
+            "query.target_x_rotation",
+            "query.target_y_rotation",
+            0
+          ]
         }
       }
     }
