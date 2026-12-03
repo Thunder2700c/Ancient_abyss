@@ -1,7 +1,7 @@
 // PHASE 23 — Harmonic Barter.
 import { EntityComponentTypes, GameMode, ItemStack } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { registerDwellerInteractHandler, getTrust, chime } from "./echo_dweller.js";
+import { registerDwellerInteractHandler, getTrust, getTrustTier, chime } from "./echo_dweller.js";
 
 const ANY_WOOL = "minecraft:__any_wool__";
 const TIERS = [
@@ -110,9 +110,13 @@ function showTradeResult(player,message,success) {
   try{player.sendMessage(prefix+message);}
   catch(error){console.warn("[Ancient Abyss] Could not send barter result: "+error);}
 }
+function requiredTrust(tierIndex) { return tierIndex === 0 ? 0 : tierIndex === 1 ? 10 : 25; }
 function executeTrade(player,tierIndex) {
   const tier=TIERS[tierIndex];
   if(!tier) return;
+  const trust=getTrust(player);
+  const required=requiredTrust(tierIndex);
+  if(trust<required){showTradeResult(player,"This tier requires "+required+" Echo Dweller trust. Current trust: "+trust+".",false);return;}
   const container=getInventory(player);
   if(!container){showTradeResult(player,"Your inventory is unavailable.",false);return;}
   const creative=isCreative(player);
@@ -164,13 +168,15 @@ function openTradeMenu(player) {
     .title("§bHarmonic Barter")
     .body(
       "§7Echo Dweller trust: §b"+trust+"§7 / 100\n"+
-      "§8Trust is earned through sculk clearing, pylon offerings and future Warden healing.\n"+
+      "§8Tier II unlocks at 10 trust; Tier III unlocks at 25 trust.\n"+
       "§7Padded Treads grant Speed I while sneaking; they do not mute vanilla sculk sensors."
     );
-  for(const tier of TIERS){
-    let status="§cInventory unavailable";
-    if(creative) status="§aCreative — materials not consumed";
-    else if(container){
+  for(let index=0;index<TIERS.length;index++){
+    const tier=TIERS[index];
+    const required=requiredTrust(index);
+    let status=trust<required ? "§cLocked — "+required+" trust required" : "§cInventory unavailable";
+    if(trust>=required && creative) status="§aCreative — materials not consumed";
+    else if(trust>=required && container){
       const missing=getMissingCosts(container,tier.costs);
       status=missing.length===0 ? "§aReady" : "§cMissing "+missing.join(", ");
     }
