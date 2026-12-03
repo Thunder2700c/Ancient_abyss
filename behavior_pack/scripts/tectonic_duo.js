@@ -239,8 +239,8 @@ function raiseBedrockBarrier(mage, target) {
       if (temporaryBlock(
         mage.dimension,
         { x, y: baseY + height, z },
-        "minecraft:bedrock",
-        "minecraft:bedrock",
+        "minecraft:deepslate",
+        "minecraft:deepslate",
         100
       )) {
         placed += 1;
@@ -250,7 +250,7 @@ function raiseBedrockBarrier(mage, target) {
 
   if (placed > 0) {
     playMageCast(mage.dimension, { x: centerX, y: baseY, z: centerZ }, 0.75);
-    target.onScreenDisplay.setActionBar("§6The Tectonic Mage raises a bedrock wall!");
+    target.onScreenDisplay.setActionBar("§6The Tectonic Mage raises a stone barrier!");
   }
 }
 
