@@ -4,7 +4,7 @@
 Feature implementation expanded and source-checked. In-game testing on the target retail Bedrock client is still pending.
 
 ## Implemented
-- Custom ActionFormData trade menu with all three PRD barter tiers.
+- Custom ActionFormData trade menu with three barter tiers; Tier II unlocks at 10 trust and Tier III at 25 trust (matching the existing Echo Dweller tier thresholds).
 - Inventory costs are counted across slots and rechecked on selection.
 - Inventory snapshots are restored if reward insertion fails.
 - Creative mode does not consume ingredients.
@@ -32,7 +32,7 @@ Feature implementation expanded and source-checked. In-game testing on the targe
 1. Vanilla sculk vibration suppression is not implemented. The verified public API surface does not expose a cancellable event for vanilla footstep vibration emission. Padded Treads currently grants a scripted sneaking-speed passive and tag; do not claim vanilla sculk sensors are bypassed.
 2. Native custom enchantment registration is not implemented. ItemEnchantableComponent adds/removes recognized enchantment types; it does not register new enchantment IDs. The scripted effect follows a documented community pattern for custom abilities.
 3. Warden-healing trust is deferred to Phase 24. addTrust(player, amount) is the integration point.
-4. The PRD does not define barter unlock thresholds; none are added to the barter menu.
+4. Tier unlock thresholds are implementation values already used by Echo Dweller trust tiers: Tier I at 0, Tier II at 10, Tier III at 25.
 5. The pylon has no survival recipe or generated village placement yet.
 
 ## API/source verification
@@ -68,6 +68,7 @@ Feature implementation expanded and source-checked. In-game testing on the targe
 - [ ] Padded Treads grants Speed I only while sneaking and wearing the boots.
 - [ ] Removing boots clears the tag on the next update.
 - [ ] All three trades work with enough materials and fail safely with insufficient materials or full inventory.
+- [ ] Tier II remains locked below 10 trust and Tier III remains locked below 25 trust; selection is revalidated when the form returns.
 - [ ] Multiplayer testing confirms inventory isolation.
 
 Static source verification is not a substitute for in-game testing.
