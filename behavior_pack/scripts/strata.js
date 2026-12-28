@@ -5,7 +5,7 @@
 // This module creates deterministic, player-proximal terrain across four large
 // scripted biome regions. It is an approximation, not four native Bedrock biome generators.
 
-import { world, system, BlockVolume } from "@minecraft/server";
+import { world, system, BlockVolume, ItemStack } from "@minecraft/server";
 import { getAbyss, isInAbyss } from "./dimension.js";
 import { sanctuarySteps } from "./sanctuary.js";
 import { biomeForChunk } from "./terrain/biome_selector.js";
@@ -869,6 +869,25 @@ function* buildInvertedCathedral(dimension, chunkX, chunkZ, biome) {
   put(dimension, centerX - 1, lowerY, centerZ - 1, centerX + 1, anchorY - 9, centerZ + 1, "meridian:polished_slate");
   yield;
   put(dimension, centerX, anchorY - 13, centerZ, centerX, anchorY - 13, centerZ, "meridian:void_lantern");
+  // Ruined Inverted Necropolis vault chest (PRD: rare Abyss Upgrade Templates & Resonant Cores!)
+  try {
+    const chestPos = { x: centerX, y: lowerY, z: centerZ + 2 };
+    const chestBlock = dimension.getBlock(chestPos);
+    if (chestBlock) {
+      chestBlock.setType("minecraft:chest");
+      const c = chestBlock.getComponent("minecraft:inventory")?.container;
+      if (c) {
+        const lootRoll = hash01(chunkX, chunkZ, 97);
+        c.setItem(0, new ItemStack("minecraft:echo_shard", 2));
+        c.setItem(1, new ItemStack("minecraft:crying_obsidian", 4));
+        if (lootRoll < 0.25) {
+          c.setItem(2, new ItemStack("meridian:abyss_upgrade_smithing_template", 1));
+        } else if (lootRoll < 0.65) {
+          c.setItem(2, new ItemStack("meridian:resonant_core", 1));
+        }
+      }
+    }
+  } catch (e) {}
   yield;
 }
 

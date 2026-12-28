@@ -13,9 +13,11 @@ const SHULKER_ID = "minecraft:shulker";
 const ELYTRA_ID = "minecraft:elytra";
 const CORE_ID = "meridian:null_core";
 
-const SCAN_RADIUS_XZ = 12;
-const SCAN_RADIUS_Y = 6;
-const SCAN_INTERVAL_TICKS = 100;
+const SCAN_RADIUS_XZ = 16;
+const SCAN_RADIUS_Y = 8;
+const SCAN_INTERVAL_TICKS = 40;
+const CHEST_SEARCH_XZ = 6;
+const CHEST_SEARCH_Y = 3;
 
 function frameKey(location) {
   return "meridian:end_ship_frame_" +
@@ -25,29 +27,33 @@ function frameKey(location) {
 }
 
 function findAdjacentChest(dimension, location) {
-  const offsets = [
-    { x: 0, y: 0, z: -1 },
-    { x: 0, y: 0, z: 1 },
-    { x: -1, y: 0, z: 0 },
-    { x: 1, y: 0, z: 0 },
-    { x: 0, y: -1, z: 0 },
-    { x: 0, y: 1, z: 0 }
-  ];
-  for (const offset of offsets) {
-    try {
-      const block = dimension.getBlock({
-        x: location.x + offset.x,
-        y: location.y + offset.y,
-        z: location.z + offset.z
-      });
-      if (block?.typeId === CHEST_ID) {
-        return block;
+  // Vanilla End Ship treasure chests sit ~2-4 blocks away along the side walls,
+  // not 1 block adjacent to the Elytra item frame. Search outward closest-first.
+  let bestChest;
+  let bestDistSq = Infinity;
+  for (let dx = -CHEST_SEARCH_XZ; dx <= CHEST_SEARCH_XZ; dx++) {
+    for (let dy = -CHEST_SEARCH_Y; dy <= CHEST_SEARCH_Y; dy++) {
+      for (let dz = -CHEST_SEARCH_XZ; dz <= CHEST_SEARCH_XZ; dz++) {
+        if (dx === 0 && dy === 0 && dz === 0) continue;
+        const distSq = dx * dx + dy * dy + dz * dz;
+        if (distSq >= bestDistSq) continue;
+        try {
+          const block = dimension.getBlock({
+            x: location.x + dx,
+            y: location.y + dy,
+            z: location.z + dz
+          });
+          if (block?.typeId === CHEST_ID) {
+            bestChest = block;
+            bestDistSq = distSq;
+          }
+        } catch (error) {
+          // Unloaded frame neighbors are skipped.
+        }
       }
-    } catch (error) {
-      // Unloaded frame neighbors are skipped.
     }
   }
-  return undefined;
+  return bestChest;
 }
 
 function ensureGuardian(dimension, location) {
@@ -104,6 +110,7 @@ function processElytraFrame(dimension, frameBlock) {
     try {
       container.setItem(emptySlot, new ItemStack(CORE_ID, 4));
       world.setDynamicProperty(coreKey, true);
+      dimension.playSound("block.amethyst_block.chime", chest.location, { volume: 1.0, pitch: 0.9 });
     } catch (error) {
       console.warn("[meridian] Could not insert Null Cores into End Ship chest: " + error);
       return;
