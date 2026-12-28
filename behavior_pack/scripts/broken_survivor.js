@@ -38,9 +38,22 @@ const SCAN_RADIUS = 24;
 const MAX_TOTEMS = 2;
 const YIELD_HP_RATIO = 0.1;
 
+// Always-visible red title above his censored/redacted name ("Kaelen" erased by Herobrine)
+const SURVIVOR_TAG = "§c§lTHE BROKEN SURVIVOR\n§4[§kKaelen§r§4]";
+const CENSORED_NAME = "§4[§kKaelen§r§4]";
+
 let tick = 0;
 const stateMap = new Map();
 const greetedPlayers = new Set();
+const introPlaying = new Set();
+
+function ensureNameTag(entity) {
+  try {
+    if (entity.nameTag !== SURVIVOR_TAG) {
+      entity.nameTag = SURVIVOR_TAG;
+    }
+  } catch (e) {}
+}
 
 function dist2(a, b) {
   const dx = a.x - b.x;
@@ -138,8 +151,8 @@ function popTotem(survivor, remaining) {
     for (const p of dim.getPlayers({ location: loc, maxDistance: 28 })) {
       p.sendMessage(
         remaining > 0
-          ? "§6[The Broken Survivor]§r §7His Totem shatters in golden sparks! (" + remaining + " left)"
-          : "§6[The Broken Survivor]§r §cHis final Totem breaks! No more second chances."
+          ? `${CENSORED_NAME}§r §7His Totem shatters in golden sparks! (${remaining} left)`
+          : `${CENSORED_NAME}§r §cHis final Totem breaks! No more second chances.`
       );
     }
   } catch (e) {}
@@ -160,36 +173,81 @@ function enterYieldState(survivor, attacker) {
   } catch (e) {}
 
   for (const p of survivor.dimension.getPlayers({ location: survivor.location, maxDistance: 28 })) {
-    p.sendMessage({ rawtext: [{ translate: "message.meridian.survivor_dialogue_yield" }] });
-    p.sendMessage("§7\"Defeating an old coward proves nothing against Him. Leave now... or step through the archway.\"");
+    try {
+      p.onScreenDisplay.setTitle("§c§lHE YIELDS", {
+        subtitle: `${CENSORED_NAME} §7drops his shield...`,
+        fadeInDuration: 10,
+        stayDuration: 60,
+        fadeOutDuration: 15,
+      });
+    } catch (e) {}
+    p.sendMessage(`${CENSORED_NAME} §c(THE BROKEN SURVIVOR)§r: §7"Enough... stop swinging. My fight ends here."`);
+    system.runTimeout(() => {
+      try {
+        if (p.isValid) p.sendMessage(`${CENSORED_NAME}§r: §7"Three lives wasted trying to keep you quiet... and you still hit like the dawn. Come talk to me."`);
+      } catch (e) {}
+    }, 45);
   }
 
   if (attacker && attacker.typeId === "minecraft:player") {
-    system.runTimeout(() => openSurrenderMenu(attacker, survivor), 25);
+    system.runTimeout(() => openSurrenderMenu(attacker, survivor), 75);
   }
+}
+
+function showLoreBranch(player, survivor, topic) {
+  let title = `${CENSORED_NAME} §c— The First Player`;
+  let body = "";
+  if (topic === "identity") {
+    body =
+      "He touches the jagged scar beneath his eye and stares at his own shaking hands.\n\n" +
+      "\"I had a name before this place. I swore I'd never forget it. When §4Him§r looked straight through me, the letters burned off my tag, off our banners, off my mind.\n\n" +
+      "Now all that renders is §4[§kKaelen§r§4]§r. Even when I die... when someone feeds the §5Hollow Receptacle§r... I wake up right back at this door, blade drawn, forgetting you ever spared me.\"";
+  } else if (topic === "herobrine") {
+    body =
+      "He lowers his voice to a terrified whisper.\n\n" +
+      "\"If you step through that archway, §lDO NOT STRIKE FIRST§r. Stand still in Adventure or Spectator and He may grant you §bSpecter's Clarity§r.\n\n" +
+      "When you fight Him: normal blades bounce off His §8Glitch Barrier§r — only §bAbyssalite§r cuts clean through.\n\n" +
+      "Watch for redstone torches summoning lightning, cobblestone cages, and §fthree phantom copies§r below 30% HP. And §cNEVER§r challenge Him in Creative or try to cheat His hall.\"";
+  }
+  const form = new ActionFormData()
+    .title(title)
+    .body(body)
+    .button("§7← Back to choices");
+  form.show(player).then(() => {
+    if (player.isValid && survivor?.isValid) openSurrenderMenu(player, survivor);
+  }).catch(() => {});
 }
 
 function openSurrenderMenu(player, survivor) {
   try {
     if (!player.isValid) return;
+    const isAmnesiac = world.getDynamicProperty("survivor_amnesiac_seen") === true;
+    const opening = isAmnesiac
+      ? "\"Wait... have we fought before? My shield broke in the exact same place...\""
+      : "\"Turn back while you still remember your own name. Beyond that void tear waits the thing that broke us all.\"";
     const form = new ActionFormData()
-      .title("§6The Broken Survivor's Ultimatum")
-      .body(
-        "He kneels among the soot, shield lowered, chest heaving.\n\n" +
-        "\"Turn back while you still remember your name. Beyond that void tear waits the thing that broke us all.\""
-      )
+      .title("§c§lTHE BROKEN SURVIVOR §r" + CENSORED_NAME)
+      .body("He kneels among the soot, shield lowered, chest heaving.\n\n" + opening)
+      .button("§e\"Who are you? What happened to your name?\"\n§8Learn the First Expedition's story")
+      .button("§b\"How do I survive Herobrine?\"\n§8Hear his combat warnings")
       .button("§aWalk Away Alive\n§8Spare him & leave the threshold")
       .button("§5Enter the Archway\n§8Cross the void tear to face Herobrine");
 
     form.show(player).then((res) => {
       if (res.canceled) return;
       if (res.selection === 0) {
-        player.sendMessage("§6[The Broken Survivor]§r §7\"Wise... stay quiet, and maybe He will forget you exist.\"");
+        showLoreBranch(player, survivor, "identity");
+      } else if (res.selection === 1) {
+        showLoreBranch(player, survivor, "herobrine");
+      } else if (res.selection === 2) {
+        player.sendMessage(`${CENSORED_NAME}§r: §7"Wise... stay quiet, and maybe He will forget your face too."`);
         try {
           player.addEffect("regeneration", 200, { amplifier: 0, showParticles: false });
           player.addEffect("resistance", 200, { amplifier: 0, showParticles: false });
         } catch (e) {}
-      } else if (res.selection === 1) {
+      } else if (res.selection === 3) {
+        world.setDynamicProperty("survivor_amnesiac_seen", true);
+        player.sendMessage(`${CENSORED_NAME}§r: §8"Then remember what I tried to forget."`);
         crossArchwayToHerobrine(player, survivor);
       }
     }).catch(() => {});
@@ -306,7 +364,48 @@ function doLavaDrop(survivor, target) {
   }
 }
 
+function playPreFightMonologue(survivor, target, greetKey) {
+  if (introPlaying.has(greetKey)) return;
+  introPlaying.add(greetKey);
+  const amnesiac = world.getDynamicProperty("survivor_amnesiac_seen") === true;
+  const beats = amnesiac
+    ? [
+        [0, `${CENSORED_NAME} §c(THE BROKEN SURVIVOR)§r: §7"Turn back. Please... just turn around."`],
+        [65, `${CENSORED_NAME}§r: §7"Why do I feel like I've begged you before? My hands remember the weight of your blade..."`],
+        [135, `${CENSORED_NAME}§r: §c"It doesn't matter. Your noise will wake Him again. Raise your weapon!"`],
+      ]
+    : [
+        [0, `${CENSORED_NAME} §c(THE BROKEN SURVIVOR)§r: §7"Stop. Don't take another step. Do you know what you just woke up?"`],
+        [65, `${CENSORED_NAME}§r: §7"I came down here first. Before the villages went silent. Before the sky turned black."`],
+        [135, `${CENSORED_NAME}§r: §7"My friends screamed when He found us. I lay under their armor holding my breath for three days."`],
+        [205, `${CENSORED_NAME}§r: §7"I had a name once... He peeled it straight out of the world. §4[§kKaelen§r§4]§7 is all that's left."`],
+        [275, `${CENSORED_NAME}§r: §c"I can't let your footsteps reach the Throne. Forgive me — I have to silence you."`],
+      ];
+
+  for (const [delay, line] of beats) {
+    system.runTimeout(() => {
+      try {
+        if (!target.isValid || !survivor.isValid) return;
+        target.sendMessage(line);
+        if (delay === 0) {
+          target.playSound("mob.warden.heartbeat", { volume: 0.9, pitch: 0.7 });
+        }
+        if (delay === beats[beats.length - 1][0]) {
+          target.onScreenDisplay.setTitle("§c§lTHE BROKEN SURVIVOR", {
+            subtitle: `${CENSORED_NAME} §7— Gatekeeper`,
+            fadeInDuration: 10,
+            stayDuration: 60,
+            fadeOutDuration: 15,
+          });
+          introPlaying.delete(greetKey);
+        }
+      } catch (e) {}
+    }, delay);
+  }
+}
+
 function updateSurvivor(survivor) {
+  ensureNameTag(survivor);
   const st = getState(survivor);
   const health = survivor.getComponent(EntityComponentTypes.Health);
 
@@ -334,11 +433,11 @@ function updateSurvivor(survivor) {
   const target = nearestTarget(survivor, SCAN_RADIUS);
   if (!target) return;
 
-  // Initial trauma warning line on approach (replays after Hollow Receptacle memory wipe!)
+  // Full movie-style pre-fight monologue on first approach (replays with déjà-vu after memory wipe!)
   const greetKey = survivor.id + ":" + target.id;
   if (!greetedPlayers.has(greetKey) && dist2(survivor.location, target.location) <= 256) {
     greetedPlayers.add(greetKey);
-    target.sendMessage({ rawtext: [{ translate: "message.meridian.survivor_dialogue_1" }] });
+    playPreFightMonologue(survivor, target, greetKey);
   }
 
   const dist = Math.sqrt(dist2(survivor.location, target.location));
@@ -503,6 +602,12 @@ export function initBrokenSurvivor() {
       if (event.deadEntity?.typeId !== SURVIVOR_ID) return;
       world.setDynamicProperty("survivor_defeated", true);
       stateMap.delete(event.deadEntity.id);
+    });
+
+    world.afterEvents.entitySpawn.subscribe((event) => {
+      if (event.entity?.typeId === SURVIVOR_ID) {
+        ensureNameTag(event.entity);
+      }
     });
 
     system.runInterval(tickLoop, TICK_INTERVAL);

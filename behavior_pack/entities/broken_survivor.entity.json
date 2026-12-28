@@ -65,7 +65,10 @@
         "is_pushable_by_piston": false
       },
       "minecraft:persistent": {},
-      "minecraft:nameable": {}
+      "minecraft:nameable": {
+        "always_show": true,
+        "allow_name_tagging": false
+      }
     },
     "events": {
       "minecraft:entity_spawned": {
