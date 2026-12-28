@@ -1,0 +1,35 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "meridian:herobrine",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/ancient_abyss/herobrine"
+      },
+      "geometry": {
+        "default": "geometry.herobrine"
+      },
+      "animations": {
+        "movement": "controller.animation.herobrine.movement",
+        "idle": "animation.herobrine.idle",
+        "glide": "animation.herobrine.glide",
+        "look": "animation.herobrine.look"
+      },
+      "scripts": {
+        "animate": [
+          "movement"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.herobrine"
+      ],
+      "spawn_egg": {
+        "base_color": "#0b0b10",
+        "overlay_color": "#ffffff"
+      }
+    }
+  }
+}

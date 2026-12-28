@@ -3,62 +3,30 @@
   "animations": {
     "animation.echo_dweller.idle": {
       "loop": true,
-      "animation_length": 3,
       "bones": {
         "body": {
-          "rotation": {
-            "0.0": [
-              4,
-              0,
-              0
-            ],
-            "1.5": [
-              7,
-              0,
-              0
-            ],
-            "3.0": [
-              4,
-              0,
-              0
-            ]
-          },
-          "position": {
-            "0.0": [
-              0,
-              0,
-              0
-            ],
-            "1.5": [
-              0,
-              0.6,
-              0
-            ],
-            "3.0": [
-              0,
-              0,
-              0
-            ]
-          }
+          "rotation": [
+            "1.5 + math.sin(query.life_time * 105.0) * 1.5",
+            0,
+            "math.sin(query.life_time * 52.5) * 0.8"
+          ],
+          "position": [
+            0,
+            "math.sin(query.life_time * 105.0) * 0.2",
+            0
+          ]
         },
         "arms": {
-          "rotation": {
-            "0.0": [
-              -12,
-              0,
-              -3
-            ],
-            "1.5": [
-              -7,
-              0,
-              0
-            ],
-            "3.0": [
-              -12,
-              0,
-              -3
-            ]
-          }
+          "position": [
+            0,
+            -0.5,
+            -1
+          ],
+          "rotation": [
+            "-42.0 + math.sin(query.life_time * 105.0) * 2.0",
+            0,
+            0
+          ]
         },
         "leg0": {
           "rotation": [
@@ -82,28 +50,38 @@
       "bones": {
         "body": {
           "rotation": [
-            "10 + math.sin(query.anim_time * 6.283) * 2.5",
+            "3.5 + math.abs(math.sin(query.anim_time * 38.17)) * 2.0",
             0,
+            "math.sin(query.anim_time * 38.17) * 2.4"
+          ],
+          "position": [
+            0,
+            "math.abs(math.sin(query.anim_time * 38.17)) * 0.45",
             0
           ]
         },
         "arms": {
+          "position": [
+            0,
+            -0.5,
+            -1
+          ],
           "rotation": [
-            "math.sin(query.anim_time * 6.283) * 12",
+            "-42.0 + math.sin(query.anim_time * 76.34) * 3.0",
             0,
             0
           ]
         },
         "leg0": {
           "rotation": [
-            "math.cos(query.anim_time * 38.17) * 38",
+            "math.cos(query.anim_time * 38.17) * 36.0",
             0,
             0
           ]
         },
         "leg1": {
           "rotation": [
-            "math.cos(query.anim_time * 38.17 + 180) * 38",
+            "math.cos(query.anim_time * 38.17 + 180.0) * 36.0",
             0,
             0
           ]

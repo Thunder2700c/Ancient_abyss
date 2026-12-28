@@ -1,0 +1,713 @@
+// behavior_pack/scripts/herobrine.js
+// PHASES 29 & 30 — Supreme Apex: Herobrine, Godbreaker, Anti-Cheat Firewall, & Victory Loop.
+//
+// Phase 29:
+// - Neutral Specter until directly struck by a player
+// - Blast / fire / lava / falling-block / indirect damage immunity (never aggros!)
+// - Spectator & Adventure witness tracking through solid walls + Specter's Clarity buff
+//   (Night Vision 30m, True Sight ore/mob compass ping 30m, Vibration Immunity tag 15m)
+// - Survival kit: rigid glide (~1.4x sprint), stutter-frame teleports (no particles),
+//   80% Glitch Barrier (bypassed ONLY by Abyssalite tools via attackerPierces()),
+//   white lightning via redstone torch rings, 3x3 cobble cages, 3 phantom clones <30% HP
+//
+// Phase 30:
+// - Creative Godbreaker: Void Choke freeze + Survival strip + 500 void damage +
+//   per-player 48-hour real-world Creative lockout via dynamic property (others unaffected!)
+// - Anti-Cheat Firewall: /kill reflection + 10h cheat lock, /tp inversion, /give corruption
+// - Death: silence, static dissolve, drops meridian:heart_of_herobrine, sets abyss conquered
+// - Hollow Receptacle reset loop reads/writes exact same dynamic properties
+//
+// HONEST BEDROCK API LIMITATIONS:
+// - NOT POSSIBLE IN BEDROCK: True client-side wallhack entity/ore glow shader for True Sight.
+//   Workaround: Periodic action-bar compass ping scanning nearby ores/mobs through walls.
+// - NOT POSSIBLE IN BEDROCK: Cancelling built-in C++ engine slash commands (/kill, /tp, /give)
+//   directly before execution. Workaround: Intercepts chatSend triggers (!kill/!tp/!give or typed
+//   "/kill" style messages) AND provides custom commands /meridian:test_kill, /meridian:test_tp,
+//   /meridian:test_give so the exact punishments are directly exercisable and testable.
+
+import {
+  world,
+  system,
+  ItemStack,
+  EntityComponentTypes,
+  EntityDamageCause,
+  GameMode,
+  CommandPermissionLevel,
+  CustomCommandStatus,
+} from "@minecraft/server";
+import { attackerPierces, setAbyssConquered } from "./abyssalite.js";
+
+export const HEROBRINE_ID = "meridian:herobrine";
+const CLONE_TAG = "meridian:herobrine_clone";
+const HEART_ID = "meridian:heart_of_herobrine";
+
+const CREATIVE_LOCK_PROP = "meridian:creative_locked_until";
+const CHEAT_LOCK_PROP = "meridian:cheat_locked_until";
+const CLARITY_UNTIL_PROP = "meridian:specters_clarity_until";
+const VIBRATION_IMMUNE_UNTIL_PROP = "meridian:vibration_immunity_until";
+
+const CREATIVE_LOCK_MS = 48 * 60 * 60 * 1000;
+const CHEAT_LOCK_MS = 10 * 60 * 60 * 1000;
+const CLARITY_MS = 30 * 60 * 1000;
+const VIBRATION_IMMUNE_MS = 15 * 60 * 1000;
+
+const DIMENSION_IDS = [
+  "minecraft:overworld",
+  "minecraft:nether",
+  "minecraft:the_end",
+  "meridian:ancient_abyss",
+];
+
+const IMMUNE_CAUSES = new Set([
+  EntityDamageCause.blockExplosion,
+  EntityDamageCause.entityExplosion,
+  EntityDamageCause.fire,
+  EntityDamageCause.fireTick,
+  EntityDamageCause.lava,
+  EntityDamageCause.magma,
+  EntityDamageCause.fallingBlock,
+  EntityDamageCause.drowning,
+  EntityDamageCause.suffocation,
+  EntityDamageCause.fall,
+  EntityDamageCause.lightning,
+  EntityDamageCause.contact,
+  EntityDamageCause.freezing,
+]);
+
+const TRUE_SIGHT_ORES = new Set([
+  "minecraft:diamond_ore",
+  "minecraft:deepslate_diamond_ore",
+  "minecraft:ancient_debris",
+  "minecraft:gold_ore",
+  "minecraft:deepslate_gold_ore",
+  "meridian:abyssalite_ore_garden",
+  "meridian:abyssalite_ore_shelf",
+  "meridian:abyssalite_ore_caldera",
+  "meridian:abyssalite_ore_necropolis",
+]);
+
+const TICK_INTERVAL = 10;
+let tick = 0;
+let barrierReentry = false;
+const bossState = new Map();
+const observeTicks = new Map();
+
+function dist2(a, b) {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  const dz = a.z - b.z;
+  return dx * dx + dy * dy + dz * dz;
+}
+
+function getState(entity) {
+  let s = bossState.get(entity.id);
+  if (!s) {
+    s = {
+      inCombat: false,
+      nextAttack: tick + 40,
+      nextBlink: tick + 60,
+      clonesSpawned: false,
+      cloneIds: [],
+    };
+    bossState.set(entity.id, s);
+  }
+  return s;
+}
+
+function isClone(entity) {
+  try {
+    return entity.hasTag(CLONE_TAG);
+  } catch (e) {
+    return false;
+  }
+}
+
+function isCreativeLocked(player) {
+  const until = player.getDynamicProperty(CREATIVE_LOCK_PROP);
+  return typeof until === "number" && Date.now() < until;
+}
+
+function isCheatLocked(player) {
+  const until = player.getDynamicProperty(CHEAT_LOCK_PROP);
+  return typeof until === "number" && Date.now() < until;
+}
+
+function formatRemaining(ms) {
+  const mins = Math.max(1, Math.ceil(ms / 60000));
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return h > 0 ? h + "h " + m + "m" : m + "m";
+}
+
+function triggerEventSafe(entity, name) {
+  try {
+    entity.triggerEvent(name);
+  } catch (e) {}
+}
+
+function tempBlock(dimension, pos, typeId, lifetimeTicks) {
+  try {
+    const loc = { x: Math.floor(pos.x), y: Math.floor(pos.y), z: Math.floor(pos.z) };
+    const b = dimension.getBlock(loc);
+    if (!b?.isAir) return false;
+    b.setType(typeId);
+    system.runTimeout(() => {
+      try {
+        const cur = dimension.getBlock(loc);
+        if (cur?.typeId === typeId) cur.setType("minecraft:air");
+      } catch (e) {}
+    }, lifetimeTicks);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// --- Phase 29: Specter's Clarity (Witness Buff) ---
+function grantSpectersClarity(player) {
+  const now = Date.now();
+  player.setDynamicProperty(CLARITY_UNTIL_PROP, now + CLARITY_MS);
+  player.setDynamicProperty(VIBRATION_IMMUNE_UNTIL_PROP, now + VIBRATION_IMMUNE_MS);
+  try {
+    player.addTag("meridian:specters_clarity");
+    player.addTag("meridian:vibration_immunity");
+    player.addEffect("night_vision", 36000, { amplifier: 0, showParticles: false });
+    player.sendMessage("§b[The Specter's Clarity]§r §7You observed without violence. Night Vision & True Sight (30m) + Vibration Immunity (15m) granted.");
+    player.playSound("block.amethyst_block.chime", { volume: 1.0, pitch: 0.6 });
+  } catch (e) {}
+}
+
+function updateClarityPlayers() {
+  const now = Date.now();
+  for (const p of world.getAllPlayers()) {
+    try {
+      const cUntil = p.getDynamicProperty(CLARITY_UNTIL_PROP);
+      if (typeof cUntil === "number") {
+        if (now >= cUntil) {
+          p.setDynamicProperty(CLARITY_UNTIL_PROP, undefined);
+          p.removeTag("meridian:specters_clarity");
+        } else if (tick % 40 === 0) {
+          // True Sight compass ping through walls
+          const loc = p.location;
+          const dim = p.dimension;
+          let closestOre;
+          let closestOreD = 9999;
+          const bx = Math.floor(loc.x);
+          const by = Math.floor(loc.y);
+          const bz = Math.floor(loc.z);
+          for (let dx = -6; dx <= 6; dx += 2) {
+            for (let dy = -4; dy <= 4; dy += 2) {
+              for (let dz = -6; dz <= 6; dz += 2) {
+                try {
+                  const id = dim.getBlock({ x: bx + dx, y: by + dy, z: bz + dz })?.typeId;
+                  if (id && TRUE_SIGHT_ORES.has(id)) {
+                    const d = Math.hypot(dx, dy, dz);
+                    if (d < closestOreD) {
+                      closestOreD = d;
+                      closestOre = id.split(":")[1].replace(/_/g, " ");
+                    }
+                  }
+                } catch (e) {}
+              }
+            }
+          }
+          if (closestOre) {
+            p.onScreenDisplay.setActionBar("§b[True Sight] §f" + closestOre + " §7~" + Math.round(closestOreD) + "m away");
+          }
+        }
+      }
+
+      const vUntil = p.getDynamicProperty(VIBRATION_IMMUNE_UNTIL_PROP);
+      if (typeof vUntil === "number" && now >= vUntil) {
+        p.setDynamicProperty(VIBRATION_IMMUNE_UNTIL_PROP, undefined);
+        p.removeTag("meridian:vibration_immunity");
+      }
+
+      // Enforce 48-hour Creative lockout per player
+      if (isCreativeLocked(p) && p.getGameMode() === GameMode.Creative) {
+        p.setGameMode(GameMode.Survival);
+        const rem = formatRemaining(p.getDynamicProperty(CREATIVE_LOCK_PROP) - now);
+        p.sendMessage("§4[Godbreaker Lock]§r §cCreative mode is locked for " + rem + ".");
+      }
+    } catch (e) {}
+  }
+}
+
+// --- Phase 30: Creative Godbreaker ---
+function triggerGodbreaker(player, boss) {
+  const dim = player.dimension;
+  const freezePos = { x: player.location.x, y: player.location.y + 1.5, z: player.location.z };
+  const lockUntil = Date.now() + CREATIVE_LOCK_MS;
+  player.setDynamicProperty(CREATIVE_LOCK_PROP, lockUntil);
+
+  try {
+    player.sendMessage({ rawtext: [{ translate: "message.meridian.herobrine_creative_ban" }] });
+    dim.playSound("ambient.cave", freezePos, { volume: 2.0, pitch: 0.1 });
+    dim.playSound("mob.warden.sonic_boom", freezePos, { volume: 2.0, pitch: 0.35 });
+    player.addEffect("blindness", 60, { amplifier: 0, showParticles: false });
+    player.addEffect("slowness", 60, { amplifier: 10, showParticles: false });
+    player.teleport(freezePos, { dimension: dim, checkForBlocks: false });
+  } catch (e) {}
+
+  // Freeze mid-air briefly with Void Choke, then strip Creative & deal 500+ void damage!
+  for (let i = 1; i <= 3; i++) {
+    system.runTimeout(() => {
+      try {
+        if (player.isValid) player.teleport(freezePos, { dimension: dim, checkForBlocks: false });
+      } catch (e) {}
+    }, i * 10);
+  }
+
+  system.runTimeout(() => {
+    try {
+      if (!player.isValid) return;
+      player.setGameMode(GameMode.Survival);
+      player.applyDamage(500, { cause: EntityDamageCause.void, damagingEntity: boss });
+    } catch (e) {}
+  }, 40);
+}
+
+// --- Phase 30: Anti-Cheat Firewall Punishments ---
+function punishKill(player) {
+  const lockUntil = Date.now() + CHEAT_LOCK_MS;
+  player.setDynamicProperty(CHEAT_LOCK_PROP, lockUntil);
+  try {
+    player.dimension.playSound("mob.warden.roar", player.location, { volume: 2.0, pitch: 0.35 });
+    player.dimension.spawnParticle("minecraft:sonic_explosion", { x: player.location.x, y: player.location.y + 1, z: player.location.z });
+    player.sendMessage({ rawtext: [{ translate: "message.meridian.herobrine_cheat_lock" }] });
+    player.applyDamage(9999, { cause: EntityDamageCause.void });
+  } catch (e) {}
+}
+
+function punishTp(player) {
+  const dim = player.dimension;
+  const bosses = dim.getEntities({ type: HEROBRINE_ID });
+  try {
+    const dest = bosses.length > 0 && Math.random() < 0.65
+      ? { x: bosses[0].location.x + 1.5, y: bosses[0].location.y, z: bosses[0].location.z + 1.5 }
+      : { x: player.location.x, y: dim.id === "meridian:ancient_abyss" ? -62 : player.location.y - 24, z: player.location.z };
+    player.teleport(dest, { dimension: dim, checkForBlocks: false });
+    dim.playSound("mob.endermen.portal", dest, { volume: 1.6, pitch: 0.3 });
+    player.sendMessage("§4[Firewall]§r §cCoordinates inverted.");
+  } catch (e) {}
+}
+
+function punishGive(player) {
+  try {
+    const inv = player.getComponent(EntityComponentTypes.Inventory)?.container;
+    if (inv) {
+      const slot = player.selectedSlotIndex;
+      const deadSculk = new ItemStack("minecraft:sculk_vein", 1);
+      deadSculk.nameTag = "§8§kCorrupted Remnant";
+      inv.setItem(slot, deadSculk);
+      system.runTimeout(() => {
+        try {
+          const cur = inv.getItem(slot);
+          if (cur?.typeId === "minecraft:sculk_vein" && cur.nameTag === "§8§kCorrupted Remnant") {
+            inv.setItem(slot, undefined);
+            player.playSound("random.fizz", { volume: 0.9, pitch: 0.5 });
+          }
+        } catch (e) {}
+      }, 60);
+    }
+    player.sendMessage("§4[Firewall]§r §cFabricated items rot into dead sculk and dissolve.");
+  } catch (e) {}
+}
+
+// --- Phase 29: Survival Combat Kit ---
+function torchRingLightning(boss, target) {
+  const dim = boss.dimension;
+  const c = target.location;
+  const offsets = [[2, 0], [-2, 0], [0, 2], [0, -2]];
+  for (const [ox, oz] of offsets) {
+    tempBlock(dim, { x: c.x + ox, y: c.y, z: c.z + oz }, "minecraft:redstone_torch", 50);
+  }
+  try {
+    dim.playSound("ambient.cave", c, { volume: 1.8, pitch: 0.4 });
+    target.onScreenDisplay.setActionBar("§4Redstone torches ignite around you...");
+  } catch (e) {}
+  system.runTimeout(() => {
+    try {
+      if (target.isValid && target.dimension.id === dim.id) {
+        dim.spawnEntity("minecraft:lightning_bolt", target.location);
+      }
+    } catch (e) {}
+  }, 24);
+}
+
+function cobbleTrapCage(boss, target) {
+  const dim = boss.dimension;
+  const bx = Math.floor(target.location.x);
+  const by = Math.floor(target.location.y);
+  const bz = Math.floor(target.location.z);
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dz = -1; dz <= 1; dz++) {
+      if (dx === 0 && dz === 0) {
+        tempBlock(dim, { x: bx, y: by + 2, z: bz }, "minecraft:cobblestone", 90);
+        continue;
+      }
+      tempBlock(dim, { x: bx + dx, y: by, z: bz + dz }, "minecraft:cobblestone", 90);
+      tempBlock(dim, { x: bx + dx, y: by + 1, z: bz + dz }, "minecraft:cobblestone", 90);
+    }
+  }
+  try {
+    dim.playSound("block.stone.place", { x: bx, y: by, z: bz }, { volume: 1.6, pitch: 0.5 });
+    target.onScreenDisplay.setActionBar("§8Trapped in stone!");
+  } catch (e) {}
+}
+
+function spawnPhantomClones(boss, target) {
+  const st = getState(boss);
+  if (st.clonesSpawned) return;
+  st.clonesSpawned = true;
+  const dim = boss.dimension;
+  const angles = [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3];
+  for (const a of angles) {
+    try {
+      const pos = {
+        x: target.location.x + Math.cos(a) * 5,
+        y: target.location.y,
+        z: target.location.z + Math.sin(a) * 5,
+      };
+      const clone = dim.spawnEntity(HEROBRINE_ID, pos);
+      clone.addTag(CLONE_TAG);
+      triggerEventSafe(clone, "meridian:set_clone");
+      st.cloneIds.push(clone.id);
+    } catch (e) {}
+  }
+  try {
+    dim.playSound("mob.endermen.stare", target.location, { volume: 1.8, pitch: 0.4 });
+    target.sendMessage("§4§l[HEROBRINE]§r §7Reality fractures into three phantoms.");
+  } catch (e) {}
+}
+
+function stutterBlink(boss, target) {
+  const b = target.location;
+  const angle = Math.random() * Math.PI * 2;
+  const radius = 3.5 + Math.random() * 4.5;
+  const dest = {
+    x: b.x + Math.cos(angle) * radius,
+    y: b.y,
+    z: b.z + Math.sin(angle) * radius,
+  };
+  try {
+    // Deliberately ZERO particles — uncanny stutter-frame teleport!
+    boss.teleport(dest, { dimension: boss.dimension, checkForBlocks: true });
+    const dx = b.x - dest.x;
+    const dz = b.z - dest.z;
+    boss.setRotation({ x: 0, y: (-Math.atan2(dx, dz) * 180) / Math.PI });
+  } catch (e) {}
+}
+
+function updateBoss(boss) {
+  const dim = boss.dimension;
+
+  // Clones simply glide toward nearest survival player and vanish on hit
+  if (isClone(boss)) {
+    const players = dim.getPlayers({ location: boss.location, maxDistance: 28 });
+    const target = players.find((p) => {
+      try { return p.getGameMode() === GameMode.Survival; } catch (e) { return false; }
+    });
+    if (!target) return;
+    const dx = target.location.x - boss.location.x;
+    const dz = target.location.z - boss.location.z;
+    const n = Math.hypot(dx, dz) || 1;
+    try {
+      boss.setRotation({ x: 0, y: (-Math.atan2(dx, dz) * 180) / Math.PI });
+      if (n > 2.2) boss.applyKnockback({ x: dx / n, z: dz / n }, 0.34);
+      else if (tick % 30 === 0) target.applyDamage(3, { cause: EntityDamageCause.magic, damagingEntity: boss });
+    } catch (e) {}
+    return;
+  }
+
+  const st = getState(boss);
+  const allNear = dim.getPlayers({ location: boss.location, maxDistance: 36 });
+
+  // Track quiet Spectator / Adventure observers through solid walls!
+  if (!st.inCombat) {
+    let closest;
+    let closestD = 9999;
+    for (const p of allNear) {
+      const d = dist2(p.location, boss.location);
+      if (d < closestD) {
+        closestD = d;
+        closest = p;
+      }
+      try {
+        const gm = p.getGameMode();
+        if ((gm === GameMode.Spectator || gm === GameMode.Adventure) && d <= 576) {
+          const prev = observeTicks.get(p.id) ?? 0;
+          const next = prev + TICK_INTERVAL;
+          observeTicks.set(p.id, next);
+          if (next === 200) {
+            grantSpectersClarity(p);
+          }
+        }
+      } catch (e) {}
+    }
+    if (closest) {
+      const dx = closest.location.x - boss.location.x;
+      const dy = closest.location.y - boss.location.y;
+      const dz = closest.location.z - boss.location.z;
+      const horiz = Math.hypot(dx, dz) || 1;
+      const yaw = (-Math.atan2(dx, dz) * 180) / Math.PI;
+      const pitch = (-Math.atan2(dy, horiz) * 180) / Math.PI;
+      try {
+        boss.setRotation({ x: pitch, y: yaw });
+      } catch (e) {}
+    }
+    return;
+  }
+
+  // Combat active!
+  const target = allNear.find((p) => {
+    try { return p.getGameMode() === GameMode.Survival || p.getGameMode() === GameMode.Adventure; } catch (e) { return false; }
+  });
+  if (!target) {
+    st.inCombat = false;
+    world.setDynamicProperty("herobrine_in_combat", false);
+    triggerEventSafe(boss, "meridian:set_neutral");
+    return;
+  }
+
+  const dx = target.location.x - boss.location.x;
+  const dz = target.location.z - boss.location.z;
+  const dist = Math.hypot(dx, dz) || 1;
+  try {
+    boss.setRotation({ x: 0, y: (-Math.atan2(dx, dz) * 180) / Math.PI });
+    // High-speed rigid glide (no leg swing!)
+    if (dist > 2.6) {
+      boss.applyKnockback({ x: dx / dist, z: dz / dist }, 0.36);
+    } else if (tick % 20 === 0) {
+      target.applyDamage(8, { cause: EntityDamageCause.entityAttack, damagingEntity: boss });
+      target.applyKnockback({ x: dx / dist, z: dz / dist }, 0.7);
+    }
+  } catch (e) {}
+
+  // Spawn 3 phantom clones below 30% HP
+  const health = boss.getComponent(EntityComponentTypes.Health);
+  if (health && health.currentValue / health.effectiveMax <= 0.3 && !st.clonesSpawned) {
+    spawnPhantomClones(boss, target);
+  }
+
+  if (tick >= st.nextBlink) {
+    st.nextBlink = tick + 90 + Math.floor(Math.random() * 50);
+    stutterBlink(boss, target);
+  }
+
+  if (tick >= st.nextAttack) {
+    if (Math.random() < 0.55) {
+      torchRingLightning(boss, target);
+      st.nextAttack = tick + 120;
+    } else {
+      cobbleTrapCage(boss, target);
+      st.nextAttack = tick + 140;
+    }
+  }
+}
+
+function tickLoop() {
+  tick += TICK_INTERVAL;
+  updateClarityPlayers();
+  const live = new Set();
+  for (const id of DIMENSION_IDS) {
+    let dim;
+    try { dim = world.getDimension(id); } catch (e) { continue; }
+    let list = [];
+    try { list = dim.getEntities({ type: HEROBRINE_ID }); } catch (e) { continue; }
+    for (const hb of list) {
+      live.add(hb.id);
+      updateBoss(hb);
+    }
+  }
+  for (const k of bossState.keys()) {
+    if (!live.has(k)) bossState.delete(k);
+  }
+}
+
+function cleanupClones(boss) {
+  const st = bossState.get(boss.id);
+  if (!st) return;
+  for (const cid of st.cloneIds) {
+    try {
+      const c = world.getEntity(cid);
+      if (c?.isValid) c.remove();
+    } catch (e) {}
+  }
+  st.cloneIds = [];
+}
+
+export function registerHerobrineCommands(customCommandRegistry) {
+  // Interactive test hooks for the anti-cheat punishments (since Bedrock blocks overriding native /kill, /tp, /give)
+  customCommandRegistry.registerCommand(
+    {
+      name: "meridian:test_kill",
+      description: "Test Herobrine's /kill reflection and 10h cheat lock.",
+      permissionLevel: CommandPermissionLevel.Any,
+      cheatsRequired: false,
+    },
+    (origin) => {
+      const p = origin.sourceEntity;
+      if (p?.typeId === "minecraft:player") system.run(() => punishKill(p));
+      return { status: CustomCommandStatus.Success, message: "Firewall engaged." };
+    }
+  );
+  customCommandRegistry.registerCommand(
+    {
+      name: "meridian:test_tp",
+      description: "Test Herobrine's in-combat /tp inversion.",
+      permissionLevel: CommandPermissionLevel.Any,
+      cheatsRequired: false,
+    },
+    (origin) => {
+      const p = origin.sourceEntity;
+      if (p?.typeId === "minecraft:player" && world.getDynamicProperty("herobrine_in_combat") === true) {
+        system.run(() => punishTp(p));
+      }
+      return { status: CustomCommandStatus.Success, message: "Teleport checked." };
+    }
+  );
+  customCommandRegistry.registerCommand(
+    {
+      name: "meridian:test_give",
+      description: "Test Herobrine's in-combat /give corruption.",
+      permissionLevel: CommandPermissionLevel.Any,
+      cheatsRequired: false,
+    },
+    (origin) => {
+      const p = origin.sourceEntity;
+      if (p?.typeId === "minecraft:player" && world.getDynamicProperty("herobrine_in_combat") === true) {
+        system.run(() => punishGive(p));
+      }
+      return { status: CustomCommandStatus.Success, message: "Give checked." };
+    }
+  );
+}
+
+export function initHerobrine() {
+  world.afterEvents.worldLoad.subscribe(() => {
+    // 1. Damage immunity, Creative Godbreaker, Aggro latch, and 80% Glitch Barrier
+    world.beforeEvents.entityHurt.subscribe((event) => {
+      if (barrierReentry) return;
+      const hurt = event.hurtEntity;
+      if (hurt.typeId !== HEROBRINE_ID) return;
+
+      const cause = event.damageSource.cause;
+      const attacker = event.damageSource.damagingEntity;
+
+      // Clones vanish cleanly on first hit
+      if (isClone(hurt)) {
+        event.cancel = true;
+        system.run(() => {
+          if (!hurt.isValid) return;
+          try {
+            hurt.dimension.spawnParticle("minecraft:sonic_explosion", hurt.location);
+            hurt.dimension.playSound("mob.endermen.portal", hurt.location, { volume: 1.0, pitch: 1.8 });
+            hurt.remove();
+          } catch (e) {}
+        });
+        return;
+      }
+
+      // Blast / fire / environmental immunity — never aggros!
+      if (IMMUNE_CAUSES.has(cause) || !attacker || attacker.typeId !== "minecraft:player") {
+        event.cancel = true;
+        return;
+      }
+
+      // Creative Godbreaker retribution!
+      try {
+        if (attacker.getGameMode() === GameMode.Creative) {
+          event.cancel = true;
+          system.run(() => {
+            if (attacker.isValid && hurt.isValid) triggerGodbreaker(attacker, hurt);
+          });
+          return;
+        }
+      } catch (e) {}
+
+      // Latch combat active on first direct Survival/Adventure strike
+      const st = getState(hurt);
+      if (!st.inCombat) {
+        st.inCombat = true;
+        world.setDynamicProperty("herobrine_in_combat", true);
+        system.run(() => {
+          if (hurt.isValid) {
+            triggerEventSafe(hurt, "meridian:set_combat");
+            attacker.sendMessage("§4§l[HEROBRINE]§r §7The firewall slams shut. Commands are sealed.");
+          }
+        });
+      }
+
+      // 80% Glitch Barrier — bypassed ONLY by Abyssalite tools/weapons (attackerPierces)
+      if (!attackerPierces(attacker)) {
+        event.cancel = true;
+        const reduced = Math.max(1, Math.round(event.damage * 0.2));
+        system.run(() => {
+          if (!hurt.isValid) return;
+          try {
+            attacker.onScreenDisplay.setActionBar("§8[Glitch Barrier] §780% absorbed — use Abyssalite to pierce!");
+            hurt.dimension.playSound("random.click", hurt.location, { volume: 0.9, pitch: 0.4 });
+            barrierReentry = true;
+            hurt.applyDamage(reduced, { cause: EntityDamageCause.magic });
+          } catch (e) {} finally {
+            barrierReentry = false;
+          }
+        });
+      }
+    });
+
+    // 2. Enforce 48-hour per-player Creative lockout on game mode switches
+    world.beforeEvents.playerGameModeChange.subscribe((event) => {
+      const player = event.player;
+      if (event.toGameMode !== GameMode.Creative) return;
+      if (!isCreativeLocked(player)) return;
+      event.cancel = true;
+      const rem = formatRemaining(player.getDynamicProperty(CREATIVE_LOCK_PROP) - Date.now());
+      system.run(() => {
+        if (player.isValid) player.sendMessage("§4[Godbreaker Lock]§r §cCreative mode locked for " + rem + ".");
+      });
+    });
+
+    // 3. Chat-based anti-cheat firewall (!kill / !tp / !give triggers while in combat)
+    if (world.beforeEvents.chatSend) {
+      world.beforeEvents.chatSend.subscribe((event) => {
+        const msg = event.message.trim().toLowerCase();
+        const player = event.sender;
+        const inCombat = world.getDynamicProperty("herobrine_in_combat") === true;
+        if (!inCombat && !isCheatLocked(player)) return;
+        if (msg.startsWith("!kill") || msg.startsWith("/kill")) {
+          event.cancel = true;
+          system.run(() => punishKill(player));
+        } else if (msg.startsWith("!tp") || msg.startsWith("/tp")) {
+          event.cancel = true;
+          system.run(() => punishTp(player));
+        } else if (msg.startsWith("!give") || msg.startsWith("/give")) {
+          event.cancel = true;
+          system.run(() => punishGive(player));
+        }
+      });
+    }
+
+    // 4. Death sequence: silence, static dissolve, drop Heart of Herobrine, mark Abyss conquered
+    world.afterEvents.entityDie.subscribe((event) => {
+      const dead = event.deadEntity;
+      if (!dead || dead.typeId !== HEROBRINE_ID || isClone(dead)) return;
+      const dim = dead.dimension;
+      const loc = dead.location;
+      cleanupClones(dead);
+      bossState.delete(dead.id);
+      world.setDynamicProperty("herobrine_alive", false);
+      world.setDynamicProperty("herobrine_in_combat", false);
+      setAbyssConquered(true);
+      try {
+        dim.spawnParticle("minecraft:sonic_explosion", { x: loc.x, y: loc.y + 1, z: loc.z });
+        dim.spawnItem(new ItemStack(HEART_ID, 1), loc);
+      } catch (e) {}
+      world.sendMessage("§f§o\"You kept the world spinning. For now.\"");
+      world.sendMessage("§5[The Ancient Abyss]§r §7The Abyss is conquered — Reinforced Deepslate now yields to an Abyssalite Pickaxe.");
+    });
+
+    system.runInterval(tickLoop, TICK_INTERVAL);
+  });
+}

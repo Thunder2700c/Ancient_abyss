@@ -12,7 +12,7 @@
           ],
           "transitions": [
             {
-              "moving": "query.modified_move_speed > 0.08"
+              "moving": "query.modified_move_speed > 0.05"
             }
           ]
         },
@@ -24,7 +24,7 @@
           ],
           "transitions": [
             {
-              "idle": "query.modified_move_speed <= 0.08"
+              "idle": "query.modified_move_speed <= 0.05"
             }
           ]
         }

@@ -1,0 +1,346 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.frost_siphon_mage",
+        "texture_width": 128,
+        "texture_height": 128,
+        "visible_bounds_width": 2.2,
+        "visible_bounds_height": 3.0,
+        "visible_bounds_offset": [
+          0,
+          1.4,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "root",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "body",
+          "parent": "root",
+          "pivot": [
+            0,
+            12,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                12,
+                -3
+              ],
+              "size": [
+                8,
+                12,
+                6
+              ],
+              "uv": [
+                9,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -5,
+                6,
+                -4
+              ],
+              "size": [
+                10,
+                8,
+                8
+              ],
+              "uv": [
+                0,
+                24
+              ]
+            },
+            {
+              "origin": [
+                -6,
+                20,
+                -5
+              ],
+              "size": [
+                12,
+                4,
+                10
+              ],
+              "uv": [
+                71,
+                24
+              ]
+            }
+          ]
+        },
+        {
+          "name": "head",
+          "parent": "body",
+          "pivot": [
+            0,
+            24,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                24,
+                -4
+              ],
+              "size": [
+                8,
+                9,
+                8
+              ],
+              "uv": [
+                38,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -5,
+                31,
+                -5
+              ],
+              "size": [
+                10,
+                2,
+                10
+              ],
+              "uv": [
+                0,
+                41
+              ]
+            },
+            {
+              "origin": [
+                -4,
+                33,
+                -4
+              ],
+              "size": [
+                8,
+                4,
+                8
+              ],
+              "uv": [
+                41,
+                41
+              ]
+            },
+            {
+              "origin": [
+                -2,
+                37,
+                -1
+              ],
+              "size": [
+                4,
+                4,
+                4
+              ],
+              "uv": [
+                91,
+                41
+              ]
+            }
+          ]
+        },
+        {
+          "name": "right_arm",
+          "parent": "body",
+          "pivot": [
+            -5.5,
+            22,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -8,
+                11,
+                -2
+              ],
+              "size": [
+                4,
+                12,
+                5
+              ],
+              "uv": [
+                71,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "left_arm",
+          "parent": "body",
+          "pivot": [
+            5.5,
+            22,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                4,
+                11,
+                -2
+              ],
+              "size": [
+                4,
+                12,
+                5
+              ],
+              "uv": [
+                90,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "right_leg",
+          "parent": "root",
+          "pivot": [
+            -2,
+            12,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                0,
+                -2
+              ],
+              "size": [
+                4,
+                12,
+                4
+              ],
+              "uv": [
+                37,
+                24
+              ]
+            }
+          ]
+        },
+        {
+          "name": "left_leg",
+          "parent": "root",
+          "pivot": [
+            2,
+            12,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                0,
+                0,
+                -2
+              ],
+              "size": [
+                4,
+                12,
+                4
+              ],
+              "uv": [
+                54,
+                24
+              ]
+            }
+          ]
+        },
+        {
+          "name": "staff",
+          "parent": "right_arm",
+          "pivot": [
+            -7,
+            13,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -8,
+                3,
+                -3
+              ],
+              "size": [
+                2,
+                21,
+                2
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -9,
+                23,
+                -4
+              ],
+              "size": [
+                4,
+                2,
+                4
+              ],
+              "uv": [
+                108,
+                41
+              ]
+            },
+            {
+              "origin": [
+                -9,
+                25,
+                -4
+              ],
+              "size": [
+                4,
+                6,
+                4
+              ],
+              "uv": [
+                74,
+                41
+              ]
+            },
+            {
+              "origin": [
+                -8,
+                31,
+                -3
+              ],
+              "size": [
+                2,
+                3,
+                2
+              ],
+              "uv": [
+                0,
+                54
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

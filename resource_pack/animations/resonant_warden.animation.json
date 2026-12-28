@@ -3,128 +3,55 @@
   "animations": {
     "animation.resonant_warden.idle": {
       "loop": true,
-      "animation_length": 3,
       "bones": {
         "body": {
-          "rotation": {
-            "0.0": [
-              2,
-              0,
-              0
-            ],
-            "1.5": [
-              4,
-              0,
-              0
-            ],
-            "3.0": [
-              2,
-              0,
-              0
-            ]
-          },
-          "position": {
-            "0.0": [
-              0,
-              0,
-              0
-            ],
-            "1.5": [
-              0,
-              0.45,
-              0
-            ],
-            "3.0": [
-              0,
-              0,
-              0
-            ]
-          }
-        },
-        "left_arm": {
-          "rotation": {
-            "0.0": [
-              -5,
-              0,
-              -4
-            ],
-            "1.5": [
-              -8,
-              0,
-              -6
-            ],
-            "3.0": [
-              -5,
-              0,
-              -4
-            ]
-          }
+          "rotation": [
+            "2.0 + math.sin(query.life_time * 90.0) * 1.8",
+            0,
+            0
+          ],
+          "position": [
+            0,
+            "math.sin(query.life_time * 90.0) * 0.35",
+            0
+          ]
         },
         "right_arm": {
-          "rotation": {
-            "0.0": [
-              -5,
-              0,
-              4
-            ],
-            "1.5": [
-              -8,
-              0,
-              6
-            ],
-            "3.0": [
-              -5,
-              0,
-              4
-            ]
-          }
+          "rotation": [
+            "-4.0 + math.sin(query.life_time * 90.0) * 2.5",
+            0,
+            "5.0 + math.cos(query.life_time * 90.0) * 2.0"
+          ]
         },
-        "left_tendril": {
-          "rotation": {
-            "0.0": [
-              0,
-              0,
-              -4
-            ],
-            "1.5": [
-              0,
-              0,
-              7
-            ],
-            "3.0": [
-              0,
-              0,
-              -4
-            ]
-          }
+        "left_arm": {
+          "rotation": [
+            "-4.0 + math.sin(query.life_time * 90.0) * 2.5",
+            0,
+            "-5.0 - math.cos(query.life_time * 90.0) * 2.0"
+          ]
         },
         "right_tendril": {
-          "rotation": {
-            "0.0": [
-              0,
-              0,
-              4
-            ],
-            "1.5": [
-              0,
-              0,
-              -7
-            ],
-            "3.0": [
-              0,
-              0,
-              4
-            ]
-          }
+          "rotation": [
+            "math.sin(query.life_time * 120.0) * 3.5",
+            0,
+            "4.0 + math.sin(query.life_time * 100.0) * 7.0"
+          ]
         },
-        "left_leg": {
+        "left_tendril": {
+          "rotation": [
+            "math.sin(query.life_time * 120.0) * 3.5",
+            0,
+            "-4.0 - math.sin(query.life_time * 100.0) * 7.0"
+          ]
+        },
+        "right_leg": {
           "rotation": [
             0,
             0,
             0
           ]
         },
-        "right_leg": {
+        "left_leg": {
           "rotation": [
             0,
             0,
@@ -139,51 +66,56 @@
       "bones": {
         "body": {
           "rotation": [
-            "7",
+            "5.0 + math.abs(math.sin(query.anim_time * 28.0)) * 2.0",
             0,
-            "math.sin(query.anim_time * 6.283) * 2"
-          ]
-        },
-        "left_leg": {
-          "rotation": [
-            "math.cos(query.anim_time * 24) * 24",
+            "math.sin(query.anim_time * 28.0) * 2.8"
+          ],
+          "position": [
             0,
+            "math.abs(math.sin(query.anim_time * 28.0)) * 0.6",
             0
           ]
         },
         "right_leg": {
           "rotation": [
-            "math.cos(query.anim_time * 24 + 180) * 24",
+            "math.cos(query.anim_time * 28.0) * 26.0",
             0,
             0
           ]
         },
-        "left_arm": {
+        "left_leg": {
           "rotation": [
-            "math.cos(query.anim_time * 24 + 180) * 18",
+            "math.cos(query.anim_time * 28.0 + 180.0) * 26.0",
             0,
-            -3
+            0
           ]
         },
         "right_arm": {
           "rotation": [
-            "math.cos(query.anim_time * 24) * 18",
+            "math.cos(query.anim_time * 28.0 + 180.0) * 20.0",
             0,
-            3
+            6.0
           ]
         },
-        "left_tendril": {
+        "left_arm": {
           "rotation": [
+            "math.cos(query.anim_time * 28.0) * 20.0",
             0,
-            0,
-            "math.sin(query.anim_time * 12) * 9"
+            -6.0
           ]
         },
         "right_tendril": {
           "rotation": [
             0,
             0,
-            "math.sin(query.anim_time * 12 + 180) * 9"
+            "4.0 + math.sin(query.anim_time * 28.0) * 9.0"
+          ]
+        },
+        "left_tendril": {
+          "rotation": [
+            0,
+            0,
+            "-4.0 - math.sin(query.anim_time * 28.0) * 9.0"
           ]
         }
       }
@@ -196,6 +128,264 @@
             "query.target_x_rotation",
             "query.target_y_rotation",
             0
+          ]
+        }
+      }
+    },
+    "animation.colossus_warden.idle": {
+      "loop": true,
+      "bones": {
+        "body": {
+          "rotation": [
+            "3.0 + math.sin(query.life_time * 72.0) * 2.2",
+            0,
+            0
+          ],
+          "position": [
+            0,
+            "math.sin(query.life_time * 72.0) * 0.4",
+            0
+          ]
+        },
+        "right_arm": {
+          "rotation": [
+            "-6.0 + math.sin(query.life_time * 72.0) * 2.8",
+            0,
+            "7.5 + math.cos(query.life_time * 72.0) * 2.2"
+          ]
+        },
+        "left_arm": {
+          "rotation": [
+            "-6.0 + math.sin(query.life_time * 72.0) * 2.8",
+            0,
+            "-7.5 - math.cos(query.life_time * 72.0) * 2.2"
+          ]
+        },
+        "right_tendril": {
+          "rotation": [
+            0,
+            0,
+            "3.0 + math.sin(query.life_time * 80.0) * 4.5"
+          ]
+        },
+        "left_tendril": {
+          "rotation": [
+            0,
+            0,
+            "-3.0 - math.sin(query.life_time * 80.0) * 4.5"
+          ]
+        },
+        "right_leg": {
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "left_leg": {
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.colossus_warden.walk": {
+      "loop": true,
+      "anim_time_update": "query.modified_distance_moved",
+      "bones": {
+        "body": {
+          "rotation": [
+            "6.0 + math.abs(math.sin(query.anim_time * 24.0)) * 2.5",
+            0,
+            "math.sin(query.anim_time * 24.0) * 3.5"
+          ],
+          "position": [
+            0,
+            "math.abs(math.sin(query.anim_time * 24.0)) * 0.7",
+            0
+          ]
+        },
+        "right_leg": {
+          "rotation": [
+            "math.cos(query.anim_time * 24.0) * 24.0",
+            0,
+            0
+          ]
+        },
+        "left_leg": {
+          "rotation": [
+            "math.cos(query.anim_time * 24.0 + 180.0) * 24.0",
+            0,
+            0
+          ]
+        },
+        "right_arm": {
+          "rotation": [
+            "math.cos(query.anim_time * 24.0 + 180.0) * 18.0",
+            0,
+            8.0
+          ]
+        },
+        "left_arm": {
+          "rotation": [
+            "math.cos(query.anim_time * 24.0) * 18.0",
+            0,
+            -8.0
+          ]
+        },
+        "right_tendril": {
+          "rotation": [
+            0,
+            0,
+            "3.0 + math.sin(query.anim_time * 24.0) * 6.0"
+          ]
+        },
+        "left_tendril": {
+          "rotation": [
+            0,
+            0,
+            "-3.0 - math.sin(query.anim_time * 24.0) * 6.0"
+          ]
+        }
+      }
+    },
+    "animation.singularity_warden.idle": {
+      "loop": true,
+      "bones": {
+        "body": {
+          "rotation": [
+            "1.5 + math.sin(query.life_time * 84.0) * 1.6",
+            0,
+            "math.sin(query.life_time * 42.0) * 1.2"
+          ],
+          "position": [
+            0,
+            "0.4 + math.sin(query.life_time * 84.0) * 0.55",
+            0
+          ]
+        },
+        "right_arm": {
+          "rotation": [
+            "-5.0 + math.sin(query.life_time * 84.0) * 3.0",
+            0,
+            "7.0 + math.cos(query.life_time * 84.0) * 2.5"
+          ]
+        },
+        "left_arm": {
+          "rotation": [
+            "-5.0 + math.sin(query.life_time * 84.0) * 3.0",
+            0,
+            "-7.0 - math.cos(query.life_time * 84.0) * 2.5"
+          ]
+        },
+        "right_tendril": {
+          "position": [
+            0,
+            "math.sin(query.life_time * 130.0) * 1.4",
+            0
+          ],
+          "rotation": [
+            "math.sin(query.life_time * 95.0) * 6.0",
+            "math.sin(query.life_time * 65.0) * 10.0",
+            "5.0 + math.cos(query.life_time * 95.0) * 6.0"
+          ]
+        },
+        "left_tendril": {
+          "position": [
+            0,
+            "math.sin(query.life_time * 130.0 + 180.0) * 1.4",
+            0
+          ],
+          "rotation": [
+            "math.sin(query.life_time * 95.0 + 180.0) * 6.0",
+            "math.sin(query.life_time * 65.0 + 180.0) * 10.0",
+            "-5.0 - math.cos(query.life_time * 95.0) * 6.0"
+          ]
+        },
+        "right_leg": {
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "left_leg": {
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.singularity_warden.walk": {
+      "loop": true,
+      "anim_time_update": "query.modified_distance_moved",
+      "bones": {
+        "body": {
+          "rotation": [
+            "4.0 + math.abs(math.sin(query.anim_time * 26.0)) * 1.8",
+            0,
+            "math.sin(query.anim_time * 26.0) * 2.4"
+          ],
+          "position": [
+            0,
+            "0.4 + math.abs(math.sin(query.anim_time * 26.0)) * 0.5",
+            0
+          ]
+        },
+        "right_leg": {
+          "rotation": [
+            "math.cos(query.anim_time * 26.0) * 22.0",
+            0,
+            0
+          ]
+        },
+        "left_leg": {
+          "rotation": [
+            "math.cos(query.anim_time * 26.0 + 180.0) * 22.0",
+            0,
+            0
+          ]
+        },
+        "right_arm": {
+          "rotation": [
+            "math.cos(query.anim_time * 26.0 + 180.0) * 16.0",
+            0,
+            7.5
+          ]
+        },
+        "left_arm": {
+          "rotation": [
+            "math.cos(query.anim_time * 26.0) * 16.0",
+            0,
+            -7.5
+          ]
+        },
+        "right_tendril": {
+          "position": [
+            0,
+            "math.sin(query.life_time * 130.0) * 1.4",
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            "6.0 + math.sin(query.anim_time * 26.0) * 8.0"
+          ]
+        },
+        "left_tendril": {
+          "position": [
+            0,
+            "math.sin(query.life_time * 130.0 + 180.0) * 1.4",
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            "-6.0 - math.sin(query.anim_time * 26.0) * 8.0"
           ]
         }
       }

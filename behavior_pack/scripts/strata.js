@@ -23,8 +23,10 @@ const CAVE_SURFACE_MARGIN = 5;
 const CEILING_MIN_CLEARANCE = 40;
 const CEILING_MAX_CLEARANCE = 60;
 const CEILING_ROOF_Y = 144;
-const PROTECT_RADIUS = 48;
+const PROTECT_RADIUS = 36;
 const PROTECTED_PROPERTY = "meridian:protected_centers";
+const RIVER_WATER_LEVEL_OFFSET = -2;
+const RIVER_CHANNEL_THRESHOLD = 0.018;
 
 const TILE_SIZE = 2;
 const TILES_PER_CHUNK = 16 / TILE_SIZE;
@@ -89,6 +91,33 @@ function hash01(x, z, salt = 0) {
 // Shared region lookup for atmosphere and other biome-aware systems.
 export function getTerrainBiomeAt(x, z) {
   return biomeForChunk(Math.floor(x / 16), Math.floor(z / 16), hash01);
+}
+
+export function getWorldSeedHash() {
+  if (worldSeed === 0) loadWorldSeed();
+  return worldSeed;
+}
+
+// Deterministic per-seed Abyss height & ceiling lookup for structures and grounded spawn.
+export function getSurfaceInfo(x, z) {
+  if (worldSeed === 0) loadWorldSeed();
+  const biome = getTerrainBiomeAt(x, z);
+  const floorY = floorTopAtForBiome(x, z, biome);
+  const ceilingY = ceilingBottomAt(x, z, biome);
+  return { biome, floorY, ceilingY };
+}
+
+// Deterministic per-seed offset so each new world spawns at a fresh Abyss location.
+export function getAbyssSpawnPoint(origin) {
+  if (worldSeed === 0) loadWorldSeed();
+  const baseX = Math.floor(origin.x / 16);
+  const baseZ = Math.floor(origin.z / 16);
+  const offsetX = Math.floor((hash01(0, 0, 901) - 0.5) * 160);
+  const offsetZ = Math.floor((hash01(0, 0, 902) - 0.5) * 160);
+  const x = baseX + offsetX;
+  const z = baseZ + offsetZ;
+  const info = getSurfaceInfo(x, z);
+  return { x, y: info.floorY + 1, z, biome: info.biome, ceilingY: info.ceilingY };
 }
 
 function fade(value) {
@@ -554,9 +583,177 @@ function* generateUndergroundCaves(dimension, chunkX, chunkZ, biome) {
     }
   }
 
+  // Cave dressing: glowing polyps, stalactite teeth, and deep water/lava pools.
+  if (hash01(chunkX, chunkZ, 340) < 0.68) {
+    try {
+      const floorBlock = dimension.getBlock({ x: centerX, y: upperY - 2, z: centerZ });
+      const airBlock = dimension.getBlock({ x: centerX, y: upperY - 1, z: centerZ });
+      if (floorBlock && !floorBlock.isAir && airBlock?.isAir) {
+        airBlock.setType(biome === "sulfuric_caldera" ? "meridian:gloomstone" : "meridian:glow_polyps");
+      }
+      if (hash01(chunkX, chunkZ, 341) < 0.45) {
+        const sx = clamp(centerX + 2, ox + 1, ox + 14);
+        const sz = clamp(centerZ - 1, oz + 1, oz + 14);
+        const ceilB = dimension.getBlock({ x: sx, y: upperY + 2, z: sz });
+        const hangB = dimension.getBlock({ x: sx, y: upperY + 1, z: sz });
+        if (ceilB && !ceilB.isAir && hangB?.isAir) {
+          hangB.setType("meridian:fractured_slate");
+        }
+      }
+      if (hash01(chunkX, chunkZ, 342) < 0.35 && lowerY <= CAVE_MIN_Y + 14) {
+        const poolMat = biome === "sulfuric_caldera" || lowerY < -54 ? "minecraft:lava" : "minecraft:water";
+        put(dimension, centerX - 1, lowerY - 1, centerZ - 1, centerX + 1, lowerY - 1, centerZ + 1, poolMat);
+      }
+    } catch (e) {}
+    yield;
+  }
+
+  // Mark walk-in surface cave mouths with glowing rim polyps so players spot them easily.
+  if (hash01(chunkX, chunkZ, 331) < 0.18) {
+    for (const [dx, dz] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) {
+      try {
+        const lx = clamp(centerX + dx, ox + 1, ox + 14);
+        const lz = clamp(centerZ + dz, oz + 1, oz + 14);
+        const ly = floorTopAtForBiome(lx, lz, biome) + 1;
+        const b = dimension.getBlock({ x: lx, y: ly, z: lz });
+        if (b?.isAir) b.setType(biome === "sulfuric_caldera" ? "meridian:void_lantern" : "meridian:glow_polyps");
+      } catch (e) {}
+    }
+    yield;
+  }
+
   // Deterministic portals line up across chunk borders without editing adjacent chunks.
   for (const side of ["north", "south", "west", "east"]) {
     yield* connectCaveToChunkEdge(dimension, chunkX, chunkZ, biome, side, centerX, upperY, centerZ);
+  }
+}
+
+// Domain-warped continuous river channel noise across chunk boundaries.
+function riverFieldAt(x, z) {
+  const warpX = (fractalNoise(x, z, 130, 601, 2) - 0.5) * 48;
+  const warpZ = (fractalNoise(x, z, 130, 602, 2) - 0.5) * 48;
+  const stream = fractalNoise(x + warpX, z + warpZ, 260, 603, 3);
+  return Math.abs(stream - 0.5);
+}
+
+function* generateRiversAndWaterfalls(dimension, chunkX, chunkZ, biome) {
+  const originX = chunkX * 16;
+  const originZ = chunkZ * 16;
+  let riverTileCount = 0;
+
+  for (let tx = 0; tx < TILES_PER_CHUNK; tx++) {
+    for (let tz = 0; tz < TILES_PER_CHUNK; tz++) {
+      const x = originX + tx * TILE_SIZE;
+      const z = originZ + tz * TILE_SIZE;
+      const sx = x + 1;
+      const sz = z + 1;
+      if (isProtected(sx, sz)) {
+        yield;
+        continue;
+      }
+      const field = riverFieldAt(sx, sz);
+      if (field < RIVER_CHANNEL_THRESHOLD) {
+        riverTileCount += 1;
+        const surfaceY = floorTopAtForBiome(sx, sz, biome);
+        const waterY = surfaceY + RIVER_WATER_LEVEL_OFFSET;
+        const depth = field < RIVER_CHANNEL_THRESHOLD * 0.45 ? 3 : 2;
+        const bedY = Math.max(WORLD_MIN_Y + 2, waterY - depth);
+        const liquid = biome === "sulfuric_caldera" ? "minecraft:lava" : "minecraft:water";
+        const bank = biome === "sulfuric_caldera" ? "meridian:sulfuric_basalt"
+          : biome === "petrified_necropolis" ? "meridian:chiseled_abyssal_bricks"
+          : "meridian:abyssal_silt";
+
+        put(dimension, x, bedY, z, x + 1, bedY, z + 1, bank);
+        put(dimension, x, bedY + 1, z, x + 1, waterY, z + 1, liquid);
+        put(dimension, x, waterY + 1, z, x + 1, Math.max(waterY + 1, surfaceY + 2), z + 1, "minecraft:air");
+        yield;
+
+        // Occasional dramatic waterfall spilling down from the cavern ceiling into the river!
+        if (field < RIVER_CHANNEL_THRESHOLD * 0.25 && hash01(sx, sz, 610) < 0.04) {
+          const roofY = ceilingBottomAt(sx, sz, biome) - 1;
+          if (roofY > waterY + 12) {
+            put(dimension, sx, waterY + 1, sz, sx, roofY, sz, liquid);
+            yield;
+          }
+        }
+      } else if (field < RIVER_CHANNEL_THRESHOLD * 1.45) {
+        // Lush/decorated riverbank accents
+        if (hash01(sx, sz, 611) < 0.16) {
+          const sy = floorTopAtForBiome(sx, sz, biome);
+          const prop = biome === "petrified_necropolis" ? "meridian:void_lantern"
+            : biome === "sulfuric_caldera" ? "meridian:gloomstone"
+            : hash01(sx, sz, 612) < 0.5 ? "meridian:glow_polyps" : "meridian:tendril_coral";
+          put(dimension, sx, sy + 1, sz, sx, sy + 1, sz, prop);
+          yield;
+        }
+      }
+    }
+  }
+
+  // Natural ancient bridge arch when a strong river crosses a chunk!
+  if (riverTileCount >= 10 && hash01(chunkX, chunkZ, 615) < 0.22 && !isProtected(originX + 8, originZ + 8)) {
+    const cx = originX + 8;
+    const cz = originZ + 8;
+    const deckY = floorTopAtForBiome(cx, cz, biome) + 1;
+    const bridgeMat = biome === "petrified_necropolis" ? "meridian:chiseled_abyssal_bricks" : "meridian:polished_slate";
+    const spanX = hash01(chunkX, chunkZ, 616) < 0.5;
+    if (spanX) {
+      put(dimension, cx - 6, deckY, cz - 1, cx + 6, deckY, cz + 1, bridgeMat);
+      put(dimension, cx - 6, deckY + 1, cz - 1, cx - 6, deckY + 2, cz - 1, "meridian:void_lantern");
+      put(dimension, cx + 6, deckY + 1, cz + 1, cx + 6, deckY + 2, cz + 1, "meridian:void_lantern");
+    } else {
+      put(dimension, cx - 1, deckY, cz - 6, cx + 1, deckY, cz + 6, bridgeMat);
+      put(dimension, cx - 1, deckY + 1, cz - 6, cx - 1, deckY + 2, cz - 6, "meridian:void_lantern");
+      put(dimension, cx + 1, deckY + 1, cz + 6, cx + 1, deckY + 2, cz + 6, "meridian:void_lantern");
+    }
+    yield;
+  }
+}
+
+function* generateMiniLandmarks(dimension, chunkX, chunkZ, biome) {
+  const ox = chunkX * 16;
+  const oz = chunkZ * 16;
+  const cx = ox + 8;
+  const cz = oz + 8;
+  if (isProtected(cx, cz)) return;
+  const roll = hash01(chunkX, chunkZ, 650);
+  const floorY = floorTopAtForBiome(cx, cz, biome);
+
+  // 1. Giant Glow-Coral Spire (Abyssal Garden)
+  if (biome === "abyssal_garden" && roll < 0.09) {
+    const h = 6 + Math.floor(hash01(chunkX, chunkZ, 651) * 7);
+    put(dimension, cx - 1, floorY, cz - 1, cx + 1, floorY + 1, cz + 1, "minecraft:dark_prismarine");
+    put(dimension, cx, floorY + 2, cz, cx, floorY + h, cz, "meridian:petrified_gloom_roots");
+    put(dimension, cx - 2, floorY + h - 2, cz, cx + 2, floorY + h - 2, cz, "meridian:glow_polyps");
+    put(dimension, cx, floorY + h - 2, cz - 2, cx, floorY + h - 2, cz + 2, "meridian:tendril_coral");
+    put(dimension, cx, floorY + h + 1, cz, cx, floorY + h + 1, cz, "meridian:void_lantern");
+    yield;
+    return;
+  }
+
+  // 2. Void Obelisk (Shattered Shelf / Necropolis)
+  if ((biome === "shattered_shelf" || biome === "petrified_necropolis") && roll < 0.045) {
+    const h = 9 + Math.floor(hash01(chunkX, chunkZ, 652) * 8);
+    put(dimension, cx - 2, floorY - 2, cz - 2, cx + 2, floorY, cz + 2, "meridian:polished_slate");
+    put(dimension, cx - 1, floorY + 1, cz - 1, cx + 1, floorY + 3, cz + 1, "meridian:chiseled_abyssal_bricks");
+    put(dimension, cx, floorY + 4, cz, cx, floorY + h, cz, "minecraft:crying_obsidian");
+    put(dimension, cx, floorY + h + 1, cz, cx, floorY + h + 1, cz, "minecraft:amethyst_block");
+    put(dimension, cx + 2, floorY + 1, cz, cx + 2, floorY + 1, cz, "meridian:void_lantern");
+    yield;
+    return;
+  }
+
+  // 3. Abandoned Wayshrine / Ruined Arch
+  if (roll > 0.965) {
+    put(dimension, cx - 3, floorY - 2, cz - 3, cx + 3, floorY, cz + 3, "meridian:polished_slate");
+    put(dimension, cx - 3, floorY + 1, cz - 3, cx + 3, floorY + 5, cz + 3, "minecraft:air");
+    for (const [dx, dz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) {
+      put(dimension, cx + dx, floorY + 1, cz + dz, cx + dx, floorY + 4, cz + dz, "meridian:chiseled_abyssal_bricks");
+    }
+    put(dimension, cx - 2, floorY + 5, cz - 2, cx + 2, floorY + 5, cz + 2, "meridian:fractured_slate");
+    put(dimension, cx, floorY + 4, cz, cx, floorY + 4, cz, "meridian:void_lantern");
+    put(dimension, cx, floorY + 1, cz, cx, floorY + 1, cz, "meridian:gloomstone");
+    yield;
   }
 }
 
@@ -692,7 +889,9 @@ function* generateChunkJob(dimension, chunkX, chunkZ, complete) {
     }
     yield* generateFissureWalls(dimension, chunkX, chunkZ, biome);
     yield* generateUndergroundCaves(dimension, chunkX, chunkZ, biome);
+    yield* generateRiversAndWaterfalls(dimension, chunkX, chunkZ, biome);
     yield* generateOreVeins(dimension, chunkX, chunkZ, biome);
+    yield* generateMiniLandmarks(dimension, chunkX, chunkZ, biome);
     yield* generateInvertedCeiling(dimension, chunkX, chunkZ, biome);
 
     const cathedralChance = biome === "petrified_necropolis" ? 0.075 : 0.012;

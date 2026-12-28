@@ -17,6 +17,9 @@ import { initResonantWarden } from "./resonant_warden.js";
 import { initTectonicDuo } from "./tectonic_duo.js";
 import { initCryoDuo } from "./cryo_duo.js";
 import { initVoidDuo } from "./void_duo.js";
+import { initBrokenSurvivor } from "./broken_survivor.js";
+import { initHerobrine, registerHerobrineCommands } from "./herobrine.js";
+import { initAbyssStructures, registerStructureCommands } from "./structures/abyss_structures.js";
 import { initPaddedTreads } from "./padded_treads.js";
 
 // These modules register block/item event handlers or scheduled gameplay systems on import.
@@ -35,6 +38,8 @@ system.beforeEvents.startup.subscribe((event) => {
   registerRitualCommands(event.customCommandRegistry);
   registerAbyssaliteCommands(event.customCommandRegistry);
   registerDwellerCommands(event.customCommandRegistry);
+  registerHerobrineCommands(event.customCommandRegistry);
+  registerStructureCommands(event.customCommandRegistry);
 });
 
 initAbyssEnvironment();
@@ -50,3 +55,6 @@ initResonantWarden();
 initTectonicDuo();
 initCryoDuo();
 initVoidDuo();
+initBrokenSurvivor();
+initHerobrine();
+initAbyssStructures();

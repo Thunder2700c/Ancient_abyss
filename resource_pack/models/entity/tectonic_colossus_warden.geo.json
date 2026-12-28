@@ -6,147 +6,380 @@
         "identifier": "geometry.tectonic_colossus_warden",
         "texture_width": 128,
         "texture_height": 128,
-        "visible_bounds_width": 4.8,
-        "visible_bounds_height": 5.8,
-        "visible_bounds_offset": [0, 2.65, 0]
+        "visible_bounds_width": 4.6,
+        "visible_bounds_height": 5.4,
+        "visible_bounds_offset": [
+          0,
+          2.5,
+          0
+        ]
       },
       "bones": [
         {
-          "name": "root"
+          "name": "root",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
         },
         {
           "name": "body",
           "parent": "root",
-          "pivot": [0, 20, 0],
+          "pivot": [
+            0,
+            12,
+            0
+          ],
           "cubes": [
             {
-              "origin": [-11, 8, -7],
-              "size": [22, 20, 14],
-              "uv": [0, 32]
+              "origin": [
+                -9,
+                11,
+                -6
+              ],
+              "size": [
+                18,
+                16,
+                12
+              ],
+              "uv": [
+                0,
+                0
+              ]
             },
             {
-              "origin": [-8, 12, -9],
-              "size": [16, 10, 3],
-              "uv": [72, 0]
-            },
-            {
-              "origin": [-12, 18, -6],
-              "size": [24, 8, 12],
-              "uv": [72, 32]
+              "origin": [
+                -6,
+                15,
+                -7
+              ],
+              "size": [
+                12,
+                8,
+                2
+              ],
+              "uv": [
+                74,
+                53
+              ]
             }
           ]
         },
         {
           "name": "head",
           "parent": "body",
-          "pivot": [0, 29, 0],
+          "pivot": [
+            0,
+            27,
+            0
+          ],
           "cubes": [
             {
-              "origin": [-10, 27, -9],
-              "size": [20, 17, 18],
-              "uv": [0, 0]
+              "origin": [
+                -7,
+                27,
+                -6
+              ],
+              "size": [
+                14,
+                11,
+                12
+              ],
+              "uv": [
+                0,
+                29
+              ]
             },
             {
-              "origin": [-13, 32, -4],
-              "size": [3, 10, 8],
-              "uv": [80, 0]
+              "origin": [
+                -10,
+                31,
+                -3
+              ],
+              "size": [
+                3,
+                6,
+                4
+              ],
+              "uv": [
+                103,
+                53
+              ]
             },
             {
-              "origin": [10, 32, -4],
-              "size": [3, 10, 8],
-              "uv": [80, 24]
-            }
-          ]
-        },
-        {
-          "name": "left_arm",
-          "parent": "body",
-          "pivot": [-11, 25, 0],
-          "cubes": [
-            {
-              "origin": [-19, 9, -6],
-              "size": [8, 19, 12],
-              "uv": [64, 56]
+              "origin": [
+                -12,
+                35,
+                -3
+              ],
+              "size": [
+                2,
+                5,
+                3
+              ],
+              "uv": [
+                41,
+                69
+              ]
             },
             {
-              "origin": [-21, 13, -7],
-              "size": [3, 9, 14],
-              "uv": [96, 40]
+              "origin": [
+                7,
+                31,
+                -3
+              ],
+              "size": [
+                3,
+                6,
+                4
+              ],
+              "uv": [
+                0,
+                69
+              ]
+            },
+            {
+              "origin": [
+                10,
+                35,
+                -3
+              ],
+              "size": [
+                2,
+                5,
+                3
+              ],
+              "uv": [
+                52,
+                69
+              ]
             }
           ]
         },
         {
           "name": "right_arm",
           "parent": "body",
-          "pivot": [11, 25, 0],
+          "pivot": [
+            -11,
+            24,
+            0
+          ],
           "cubes": [
             {
-              "origin": [11, 9, -6],
-              "size": [8, 19, 12],
-              "uv": [64, 88]
+              "origin": [
+                -17,
+                23,
+                -5
+              ],
+              "size": [
+                8,
+                5,
+                10
+              ],
+              "uv": [
+                0,
+                53
+              ]
             },
             {
-              "origin": [18, 13, -7],
-              "size": [3, 9, 14],
-              "uv": [96, 64]
+              "origin": [
+                -16,
+                8,
+                -4
+              ],
+              "size": [
+                7,
+                15,
+                9
+              ],
+              "uv": [
+                61,
+                0
+              ]
             }
           ]
         },
         {
-          "name": "left_leg",
-          "parent": "root",
-          "pivot": [-5, 11, 0],
+          "name": "left_arm",
+          "parent": "body",
+          "pivot": [
+            11,
+            24,
+            0
+          ],
           "cubes": [
             {
-              "origin": [-9, 0, -5],
-              "size": [8, 12, 10],
-              "uv": [0, 72]
+              "origin": [
+                9,
+                23,
+                -5
+              ],
+              "size": [
+                8,
+                5,
+                10
+              ],
+              "uv": [
+                37,
+                53
+              ]
+            },
+            {
+              "origin": [
+                9,
+                8,
+                -4
+              ],
+              "size": [
+                7,
+                15,
+                9
+              ],
+              "uv": [
+                94,
+                0
+              ]
             }
           ]
         },
         {
           "name": "right_leg",
           "parent": "root",
-          "pivot": [5, 11, 0],
+          "pivot": [
+            -4,
+            10,
+            0
+          ],
           "cubes": [
             {
-              "origin": [1, 0, -5],
-              "size": [8, 12, 10],
-              "uv": [36, 72]
+              "origin": [
+                -8,
+                0,
+                -4
+              ],
+              "size": [
+                7,
+                11,
+                9
+              ],
+              "uv": [
+                53,
+                29
+              ]
             }
           ]
         },
         {
-          "name": "left_tendril",
-          "parent": "body",
-          "pivot": [-7, 27, 4],
+          "name": "left_leg",
+          "parent": "root",
+          "pivot": [
+            4,
+            10,
+            0
+          ],
           "cubes": [
             {
-              "origin": [-16, 26, 2],
-              "size": [9, 3, 3],
-              "uv": [96, 0]
-            },
-            {
-              "origin": [-20, 24, 2],
-              "size": [4, 3, 3],
-              "uv": [96, 8]
+              "origin": [
+                1,
+                0,
+                -4
+              ],
+              "size": [
+                7,
+                11,
+                9
+              ],
+              "uv": [
+                86,
+                29
+              ]
             }
           ]
         },
         {
           "name": "right_tendril",
           "parent": "body",
-          "pivot": [7, 27, 4],
+          "pivot": [
+            -7,
+            27,
+            3
+          ],
           "cubes": [
             {
-              "origin": [7, 26, 2],
-              "size": [9, 3, 3],
-              "uv": [96, 16]
+              "origin": [
+                -12,
+                26,
+                2
+              ],
+              "size": [
+                5,
+                3,
+                3
+              ],
+              "uv": [
+                63,
+                69
+              ]
             },
             {
-              "origin": [16, 24, 2],
-              "size": [4, 3, 3],
-              "uv": [96, 24]
+              "origin": [
+                -15,
+                29,
+                2
+              ],
+              "size": [
+                3,
+                6,
+                3
+              ],
+              "uv": [
+                15,
+                69
+              ]
+            }
+          ]
+        },
+        {
+          "name": "left_tendril",
+          "parent": "body",
+          "pivot": [
+            7,
+            27,
+            3
+          ],
+          "cubes": [
+            {
+              "origin": [
+                7,
+                26,
+                2
+              ],
+              "size": [
+                5,
+                3,
+                3
+              ],
+              "uv": [
+                80,
+                69
+              ]
+            },
+            {
+              "origin": [
+                12,
+                29,
+                2
+              ],
+              "size": [
+                3,
+                6,
+                3
+              ],
+              "uv": [
+                28,
+                69
+              ]
             }
           ]
         }

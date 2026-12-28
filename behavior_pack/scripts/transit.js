@@ -36,16 +36,17 @@ import {
   CustomCommandStatus,
   EntityComponentTypes,
   GameMode,
+  ItemStack,
 } from "@minecraft/server";
 import {
   ABYSS_ENTRY_Y,
   OVERWORLD_ID,
   getAbyss,
   isInAbyss,
-  overworldToAbyss,
   requestSkySeal,
 } from "./dimension.js";
-import { ensureTerrainAround, registerProtectedCenter } from "./strata.js";
+import { ensureTerrainAround, registerProtectedCenter, getAbyssSpawnPoint, getSurfaceInfo } from "./strata.js";
+import { setAbyssSpawnAnchor, getAbyssSpawnAnchor } from "./structures/abyss_structures.js";
 
 export const PORTAL_BLOCK_ID = "meridian:abyssal_portal";
 
@@ -150,35 +151,57 @@ function fill(dimension, a, b, block) {
   dimension.fillBlocks(new BlockVolume(a, b), block);
 }
 
-async function buildPlatform(abyss, cx, cz) {
+async function buildPlatform(abyss, cx, cz, floorY) {
   loadPlatforms();
   const key = cx + "," + cz;
   if (builtPlatforms.has(key)) {
     return;
   }
 
+  const py = floorY;
+  const entryY = py + 1;
+
   await withLoadedArea(abyss, cx, cz, async () => {
     const r = PLATFORM_RADIUS;
 
-    fill(abyss, { x: cx - r, y: PLATFORM_FLOOR_Y, z: cz - r }, { x: cx + r, y: PLATFORM_FLOOR_Y, z: cz + r }, PLATFORM_BLOCK);
-    fill(abyss, { x: cx - r, y: ABYSS_ENTRY_Y, z: cz - r }, { x: cx + r, y: PLATFORM_HEADROOM_Y, z: cz + r }, "minecraft:air");
+    // Grounded Entry Shrine seated right on the Abyss terrain (no floating slab!)
+    fill(abyss, { x: cx - r, y: py - 8, z: cz - r }, { x: cx + r, y: py, z: cz + r }, PLATFORM_BLOCK);
+    fill(abyss, { x: cx - r, y: entryY, z: cz - r }, { x: cx + r, y: entryY + 8, z: cz + r }, "minecraft:air");
+    // Decorative inner ring
+    fill(abyss, { x: cx - 3, y: py, z: cz - 3 }, { x: cx + 3, y: py, z: cz + 3 }, "meridian:chiseled_abyssal_bricks");
 
-    const gateZ = cz + GATE_OFFSET_Z;
-    fill(abyss, { x: cx - 2, y: PLATFORM_FLOOR_Y, z: gateZ }, { x: cx + 2, y: PLATFORM_FLOOR_Y + 5, z: gateZ }, GATE_FRAME_BLOCK);
-    try {
-      fill(abyss, { x: cx - 1, y: ABYSS_ENTRY_Y, z: gateZ }, { x: cx + 1, y: ABYSS_ENTRY_Y + 3, z: gateZ }, portalPermutation("x"));
-    } catch (error) {
-      console.warn("[meridian] " + PORTAL_BLOCK_ID + " is not registered yet; return gate left as an open frame: " + error);
-      fill(abyss, { x: cx - 1, y: ABYSS_ENTRY_Y, z: gateZ }, { x: cx + 1, y: ABYSS_ENTRY_Y + 3, z: gateZ }, "minecraft:air");
-    }
-
+    // 4 slate shrine pillars topped with Void Lanterns
     const corner = r - 1;
     for (const sx of [-corner, corner]) {
       for (const sz of [-corner, corner]) {
-        const at = { x: cx + sx, y: ABYSS_ENTRY_Y, z: cz + sz };
-        fill(abyss, at, at, LANTERN_BLOCK);
+        fill(abyss, { x: cx + sx, y: entryY, z: cz + sz }, { x: cx + sx, y: entryY + 3, z: cz + sz }, "meridian:chiseled_abyssal_bricks");
+        fill(abyss, { x: cx + sx, y: entryY + 4, z: cz + sz }, { x: cx + sx, y: entryY + 4, z: cz + sz }, "meridian:void_lantern");
       }
     }
+
+    const gateZ = cz + GATE_OFFSET_Z;
+    fill(abyss, { x: cx - 2, y: py, z: gateZ }, { x: cx + 2, y: py + 5, z: gateZ }, GATE_FRAME_BLOCK);
+    try {
+      fill(abyss, { x: cx - 1, y: entryY, z: gateZ }, { x: cx + 1, y: entryY + 3, z: gateZ }, portalPermutation("x"));
+    } catch (error) {
+      console.warn("[meridian] " + PORTAL_BLOCK_ID + " is not registered yet; return gate left as an open frame: " + error);
+      fill(abyss, { x: cx - 1, y: entryY, z: gateZ }, { x: cx + 1, y: entryY + 3, z: gateZ }, "minecraft:air");
+    }
+
+    // Starter Abyss supply chest on the entry shrine
+    try {
+      const chestBlock = abyss.getBlock({ x: cx + 3, y: entryY, z: cz + 2 });
+      if (chestBlock) {
+        chestBlock.setType("minecraft:chest");
+        const c = chestBlock.getComponent("minecraft:inventory")?.container;
+        if (c) {
+          c.setItem(0, new ItemStack("meridian:void_lantern", 2));
+          c.setItem(1, new ItemStack("minecraft:echo_shard", 2));
+          c.setItem(2, new ItemStack("minecraft:amethyst_shard", 4));
+          c.setItem(3, new ItemStack("minecraft:torch", 16));
+        }
+      }
+    } catch (e) {}
   });
 
   requestSkySeal(cx, cz);
@@ -265,15 +288,25 @@ export async function enterAbyss(player) {
     }
 
     const origin = player.location;
-    const target = overworldToAbyss(origin);
-    const cx = Math.floor(target.x);
-    const cz = Math.floor(target.z);
+    // Reuse the world's seeded Abyss spawn anchor (random per world seed!) or create it on first entry.
+    const storedAnchor = world.getDynamicProperty("meridian:abyss_spawn_anchor");
+    let cx, cz;
+    if (typeof storedAnchor === "string") {
+      const a = getAbyssSpawnAnchor();
+      cx = Math.floor(a.x);
+      cz = Math.floor(a.z);
+    } else {
+      const spawnPt = getAbyssSpawnPoint(origin);
+      cx = Math.floor(spawnPt.x);
+      cz = Math.floor(spawnPt.z);
+      setAbyssSpawnAnchor(cx, cz);
+    }
+    const info = getSurfaceInfo(cx, cz);
+    const floorY = info.floorY;
+    const entryY = floorY + 1;
 
     registerProtectedCenter(cx, cz);
-    // The landing pad is the only blocking preparation. Waiting for a 5x5
-    // terrain batch here made dimension travel appear frozen on first entry.
-    // The surrounding chunks are queued immediately after arrival instead.
-    await buildPlatform(abyss, cx, cz);
+    await buildPlatform(abyss, cx, cz, floorY);
 
     player.setDynamicProperty(
       RETURN_PROPERTY,
@@ -281,14 +314,15 @@ export async function enterAbyss(player) {
     );
     console.warn("[meridian] enterAbyss: return point saved as " + player.dimension.id + " (" + fmt(origin) + ")");
     player.teleport(
-      { x: cx + 0.5, y: ABYSS_ENTRY_Y, z: cz + 0.5 },
-      { dimension: abyss, facingLocation: { x: cx + 0.5, y: ABYSS_ENTRY_Y + 1, z: cz + GATE_OFFSET_Z } }
+      { x: cx + 0.5, y: entryY, z: cz + 0.5 },
+      { dimension: abyss, facingLocation: { x: cx + 0.5, y: entryY + 1, z: cz + GATE_OFFSET_Z } }
     );
     if (player.dimension.id !== abyss.id) {
       console.warn("[meridian] enterAbyss: teleport call did not move the player into the Abyss.");
       return false;
     }
     lockTransit(player);
+    player.sendMessage("§3[The Ancient Abyss]§r §7Biome: §f" + info.biome.replace(/_/g, " ") + " §7· Use §f/meridian:locate_structures §7to find villages & boss citadels.");
     void ensureTerrainAround(abyss, cx, cz, 1).catch((terrainError) => {
       console.warn("[meridian] Initial surrounding terrain generation deferred: " + terrainError);
     });

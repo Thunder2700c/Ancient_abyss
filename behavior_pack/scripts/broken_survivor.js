@@ -1,0 +1,510 @@
+// behavior_pack/scripts/broken_survivor.js
+// PHASE 28 — The Broken Survivor (The Traumatized First Player).
+//
+// Features:
+// - 3 lives rule (2 Totems of Undying) stored per entity via dynamic property meridian:survivor_lives
+// - Elite PvP AI kit: shield parry (75% frontal block + mark_variant=1), axe crit leap,
+//   Ender Pearl flank, splash Harming/Slowness burst, temporary cobweb traps, temporary lava drop
+// - Yields at < 10% HP on final life (mark_variant=2 kneel pose), opens ActionFormData choice:
+//   Walk Away Alive vs Enter the Archway (cross void tear to face Herobrine)
+// - Amnesiac Curse loop wired to world dynamic properties survivor_defeated / survivor_yielded
+//   (reset by hollow_receptacle.js when Herobrine is resurrected)
+//
+// LIMITATION: Temporary cobwebs and lava drops are placed air-only and auto-cleared after a
+// short timeout so arenas/player builds are never permanently flooded or griefed.
+
+import {
+  world,
+  system,
+  EntityComponentTypes,
+  EntityDamageCause,
+  GameMode,
+} from "@minecraft/server";
+import { ActionFormData } from "@minecraft/server-ui";
+import { getHollowThroneLocation, ensureHollowThroneBuilt } from "./structures/abyss_structures.js";
+
+export const SURVIVOR_ID = "meridian:broken_survivor";
+const HEROBRINE_ID = "meridian:herobrine";
+const LIVES_PROP = "meridian:survivor_lives";
+const DIMENSION_IDS = [
+  "minecraft:overworld",
+  "minecraft:nether",
+  "minecraft:the_end",
+  "meridian:ancient_abyss",
+];
+
+const TICK_INTERVAL = 10;
+const SCAN_RADIUS = 24;
+const MAX_TOTEMS = 2;
+const YIELD_HP_RATIO = 0.1;
+
+let tick = 0;
+const stateMap = new Map();
+const greetedPlayers = new Set();
+
+function dist2(a, b) {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  const dz = a.z - b.z;
+  return dx * dx + dy * dy + dz * dz;
+}
+
+function getLives(entity) {
+  const v = entity.getDynamicProperty(LIVES_PROP);
+  if (typeof v !== "number") {
+    entity.setDynamicProperty(LIVES_PROP, MAX_TOTEMS);
+    return MAX_TOTEMS;
+  }
+  return v;
+}
+
+function getState(entity) {
+  let s = stateMap.get(entity.id);
+  if (!s) {
+    s = {
+      nextMove: tick + 40,
+      nextParry: tick + 80,
+      parryUntil: 0,
+      yielding: false,
+      menuShownFor: new Set(),
+      amnesiacLoopCount: 0,
+    };
+    stateMap.set(entity.id, s);
+  }
+  return s;
+}
+
+function setMode(entity, eventName) {
+  try {
+    entity.triggerEvent(eventName);
+  } catch (e) {
+    // Entity may be unloading or mid-transition
+  }
+}
+
+function nearestTarget(entity, radius) {
+  let best;
+  let bestD = radius * radius;
+  try {
+    for (const p of entity.dimension.getPlayers({ location: entity.location, maxDistance: radius })) {
+      try {
+        const gm = p.getGameMode();
+        if (gm === GameMode.Creative || gm === GameMode.Spectator) continue;
+      } catch (e) {}
+      const d = dist2(p.location, entity.location);
+      if (d < bestD) {
+        best = p;
+        bestD = d;
+      }
+    }
+  } catch (e) {
+    return undefined;
+  }
+  return best;
+}
+
+function temporaryBlock(dimension, location, blockType, lifetimeTicks) {
+  try {
+    const loc = { x: Math.floor(location.x), y: Math.floor(location.y), z: Math.floor(location.z) };
+    const block = dimension.getBlock(loc);
+    if (!block?.isAir) return false;
+    block.setType(blockType);
+    system.runTimeout(() => {
+      try {
+        const cur = dimension.getBlock(loc);
+        if (cur?.typeId === blockType || (blockType === "minecraft:lava" && cur?.typeId === "minecraft:flowing_lava")) {
+          cur.setType("minecraft:air");
+        }
+      } catch (e) {}
+    }, lifetimeTicks);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function popTotem(survivor, remaining) {
+  const health = survivor.getComponent(EntityComponentTypes.Health);
+  if (health) {
+    health.setCurrentValue(health.effectiveMax);
+  }
+  const loc = survivor.location;
+  const dim = survivor.dimension;
+  try {
+    dim.spawnParticle("minecraft:totem_particle", { x: loc.x, y: loc.y + 1.0, z: loc.z });
+    dim.playSound("random.totem", loc, { volume: 1.6, pitch: 1.0 });
+    survivor.addEffect("regeneration", 120, { amplifier: 1, showParticles: true });
+    survivor.addEffect("resistance", 80, { amplifier: 1, showParticles: false });
+    for (const p of dim.getPlayers({ location: loc, maxDistance: 28 })) {
+      p.sendMessage(
+        remaining > 0
+          ? "§6[The Broken Survivor]§r §7His Totem shatters in golden sparks! (" + remaining + " left)"
+          : "§6[The Broken Survivor]§r §cHis final Totem breaks! No more second chances."
+      );
+    }
+  } catch (e) {}
+}
+
+function enterYieldState(survivor, attacker) {
+  const st = getState(survivor);
+  if (st.yielding) return;
+  st.yielding = true;
+  st.parryUntil = 0;
+  setMode(survivor, "meridian:set_yield");
+  world.setDynamicProperty("survivor_yielded", true);
+  try {
+    const h = survivor.getComponent(EntityComponentTypes.Health);
+    if (h) h.setCurrentValue(Math.max(2, Math.ceil(h.effectiveMax * 0.08)));
+    survivor.clearVelocity();
+    survivor.dimension.playSound("item.shield.block", survivor.location, { volume: 1.0, pitch: 0.65 });
+  } catch (e) {}
+
+  for (const p of survivor.dimension.getPlayers({ location: survivor.location, maxDistance: 28 })) {
+    p.sendMessage({ rawtext: [{ translate: "message.meridian.survivor_dialogue_yield" }] });
+    p.sendMessage("§7\"Defeating an old coward proves nothing against Him. Leave now... or step through the archway.\"");
+  }
+
+  if (attacker && attacker.typeId === "minecraft:player") {
+    system.runTimeout(() => openSurrenderMenu(attacker, survivor), 25);
+  }
+}
+
+function openSurrenderMenu(player, survivor) {
+  try {
+    if (!player.isValid) return;
+    const form = new ActionFormData()
+      .title("§6The Broken Survivor's Ultimatum")
+      .body(
+        "He kneels among the soot, shield lowered, chest heaving.\n\n" +
+        "\"Turn back while you still remember your name. Beyond that void tear waits the thing that broke us all.\""
+      )
+      .button("§aWalk Away Alive\n§8Spare him & leave the threshold")
+      .button("§5Enter the Archway\n§8Cross the void tear to face Herobrine");
+
+    form.show(player).then((res) => {
+      if (res.canceled) return;
+      if (res.selection === 0) {
+        player.sendMessage("§6[The Broken Survivor]§r §7\"Wise... stay quiet, and maybe He will forget you exist.\"");
+        try {
+          player.addEffect("regeneration", 200, { amplifier: 0, showParticles: false });
+          player.addEffect("resistance", 200, { amplifier: 0, showParticles: false });
+        } catch (e) {}
+      } else if (res.selection === 1) {
+        crossArchwayToHerobrine(player, survivor);
+      }
+    }).catch(() => {});
+  } catch (e) {}
+}
+
+async function crossArchwayToHerobrine(player, survivor) {
+  const dim = player.dimension;
+  const base = survivor?.isValid ? survivor.location : player.location;
+  let dest;
+  let bossPos;
+  if (dim.id === "meridian:ancient_abyss") {
+    try {
+      await ensureHollowThroneBuilt(dim);
+    } catch (e) {}
+    const throne = getHollowThroneLocation();
+    dest = { x: throne.x, y: throne.y, z: throne.z + 8 };
+    bossPos = { x: throne.x, y: throne.y, z: throne.z - 1 };
+  } else {
+    const yaw = survivor?.isValid ? (survivor.getRotation().y * Math.PI) / 180 : 0;
+    dest = { x: base.x + Math.sin(-yaw) * 14, y: base.y, z: base.z + Math.cos(-yaw) * 14 };
+    bossPos = { x: dest.x + Math.sin(-yaw) * 10, y: dest.y, z: dest.z + Math.cos(-yaw) * 10 };
+  }
+
+  try {
+    dim.spawnParticle("minecraft:portal", { x: player.location.x, y: player.location.y + 1, z: player.location.z });
+    dim.playSound("mob.endermen.portal", dest, { volume: 1.5, pitch: 0.55 });
+    player.addEffect("darkness", 60, { amplifier: 0, showParticles: false });
+    player.teleport(dest, { dimension: dim, checkForBlocks: true });
+    player.sendMessage("§5[The Shattered Threshold]§r §7Silence swallows the footsteps behind you. He is watching.");
+  } catch (e) {}
+
+  try {
+    const existing = dim.getEntities({ type: HEROBRINE_ID, location: bossPos, maxDistance: 64 });
+    if (existing.length === 0) {
+      world.setDynamicProperty("herobrine_alive", true);
+      world.setDynamicProperty("herobrine_in_combat", false);
+      const hb = dim.spawnEntity(HEROBRINE_ID, bossPos);
+      hb.triggerEvent("meridian:set_neutral");
+    }
+  } catch (e) {
+    console.warn("[Ancient Abyss] Could not spawn Herobrine past archway: " + e);
+  }
+}
+
+// --- Elite PvP Move Kit ---
+function doAxeCrit(survivor, target) {
+  const a = survivor.location;
+  const b = target.location;
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const dist = Math.hypot(dx, dz) || 1;
+  try {
+    survivor.applyImpulse({ x: (dx / dist) * 0.85, y: 0.34, z: (dz / dist) * 0.85 });
+    survivor.dimension.playSound("game.player.attack.strong", b, { volume: 1.4, pitch: 0.85 });
+    if (dist <= 4.2 && Math.abs(b.y - a.y) <= 2.5) {
+      target.applyDamage(7, { cause: EntityDamageCause.entityAttack, damagingEntity: survivor });
+      target.applyKnockback({ x: (dx / dist) * 0.9, z: (dz / dist) * 0.9 }, 0.42);
+      target.onScreenDisplay.setActionBar("§6The Survivor lands a heavy axe crit!");
+    }
+  } catch (e) {}
+}
+
+function doPearlFlank(survivor, target) {
+  const b = target.location;
+  const yaw = (target.getRotation().y * Math.PI) / 180;
+  // Teleport behind the player's facing direction
+  const behind = {
+    x: b.x + Math.sin(yaw) * 4.0,
+    y: b.y,
+    z: b.z - Math.cos(yaw) * 4.0,
+  };
+  try {
+    survivor.dimension.spawnParticle("minecraft:portal", { x: survivor.location.x, y: survivor.location.y + 1, z: survivor.location.z });
+    survivor.teleport(behind, { dimension: survivor.dimension, checkForBlocks: true });
+    survivor.dimension.spawnParticle("minecraft:portal", { x: behind.x, y: behind.y + 1, z: behind.z });
+    survivor.dimension.playSound("mob.endermen.portal", behind, { volume: 1.3, pitch: 1.1 });
+  } catch (e) {}
+}
+
+function doSplashPotion(survivor, target) {
+  const dim = survivor.dimension;
+  const loc = target.location;
+  const isSlowness = Math.random() < 0.5;
+  try {
+    dim.playSound("random.glass", loc, { volume: 1.3, pitch: 0.9 });
+    dim.spawnParticle("minecraft:dragon_breath_trail", { x: loc.x, y: loc.y + 1, z: loc.z });
+    if (isSlowness) {
+      target.addEffect("slowness", 80, { amplifier: 1, showParticles: true });
+      target.onScreenDisplay.setActionBar("§6Splash Potion of Slowness!");
+    } else {
+      target.applyDamage(5, { cause: EntityDamageCause.magic, damagingEntity: survivor });
+      target.onScreenDisplay.setActionBar("§6Splash Potion of Harming!");
+    }
+  } catch (e) {}
+}
+
+function doCobwebTrap(survivor, target) {
+  if (temporaryBlock(survivor.dimension, target.location, "minecraft:web", 120)) {
+    try {
+      survivor.dimension.playSound("dig.cloth", target.location, { volume: 1.0, pitch: 0.6 });
+      target.onScreenDisplay.setActionBar("§6The Survivor traps you in cobwebs!");
+    } catch (e) {}
+  }
+}
+
+function doLavaDrop(survivor, target) {
+  const loc = { x: target.location.x + 1, y: target.location.y, z: target.location.z };
+  if (temporaryBlock(survivor.dimension, loc, "minecraft:lava", 50)) {
+    try {
+      survivor.dimension.playSound("random.fizz", loc, { volume: 1.2, pitch: 1.0 });
+      target.onScreenDisplay.setActionBar("§cThe Survivor drops molten lava!");
+    } catch (e) {}
+  }
+}
+
+function updateSurvivor(survivor) {
+  const st = getState(survivor);
+  const health = survivor.getComponent(EntityComponentTypes.Health);
+
+  // Sync amnesiac loop reset from Hollow Receptacle
+  const globalYielded = world.getDynamicProperty("survivor_yielded") === true;
+  if (!globalYielded && st.yielding) {
+    st.yielding = false;
+    survivor.setDynamicProperty(LIVES_PROP, MAX_TOTEMS);
+    if (health) health.setCurrentValue(health.effectiveMax);
+    setMode(survivor, "meridian:set_combat");
+    greetedPlayers.clear();
+  }
+
+  if (st.yielding) {
+    setMode(survivor, "meridian:set_yield");
+    return;
+  }
+
+  // Handle parry window expiration
+  if (st.parryUntil > 0 && tick >= st.parryUntil) {
+    st.parryUntil = 0;
+    setMode(survivor, "meridian:set_combat");
+  }
+
+  const target = nearestTarget(survivor, SCAN_RADIUS);
+  if (!target) return;
+
+  // Initial trauma warning line on approach (replays after Hollow Receptacle memory wipe!)
+  const greetKey = survivor.id + ":" + target.id;
+  if (!greetedPlayers.has(greetKey) && dist2(survivor.location, target.location) <= 256) {
+    greetedPlayers.add(greetKey);
+    target.sendMessage({ rawtext: [{ translate: "message.meridian.survivor_dialogue_1" }] });
+  }
+
+  const dist = Math.sqrt(dist2(survivor.location, target.location));
+
+  // Turn to face target
+  const dx = target.location.x - survivor.location.x;
+  const dz = target.location.z - survivor.location.z;
+  try {
+    const yawDeg = (-Math.atan2(dx, dz) * 180) / Math.PI;
+    survivor.setRotation({ x: 0, y: yawDeg });
+  } catch (e) {}
+
+  // Gentle pursuit when outside melee range and not parrying
+  if (st.parryUntil === 0 && dist > 3.2 && dist < 20) {
+    const n = Math.hypot(dx, dz) || 1;
+    try {
+      survivor.applyKnockback({ x: (dx / n) * 0.45, z: (dz / n) * 0.45 }, 0.08);
+    } catch (e) {}
+  }
+
+  // Toggle periodic shield parry in close range
+  if (tick >= st.nextParry && dist <= 5.5 && st.parryUntil === 0) {
+    st.parryUntil = tick + 35;
+    st.nextParry = tick + 130;
+    setMode(survivor, "meridian:set_parry");
+    try {
+      survivor.dimension.playSound("item.shield.block", survivor.location, { volume: 0.7, pitch: 0.9 });
+    } catch (e) {}
+    return;
+  }
+
+  if (tick < st.nextMove || st.parryUntil > 0) return;
+
+  // Choose an elite PvP tactic based on range
+  const roll = Math.random();
+  if (dist > 7.5 || roll < 0.18) {
+    doPearlFlank(survivor, target);
+    st.nextMove = tick + 75;
+  } else if (dist <= 4.8 && roll < 0.48) {
+    doAxeCrit(survivor, target);
+    st.nextMove = tick + 45;
+  } else if (roll < 0.70) {
+    doSplashPotion(survivor, target);
+    st.nextMove = tick + 65;
+  } else if (roll < 0.86) {
+    doCobwebTrap(survivor, target);
+    st.nextMove = tick + 90;
+  } else {
+    doLavaDrop(survivor, target);
+    st.nextMove = tick + 100;
+  }
+}
+
+function tickLoop() {
+  tick += TICK_INTERVAL;
+  const live = new Set();
+  for (const id of DIMENSION_IDS) {
+    let dim;
+    try {
+      dim = world.getDimension(id);
+    } catch (e) {
+      continue;
+    }
+    let list = [];
+    try {
+      list = dim.getEntities({ type: SURVIVOR_ID });
+    } catch (e) {
+      continue;
+    }
+    for (const s of list) {
+      live.add(s.id);
+      updateSurvivor(s);
+    }
+  }
+  for (const k of stateMap.keys()) {
+    if (!live.has(k)) stateMap.delete(k);
+  }
+}
+
+let parryReentry = false;
+
+export function initBrokenSurvivor() {
+  world.afterEvents.worldLoad.subscribe(() => {
+    world.beforeEvents.entityHurt.subscribe((event) => {
+      if (parryReentry) return;
+      const hurt = event.hurtEntity;
+      if (hurt.typeId !== SURVIVOR_ID) return;
+
+      const st = getState(hurt);
+      const attacker = event.damageSource.damagingEntity;
+
+      // Immune while surrendered/yielding (only talk to him!)
+      if (st.yielding) {
+        event.cancel = true;
+        return;
+      }
+
+      const health = hurt.getComponent(EntityComponentTypes.Health);
+      const curHp = health ? health.currentValue : 60;
+      const maxHp = health ? health.effectiveMax : 60;
+      let dmg = event.damage;
+
+      // Shield parry absorbs 75% of incoming melee hits
+      if (st.parryUntil > tick && event.damageSource.cause === EntityDamageCause.entityAttack) {
+        event.cancel = true;
+        const reduced = Math.max(1, Math.round(dmg * 0.25));
+        system.run(() => {
+          if (!hurt.isValid) return;
+          try {
+            hurt.dimension.playSound("item.shield.block", hurt.location, { volume: 1.3, pitch: 1.0 });
+            if (attacker && attacker.isValid) {
+              const dx = attacker.location.x - hurt.location.x;
+              const dz = attacker.location.z - hurt.location.z;
+              const n = Math.hypot(dx, dz) || 1;
+              attacker.applyKnockback({ x: dx / n, z: dz / n }, 0.55);
+              if (attacker.typeId === "minecraft:player") {
+                attacker.onScreenDisplay.setActionBar("§6Parried! Shield absorbs 75% damage.");
+              }
+            }
+            parryReentry = true;
+            hurt.applyDamage(reduced, { cause: EntityDamageCause.magic });
+          } catch (e) {} finally {
+            parryReentry = false;
+          }
+        });
+        return;
+      }
+
+      // Check totem pop or final-life surrender (< 10% HP)
+      const projected = curHp - dmg;
+      if (projected <= maxHp * YIELD_HP_RATIO) {
+        const lives = getLives(hurt);
+        if (lives > 0 && projected <= 0) {
+          event.cancel = true;
+          hurt.setDynamicProperty(LIVES_PROP, lives - 1);
+          system.run(() => {
+            if (hurt.isValid) popTotem(hurt, lives - 1);
+          });
+          return;
+        }
+        if (lives === 0) {
+          event.cancel = true;
+          system.run(() => {
+            if (hurt.isValid) enterYieldState(hurt, attacker);
+          });
+          return;
+        }
+      }
+    });
+
+    world.beforeEvents.playerInteractWithEntity.subscribe((event) => {
+      if (event.target.typeId !== SURVIVOR_ID) return;
+      const st = getState(event.target);
+      if (!st.yielding) return;
+      event.cancel = true;
+      const player = event.player;
+      const survivor = event.target;
+      system.run(() => openSurrenderMenu(player, survivor));
+    });
+
+    world.afterEvents.entityDie.subscribe((event) => {
+      if (event.deadEntity?.typeId !== SURVIVOR_ID) return;
+      world.setDynamicProperty("survivor_defeated", true);
+      stateMap.delete(event.deadEntity.id);
+    });
+
+    system.runInterval(tickLoop, TICK_INTERVAL);
+  });
+}

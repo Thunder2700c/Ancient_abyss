@@ -1,0 +1,131 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.herobrine.idle": {
+      "loop": true,
+      "bones": {
+        "root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        "body": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        "right_arm": {
+          "rotation": [
+            0,
+            0,
+            "2.0"
+          ]
+        },
+        "left_arm": {
+          "rotation": [
+            0,
+            0,
+            "-2.0"
+          ]
+        },
+        "right_leg": {
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "left_leg": {
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.herobrine.glide": {
+      "loop": true,
+      "bones": {
+        "root": {
+          "rotation": [
+            6.0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            "1.8 + math.sin(query.life_time * 120.0) * 0.4",
+            0
+          ]
+        },
+        "body": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        "right_arm": {
+          "rotation": [
+            "-6.0",
+            0,
+            "7.0"
+          ]
+        },
+        "left_arm": {
+          "rotation": [
+            "-6.0",
+            0,
+            "-7.0"
+          ]
+        },
+        "right_leg": {
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "left_leg": {
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.herobrine.look": {
+      "loop": true,
+      "bones": {
+        "head": {
+          "rotation": [
+            "query.target_x_rotation",
+            "query.target_y_rotation",
+            "(query.mark_variant == 1 && math.sin(query.life_time * 540.0) > 0.94) ? 28.0 : 0.0"
+          ]
+        }
+      }
+    }
+  }
+}
