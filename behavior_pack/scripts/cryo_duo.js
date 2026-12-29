@@ -154,7 +154,7 @@ function castFreezingBeam(warden, target) {
     target.addEffect("slowness", 55, { amplifier: 2, showParticles: true });
     target.addEffect("mining_fatigue", 40, { amplifier: 0, showParticles: true });
     if (distSq(a, b) < 400) {
-      target.applyDamage(4, { cause: EntityDamageCause.magic, damagingEntity: warden });
+      target.applyDamage(6, { cause: EntityDamageCause.magic, damagingEntity: warden });
     }
     if (target.typeId === "minecraft:player") target.onScreenDisplay.setActionBar("§b❄ A freezing sonic beam shatters your heat!");
   } catch (e) {}

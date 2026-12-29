@@ -441,7 +441,7 @@ function updateRamImpact(colossus, players) {
   if ((horizontal <= 2.9 && vertical <= 3.5) || sweptDistance <= 2.4) {
     state.hit = true;
     try {
-      target.applyDamage(7);
+      target.applyDamage(6);
       const dx = targetLocation.x - current.x;
       const dz = targetLocation.z - current.z;
       const distance = Math.hypot(dx, dz) || 1;

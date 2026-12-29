@@ -144,7 +144,7 @@ function castGravityRoar(warden) {
       const n = Math.hypot(dx, dz) || 1;
       q.applyKnockback({ x: (dx / n) * 0.55, z: (dz / n) * 0.55 }, 0.28);
       q.addEffect("slowness", 45, { amplifier: 1, showParticles: true });
-      q.applyDamage(3, { cause: EntityDamageCause.magic, damagingEntity: warden });
+      q.applyDamage(6, { cause: EntityDamageCause.magic, damagingEntity: warden });
       if (q.typeId === "minecraft:player") q.onScreenDisplay.setActionBar("§5✦ Singularity roar pulls you toward the core!");
     }
   } catch (e) {}
