@@ -43,6 +43,8 @@ const DIMENSION_IDS = [
 const TICK_INTERVAL = 10;
 const SCAN_RADIUS = 24;
 const MAX_TOTEMS = 3;
+const MAX_SURVIVOR_HIT = 16;
+const DODGE_EVERY_HITS = 3;
 const YIELD_HP_RATIO = 0.1;
 
 // Always-visible red title above his censored/redacted name ("Kaelen" erased by Herobrine)
@@ -127,6 +129,7 @@ function getState(entity) {
       yielding: false,
       weapon: "axe",
       equippedOnce: false,
+      hitsTaken: 0,
       menuShownFor: new Set(),
       amnesiacLoopCount: 0,
     };
@@ -193,6 +196,12 @@ function popTotem(survivor, remaining) {
   const dim = survivor.dimension;
   try {
     setHeldItem(survivor, "slot.weapon.offhand", TOTEM_ID);
+    // Immediately seal himself behind his guard after popping a Totem so he can't be burst twice!
+    const st = getState(survivor);
+    st.parryUntil = tick + 42;
+    st.nextParry = tick + 110;
+    try { survivor.setDynamicProperty("meridian:survivor_sealed", true); } catch (e) {}
+    setMode(survivor, "meridian:set_parry");
     system.runTimeout(() => {
       try {
         if (survivor.isValid && !getState(survivor).yielding) {
@@ -525,9 +534,10 @@ function updateSurvivor(survivor) {
     return;
   }
 
-  // Handle parry window expiration
+  // Handle parry/seal window expiration
   if (st.parryUntil > 0 && tick >= st.parryUntil) {
     st.parryUntil = 0;
+    try { survivor.setDynamicProperty("meridian:survivor_sealed", false); } catch (e) {}
     setMode(survivor, "meridian:set_combat");
   }
 
@@ -559,13 +569,14 @@ function updateSurvivor(survivor) {
     } catch (e) {}
   }
 
-  // Toggle periodic shield parry in close range
-  if (tick >= st.nextParry && dist <= 5.5 && st.parryUntil === 0) {
-    st.parryUntil = tick + 35;
-    st.nextParry = tick + 130;
+  // Toggle aggressive shield seal in close range
+  if (tick >= st.nextParry && dist <= 6.0 && st.parryUntil === 0) {
+    st.parryUntil = tick + 48;
+    st.nextParry = tick + 100;
+    try { survivor.setDynamicProperty("meridian:survivor_sealed", true); } catch (e) {}
     setMode(survivor, "meridian:set_parry");
     try {
-      survivor.dimension.playSound("item.shield.block", survivor.location, { volume: 0.7, pitch: 0.9 });
+      survivor.dimension.playSound("item.shield.block", survivor.location, { volume: 0.9, pitch: 0.85 });
     } catch (e) {}
     return;
   }
@@ -650,25 +661,25 @@ export function initBrokenSurvivor() {
       }
 
       const health = hurt.getComponent(EntityComponentTypes.Health);
-      const curHp = health ? health.currentValue : 60;
-      const maxHp = health ? health.effectiveMax : 60;
-      let dmg = event.damage;
+      const curHp = health ? health.currentValue : 100;
+      const maxHp = health ? health.effectiveMax : 100;
+      let dmg = Math.max(1, Math.min(MAX_SURVIVOR_HIT, Math.round(event.damage)));
 
-      // Shield parry absorbs 75% of incoming melee hits
+      // Shield seal absorbs 85% of incoming melee hits & kicks attacker back!
       if (st.parryUntil > tick && event.damageSource.cause === EntityDamageCause.entityAttack) {
         event.cancel = true;
-        const reduced = Math.max(1, Math.round(dmg * 0.25));
+        const reduced = Math.max(1, Math.round(dmg * 0.15));
         system.run(() => {
           if (!hurt.isValid) return;
           try {
-            hurt.dimension.playSound("item.shield.block", hurt.location, { volume: 1.3, pitch: 1.0 });
+            hurt.dimension.playSound("item.shield.block", hurt.location, { volume: 1.4, pitch: 0.95 });
             if (attacker && attacker.isValid) {
               const dx = attacker.location.x - hurt.location.x;
               const dz = attacker.location.z - hurt.location.z;
               const n = Math.hypot(dx, dz) || 1;
-              attacker.applyKnockback({ x: dx / n, z: dz / n }, 0.55);
+              attacker.applyKnockback({ x: dx / n, z: dz / n }, 0.7);
               if (attacker.typeId === "minecraft:player") {
-                attacker.onScreenDisplay.setActionBar("§6Parried! Shield absorbs 75% damage.");
+                attacker.onScreenDisplay.setActionBar("§e[SEALED] §6Shield absorbs 85% damage!");
               }
             }
             parryReentry = true;
@@ -700,6 +711,23 @@ export function initBrokenSurvivor() {
           return;
         }
       }
+
+      // Enforce per-hit cap & pearl dodge every 3 direct hits!
+      event.cancel = true;
+      st.hitsTaken += 1;
+      const shouldDodge = st.hitsTaken % DODGE_EVERY_HITS === 0;
+      system.run(() => {
+        if (!hurt.isValid) return;
+        try {
+          parryReentry = true;
+          hurt.applyDamage(dmg, { cause: EntityDamageCause.magic });
+          if (shouldDodge && attacker?.isValid && attacker.typeId === "minecraft:player") {
+            doPearlFlank(hurt, attacker);
+          }
+        } catch (e) {} finally {
+          parryReentry = false;
+        }
+      });
     });
 
     world.beforeEvents.playerInteractWithEntity.subscribe((event) => {

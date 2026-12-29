@@ -1,7 +1,6 @@
 // behavior_pack/scripts/boss_hud.js
-// Live movie-style boss health bar rendered cleanly on the player's action bar
-// whenever within 28 blocks of any custom Ancient Abyss boss.
-// (Bedrock Script API has no native custom bossbar API; action-bar gauge is the cleanest equivalent.)
+// Live tactical status readout on the action bar complementing native Ender-Dragon/Wither
+// style top boss bars (minecraft:boss on Herobrine & Broken Survivor).
 
 import { world, system, EntityComponentTypes } from "@minecraft/server";
 
@@ -17,7 +16,7 @@ const BOSS_META = new Map([
 ]);
 
 const BOSS_TYPES = Array.from(BOSS_META.keys());
-const HUD_RANGE = 28;
+const HUD_RANGE = 32;
 const SCAN_TICKS = 10;
 
 function makeBar(ratio, color, width = 10) {
@@ -40,7 +39,6 @@ function updateBossHud() {
           list = dim.getEntities({ type: typeId, location: loc, maxDistance: HUD_RANGE });
         } catch (e) { continue; }
         for (const entity of list) {
-          // Skip Herobrine phantom clones so the real boss bar stays clean
           if (typeId === "meridian:herobrine") {
             try { if (entity.hasTag("meridian:herobrine_clone")) continue; } catch (e) {}
           }
@@ -69,10 +67,18 @@ function updateBossHud() {
         const lives = closest.getDynamicProperty("meridian:survivor_lives");
         const totems = typeof lives === "number" ? lives : 3;
         const weapon = closest.getDynamicProperty("meridian:survivor_weapon") === "sword" ? " §b[Sword]" : " §6[Axe]";
-        suffix = (totems > 0 ? ` §e(${totems} Totem${totems === 1 ? "" : "s"})` : " §7(Final Life)") + weapon;
+        const sealed = closest.getDynamicProperty("meridian:survivor_sealed") === true ? " §e[SEALED]" : "";
+        suffix = (totems > 0 ? ` §e(${totems} Totem${totems === 1 ? "" : "s"})` : " §7(Final Life)") + weapon + sealed;
       } else if (closest.typeId === "meridian:herobrine") {
         const inCombat = world.getDynamicProperty("herobrine_in_combat") === true;
-        suffix = inCombat ? " §8[Glitch Barrier]" : " §7[Watching]";
+        if (!inCombat) {
+          suffix = " §7[Watching]";
+        } else {
+          const ph = closest.getDynamicProperty("meridian:hb_phase") ?? 1;
+          const fly = closest.getDynamicProperty("meridian:hb_flying") === true ? " §b[AIR]" : " §7[GROUND]";
+          const seal = closest.getDynamicProperty("meridian:hb_sealed") === true ? " §d[VOID SEALED]" : " §8[Glitch Barrier]";
+          suffix = ` §c[P${ph}]${fly}${seal}`;
+        }
       }
 
       player.onScreenDisplay.setActionBar(`${meta.label}  ${bar} §f${cur}/${max}${suffix}`);

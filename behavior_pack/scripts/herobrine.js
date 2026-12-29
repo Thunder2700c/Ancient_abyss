@@ -86,7 +86,9 @@ const TRUE_SIGHT_ORES = new Set([
   "meridian:abyssalite_ore_necropolis",
 ]);
 
-const TICK_INTERVAL = 10;
+const TICK_INTERVAL = 8;
+const MAX_ABYSS_HIT = 20;
+const DODGE_EVERY_HITS = 3;
 let tick = 0;
 let barrierReentry = false;
 const bossState = new Map();
@@ -104,14 +106,77 @@ function getState(entity) {
   if (!s) {
     s = {
       inCombat: false,
+      phase: 1,
+      flying: false,
+      nextFlightToggle: tick + 120,
       nextAttack: tick + 40,
-      nextBlink: tick + 60,
+      nextBlink: tick + 56,
+      nextSeal: tick + 180,
+      sealedUntil: 0,
+      hitsTaken: 0,
+      secondWindDone: false,
       clonesSpawned: false,
       cloneIds: [],
     };
     bossState.set(entity.id, s);
   }
   return s;
+}
+
+function setBossProps(boss, st) {
+  try {
+    boss.setDynamicProperty("meridian:hb_phase", st.phase);
+    boss.setDynamicProperty("meridian:hb_flying", st.flying);
+    boss.setDynamicProperty("meridian:hb_sealed", st.sealedUntil > tick);
+  } catch (e) {}
+}
+
+function activateVoidSeal(boss, st, durationTicks, msg) {
+  st.sealedUntil = tick + durationTicks;
+  st.nextSeal = tick + durationTicks + (st.phase === 3 ? 190 : 260);
+  setBossProps(boss, st);
+  flashCastPose(boss, Math.min(30, durationTicks));
+  try {
+    const loc = boss.location;
+    boss.dimension.playSound("mob.warden.sonic_boom", loc, { volume: 1.5, pitch: 0.45 });
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI * 2) / 12;
+      boss.dimension.spawnParticle("minecraft:portal", {
+        x: loc.x + Math.cos(a) * 1.4,
+        y: loc.y + 1.0,
+        z: loc.z + Math.sin(a) * 1.4,
+      });
+    }
+    if (msg) {
+      for (const p of boss.dimension.getPlayers({ location: loc, maxDistance: 40 })) {
+        p.sendMessage(msg);
+      }
+    }
+  } catch (e) {}
+}
+
+function setFlightMode(boss, st, fly) {
+  if (st.flying === fly) return;
+  st.flying = fly;
+  triggerEventSafe(boss, fly ? "meridian:enable_flight" : "meridian:disable_flight");
+  setBossProps(boss, st);
+  try {
+    if (fly) {
+      boss.applyImpulse({ x: 0, y: 0.55, z: 0 });
+      boss.dimension.playSound("mob.endermen.stare", boss.location, { volume: 1.3, pitch: 0.55 });
+    } else {
+      boss.applyImpulse({ x: 0, y: -0.45, z: 0 });
+      boss.dimension.spawnParticle("minecraft:sonic_explosion", boss.location);
+      boss.dimension.playSound("mob.warden.sonic_boom", boss.location, { volume: 1.4, pitch: 0.65 });
+      for (const p of boss.dimension.getPlayers({ location: boss.location, maxDistance: 7 })) {
+        const dx = p.location.x - boss.location.x;
+        const dz = p.location.z - boss.location.z;
+        const n = Math.hypot(dx, dz) || 1;
+        p.applyKnockback({ x: dx / n, z: dz / n }, 0.9);
+        p.applyDamage(st.phase >= 3 ? 12 : 8, { cause: EntityDamageCause.entityAttack, damagingEntity: boss });
+      }
+    }
+  } catch (e) {}
 }
 
 function isClone(entity) {
@@ -375,13 +440,13 @@ function spawnPhantomClones(boss, target) {
   st.clonesSpawned = true;
   flashCastPose(boss, 28);
   const dim = boss.dimension;
-  const angles = [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3];
+  const angles = [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5];
   for (const a of angles) {
     try {
       const pos = {
-        x: target.location.x + Math.cos(a) * 5,
-        y: target.location.y,
-        z: target.location.z + Math.sin(a) * 5,
+        x: target.location.x + Math.cos(a) * 5.5,
+        y: target.location.y + 1.5,
+        z: target.location.z + Math.sin(a) * 5.5,
       };
       const clone = dim.spawnEntity(HEROBRINE_ID, pos);
       clone.addTag(CLONE_TAG);
@@ -391,7 +456,7 @@ function spawnPhantomClones(boss, target) {
   }
   try {
     dim.playSound("mob.endermen.stare", target.location, { volume: 1.8, pitch: 0.4 });
-    target.sendMessage("§4§l[HEROBRINE]§r §7Reality fractures into three phantoms.");
+    target.sendMessage("§4§l[HEROBRINE]§r §7Reality fractures into four floating phantoms.");
   } catch (e) {}
 }
 
@@ -479,43 +544,126 @@ function updateBoss(boss) {
   });
   if (!target) {
     st.inCombat = false;
+    setFlightMode(boss, st, false);
     world.setDynamicProperty("herobrine_in_combat", false);
     triggerEventSafe(boss, "meridian:set_neutral");
     return;
   }
 
+  // Phase escalation (3 phases: P1 grounded, P2 flies + grav toggles, P3 clones + second-wind seal!)
+  const health = boss.getComponent(EntityComponentTypes.Health);
+  const hpRatio = health ? health.currentValue / health.effectiveMax : 1;
+  if (st.phase === 1 && hpRatio <= 0.66) {
+    st.phase = 2;
+    st.nextFlightToggle = tick + 150;
+    setFlightMode(boss, st, true);
+    activateVoidSeal(boss, st, 72, "§4§l[HEROBRINE]§r §cGravity obeys Me no longer.");
+    try {
+      for (const p of dim.getPlayers({ location: boss.location, maxDistance: 44 })) {
+        p.onScreenDisplay.setTitle("§4§lPHASE II", { subtitle: "§cASCENDED RIFT — HE FLIES", fadeInDuration: 8, stayDuration: 55, fadeOutDuration: 15 });
+        p.addEffect("darkness", 60, { amplifier: 0, showParticles: false });
+      }
+    } catch (e) {}
+  } else if (st.phase === 2 && hpRatio <= 0.33) {
+    st.phase = 3;
+    st.nextFlightToggle = tick + 110;
+    setFlightMode(boss, st, true);
+    activateVoidSeal(boss, st, 80, "§4§l[HEROBRINE]§r §7Now witness the §4Fractured God§7.");
+    spawnPhantomClones(boss, target);
+    try {
+      for (const p of dim.getPlayers({ location: boss.location, maxDistance: 44 })) {
+        p.onScreenDisplay.setTitle("§4§lPHASE III", { subtitle: "§4FRACTURED GOD", fadeInDuration: 8, stayDuration: 60, fadeOutDuration: 15 });
+        p.addEffect("wither", 100, { amplifier: 0, showParticles: true });
+      }
+    } catch (e) {}
+  }
+
+  // One-time desperate second-wind heal seal at 12% HP
+  if (st.phase === 3 && !st.secondWindDone && hpRatio <= 0.12 && health) {
+    st.secondWindDone = true;
+    health.setCurrentValue(Math.min(health.effectiveMax, health.currentValue + 120));
+    activateVoidSeal(boss, st, 80, "§4§l[HEROBRINE]§r §cReality tears shut — I refuse to fall!");
+    try {
+      for (const p of dim.getPlayers({ location: boss.location, maxDistance: 44 })) {
+        p.onScreenDisplay.setTitle("§4§lREALITY BREAKS", { subtitle: "§7He rewrites +60 hearts inside the Void Seal!", fadeInDuration: 6, stayDuration: 55, fadeOutDuration: 14 });
+      }
+    } catch (e) {}
+  }
+
+  // Alternate between 3D flight (grav_off) and grounded slams (grav_on) in Phase 2 & 3!
+  if (st.phase >= 2 && tick >= st.nextFlightToggle) {
+    const nextFly = !st.flying;
+    setFlightMode(boss, st, nextFly);
+    st.nextFlightToggle = tick + (nextFly ? (st.phase === 3 ? 130 : 160) : (st.phase === 3 ? 80 : 100));
+  }
+
+  // Periodic Void Seal barrier
+  if (tick >= st.nextSeal && st.sealedUntil <= tick) {
+    activateVoidSeal(boss, st, st.phase === 3 ? 64 : 48, "§4[Void Seal]§r §7Herobrine seals himself in static!");
+  }
+
+  // Void Seal visual aura ring while active
+  if (st.sealedUntil > tick) {
+    try {
+      const loc = boss.location;
+      for (let i = 0; i < 6; i++) {
+        const a = tick * 0.25 + (i * Math.PI) / 3;
+        dim.spawnParticle("minecraft:portal", {
+          x: loc.x + Math.cos(a) * 1.25,
+          y: loc.y + 0.9 + Math.sin(tick * 0.2 + i) * 0.35,
+          z: loc.z + Math.sin(a) * 1.25,
+        });
+      }
+    } catch (e) {}
+  }
+
+  setBossProps(boss, st);
+
   const dx = target.location.x - boss.location.x;
+  const dy = target.location.y - boss.location.y;
   const dz = target.location.z - boss.location.z;
   const dist = Math.hypot(dx, dz) || 1;
   try {
     boss.setRotation({ x: 0, y: (-Math.atan2(dx, dz) * 180) / Math.PI });
-    // High-speed rigid glide (no leg swing!)
-    if (dist > 2.6) {
-      boss.applyKnockback({ x: dx / dist, z: dz / dist }, 0.36);
-    } else if (tick % 20 === 0) {
-      target.applyDamage(8, { cause: EntityDamageCause.entityAttack, damagingEntity: boss });
-      target.applyKnockback({ x: dx / dist, z: dz / dist }, 0.7);
+    if (st.flying) {
+      const desiredY = target.location.y + (st.phase === 3 ? 4.8 : 4.0) + Math.sin(tick * 0.14) * 0.9;
+      const vy = Math.max(-0.35, Math.min(0.42, (desiredY - boss.location.y) * 0.22));
+      const horizSpeed = dist > 5.0 ? 0.34 : (dist < 2.6 ? -0.20 : 0.12);
+      const strafe = tick % 40 < 20 ? 0.16 : -0.16;
+      boss.applyImpulse({
+        x: (dx / dist) * horizSpeed + (-dz / dist) * strafe,
+        y: vy,
+        z: (dz / dist) * horizSpeed + (dx / dist) * strafe,
+      });
+    } else if (dist > 2.6) {
+      boss.applyKnockback({ x: dx / dist, z: dz / dist }, st.phase === 3 ? 0.44 : 0.38);
+    }
+
+    if (dist <= 3.0 && Math.abs(dy) <= 3.2 && tick % 16 === 0) {
+      const dmg = st.phase === 3 ? 16 : st.phase === 2 ? 13 : 10;
+      target.applyDamage(dmg, { cause: EntityDamageCause.entityAttack, damagingEntity: boss });
+      target.applyKnockback({ x: dx / dist, z: dz / dist }, 0.85);
+      if (st.phase >= 2) target.addEffect("wither", 60, { amplifier: st.phase === 3 ? 1 : 0, showParticles: true });
     }
   } catch (e) {}
 
-  // Spawn 3 phantom clones below 30% HP
-  const health = boss.getComponent(EntityComponentTypes.Health);
-  if (health && health.currentValue / health.effectiveMax <= 0.3 && !st.clonesSpawned) {
-    spawnPhantomClones(boss, target);
-  }
-
   if (tick >= st.nextBlink) {
-    st.nextBlink = tick + 90 + Math.floor(Math.random() * 50);
+    st.nextBlink = tick + (st.phase === 3 ? 64 : 88) + Math.floor(Math.random() * 40);
     stutterBlink(boss, target);
   }
 
   if (tick >= st.nextAttack) {
-    if (Math.random() < 0.55) {
+    if (Math.random() < 0.6) {
       torchRingLightning(boss, target);
-      st.nextAttack = tick + 120;
+      if (st.phase >= 2) {
+        system.runTimeout(() => {
+          try { if (boss.isValid && target.isValid) torchRingLightning(boss, target); } catch (e) {}
+        }, 32);
+      }
+      st.nextAttack = tick + (st.phase === 3 ? 96 : 120);
     } else {
       cobbleTrapCage(boss, target);
-      st.nextAttack = tick + 140;
+      st.nextAttack = tick + (st.phase === 3 ? 112 : 140);
     }
   }
 }
@@ -644,7 +792,9 @@ export function initHerobrine() {
       const st = getState(hurt);
       if (!st.inCombat) {
         st.inCombat = true;
+        st.nextSeal = tick + 140;
         world.setDynamicProperty("herobrine_in_combat", true);
+        setBossProps(hurt, st);
         system.run(() => {
           if (hurt.isValid) {
             triggerEventSafe(hurt, "meridian:set_combat");
@@ -653,22 +803,53 @@ export function initHerobrine() {
         });
       }
 
-      // 80% Glitch Barrier — bypassed ONLY by Abyssalite tools/weapons (attackerPierces)
-      if (!attackerPierces(attacker)) {
+      // Void Seal: 100% immune while sealed!
+      if (st.sealedUntil > tick) {
         event.cancel = true;
-        const reduced = Math.max(1, Math.round(event.damage * 0.2));
         system.run(() => {
           if (!hurt.isValid) return;
           try {
-            attacker.onScreenDisplay.setActionBar("§8[Glitch Barrier] §780% absorbed — use Abyssalite to pierce!");
-            hurt.dimension.playSound("random.click", hurt.location, { volume: 0.9, pitch: 0.4 });
-            barrierReentry = true;
-            hurt.applyDamage(reduced, { cause: EntityDamageCause.magic });
-          } catch (e) {} finally {
-            barrierReentry = false;
-          }
+            hurt.dimension.playSound("item.shield.block", hurt.location, { volume: 1.4, pitch: 0.55 });
+            attacker.onScreenDisplay.setActionBar("§d[VOID SEALED] §7Herobrine absorbs all damage!");
+            if (attacker.isValid) {
+              const dx = attacker.location.x - hurt.location.x;
+              const dz = attacker.location.z - hurt.location.z;
+              const n = Math.hypot(dx, dz) || 1;
+              attacker.applyKnockback({ x: dx / n, z: dz / n }, 0.8);
+            }
+          } catch (e) {}
         });
+        return;
       }
+
+      // Always cancel raw hit & enforce strict per-hit damage cap + Glitch Barrier!
+      event.cancel = true;
+      const pierces = attackerPierces(attacker);
+      const capped = pierces
+        ? Math.max(1, Math.min(MAX_ABYSS_HIT, Math.round(event.damage)))
+        : Math.max(1, Math.min(2, Math.round(event.damage * 0.05)));
+
+      st.hitsTaken += 1;
+      const shouldDodge = st.hitsTaken % DODGE_EVERY_HITS === 0;
+
+      system.run(() => {
+        if (!hurt.isValid) return;
+        try {
+          if (!pierces) {
+            attacker.onScreenDisplay.setActionBar("§8[Glitch Barrier] §795% absorbed — use Abyssalite to pierce!");
+            hurt.dimension.playSound("random.click", hurt.location, { volume: 0.9, pitch: 0.4 });
+          } else {
+            hurt.dimension.playSound("game.player.attack.strong", hurt.location, { volume: 0.9, pitch: 0.7 });
+          }
+          barrierReentry = true;
+          hurt.applyDamage(capped, { cause: EntityDamageCause.magic });
+          if (shouldDodge && attacker.isValid) {
+            stutterBlink(hurt, attacker);
+          }
+        } catch (e) {} finally {
+          barrierReentry = false;
+        }
+      });
     });
 
     // 2. Enforce 48-hour per-player Creative lockout on game mode switches

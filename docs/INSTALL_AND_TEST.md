@@ -1,15 +1,19 @@
-# The Ancient Abyss — Install & Test Checklist (`v1.4.0`)
+# The Ancient Abyss — Install & Test Checklist (`v1.4.1`)
 
 ## Installation (Minecraft Bedrock)
 1. **Remove any older version** of `Ancient Abyss BP` / `Ancient Abyss RP` from your world and Storage → Behavior/Resource Packs if reinstalling cleanly.
-2. Open **`ancient_abyss_complete.mcaddon`** with Minecraft Bedrock to import both packs (`1.4.0`).
+2. Open **`ancient_abyss_v1.4.1.mcaddon`** with Minecraft Bedrock to import both packs (`1.4.1`).
 3. Create a **new disposable test world** (recommended for the V2 terrain + structures generator) and enable:
-   - **Behavior Pack:** `Ancient Abyss BP` (`1.4.0`)
-   - **Resource Pack:** `Ancient Abyss RP` (`1.4.0`)
+   - **Behavior Pack:** `Ancient Abyss BP` (`1.4.1`)
+   - **Resource Pack:** `Ancient Abyss RP` (`1.4.1`)
    - **Experiments → Beta APIs: ON** (required for `@minecraft/server` `beta` and custom dimension script systems).
    - **Video → Graphics Mode → Vibrant Visuals** (recommended — activates `64×64` PBR normal/MERS maps, ACES tone mapping, soft shadows, water caustics, and colored local lights).
 
-### Final `v1.4.0` Release Highlights
+### Boss Balance & Combat Overhaul (`v1.4.1`)
+- [ ] **Herobrine (`1,200 HP` / 600 hearts)**: native Ender-Dragon/Wither-style top boss bar (`minecraft:boss`, darkens sky), knockback immunity, strict **`20` dmg per-hit cap** (Abyssalite) / **95% Glitch Barrier** (non-Abyssalite), stutter-blink dodge every 3 hits, periodic **Void Seal** (100% immune + knockback push), **3 escalating phases** (Phase 1 grounded; Phase 2 `<66%` unlocks dynamic 3D flight toggling `has_gravity: false`/`true` with landing shockwaves & double lightning; Phase 3 `<33%` spawns 4 floating clones + Wither II + one-time `+120 HP` second-wind seal at `12%` HP!).
+- [ ] **Broken Survivor (`100 HP` × 4 lives = 400 effective HP)**: native top boss bar (`minecraft:boss`), `0.65` knockback resistance, **`16` dmg per-hit cap**, aggressive **85% Shield Seal** (`[SEALED]`) + immediate post-Totem seal, and Ender Pearl dodge behind player every 3 hits.
+
+### Core Release Highlights (`v1.4.0`)
 - [ ] **`64×64` AI PBR Block Overhaul + True-PNG Pack Icon**: 41 AI-sourced `64×64` block textures (`40` terrain/shrine/door/lantern/coral/ore blocks + new custom **`meridian:null_core_block`**) + untouched `16×512` `abyssal_portal.png` flipbook, all with `*.texture_set.json`, Sobel `_normal.png`, and 4-channel `_mers.png`. Crisp `64×64` `null_core.png` item icon and `256×256` true-PNG `pack_icon.png`.
 - [ ] **Vibrant Visuals (Prizma Visuals 2.0–inspired Shading)**: `"capabilities": ["pbr"]`, global + Abyss `lighting/`, `atmospherics/`, `color_grading/` (ACES), `shadows/global.json` (`soft_shadows`), `water/` (caustics), and `local_lighting/local_lighting.json` colored point lights wired via `ancient_abyss_biome.client_biome.json`.
 - [ ] **Ready-Made Ancient City Ritual Shrine & `Ancient Abyss Codex` Guidebook**: approaching an untouched Overworld `22×8` Ancient City gate automatically generates `1× meridian:sculk_altar` + `4× minecraft:chiseled_deepslate` pedestals (`±4, ±4`) in front of it; slotting a `meridian:null_core` now places the glowing **`meridian:null_core_block`** (replacing the amethyst cluster placeholder). New players receive the interactive **`Ancient Abyss Codex`** book (or run `/meridian:guide` anytime).
