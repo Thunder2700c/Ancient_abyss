@@ -1,0 +1,162 @@
+// behavior_pack/scripts/guidebook.js
+// Interactive in-game Ancient Abyss Codex (multi-page ActionFormData guidebook).
+// - Gives each new player a named "Ancient Abyss Codex" book once on first join.
+// - Right-clicking that book (or running /meridian:guide anytime) opens the visual guide.
+
+import {
+  world,
+  system,
+  ItemStack,
+  EntityComponentTypes,
+  CommandPermissionLevel,
+  CustomCommandStatus,
+} from "@minecraft/server";
+import { ActionFormData } from "@minecraft/server-ui";
+
+const CODEX_GIVEN_PROP = "meridian:codex_given_v1";
+const CODEX_NAME = "§5§lAncient Abyss Codex";
+
+function showPage(player, title, body, back = true) {
+  const form = new ActionFormData().title(title).body(body);
+  if (back) form.button("§7← Back to Contents");
+  form.show(player).then((res) => {
+    if (!res.canceled && back && player.isValid) openGuideMenu(player);
+  }).catch(() => {});
+}
+
+export function openGuideMenu(player) {
+  if (!player?.isValid) return;
+  const form = new ActionFormData()
+    .title("§5§lANCIENT ABYSS CODEX")
+    .body("§7Your field guide to opening the gate, surviving the depths, and facing §4Him§7.")
+    .button("§b1. Opening the Portal\n§8Ready-made shrine & manual layout", "textures/blocks/sculk_altar_top")
+    .button("§d2. Keys & Abyssalite Gear\n§8Dragon Egg, Null Cores & forging", "textures/items/null_core")
+    .button("§63. Bosses & Factions\n§8Echo Dwellers, Duos & Herobrine", "textures/items/heart_of_herobrine")
+    .button("§a4. Visuals & Commands\n§8Vibrant Visuals & helper commands", "textures/items/inverted_recall_sigil");
+
+  form.show(player).then((res) => {
+    if (res.canceled) return;
+    if (res.selection === 0) {
+      showPage(
+        player,
+        "§b1. Opening the Portal",
+        "§lReady-Made Ritual Shrine (Automatic!)§r\n" +
+          "When you reach an Overworld §3Ancient City§r gate (exact vanilla §f22×8§r Reinforced Deepslate frame, around Y = -50), a dormant §bRitual Shrine§r automatically forms in front of it:\n" +
+          "  • §f1× Sculk Altar§r in the center\n" +
+          "  • §f4× Chiseled Deepslate§r pedestals around it\n\n" +
+          "§lTop-Down Layout (if building your own)§r\n" +
+          "  §8[§bP§8] . . . . . . . [§bP§8]§r   (±4 X, ±4 Z)\n" +
+          "  §8. . . . . . . . .§r\n" +
+          "  §8. . . . [§5A§8] . . . .§r   §5A§r = Sculk Altar\n" +
+          "  §8. . . . . . . . .§r   §bP§r = Chiseled Deepslate\n" +
+          "  §8[§bP§8] . . . . . . . [§bP§8]§r\n\n" +
+          "§lHow to Ignite§r\n" +
+          "1. Right-click each of the §f4§r Chiseled Deepslate pedestals with a §bNull Core§r.\n" +
+          "2. Place the §5Dragon Egg§r on top of the §bSculk Altar§r (never consumed!).\n" +
+          "3. Watch the beams converge and step into the §bAbyssal Portal§r.\n\n" +
+          "§8Alt gate: right-click a complete 30×30 Reinforced Deepslate frame with an Echo Shard."
+      );
+    } else if (res.selection === 1) {
+      showPage(
+        player,
+        "§d2. Keys & Abyssalite Gear",
+        "§lPortal Keys§r\n" +
+          "• §5Dragon Egg:§r kill the Ender Dragon and keep the egg. It stays locked on the altar and is never consumed.\n" +
+          "• §b4× Null Cores:§r looted from §eEnd City Ship§r treasure chests (and ruined vault chests in §3Inverted Cathedrals§r).\n" +
+          "• §bEcho Shards:§r power Resonance Cocoons (spawn anchor), heal/trade with Echo Dwellers, and craft Void Lanterns.\n\n" +
+          "§lAbyssalite Progression (Post-Netherite)§r\n" +
+          "1. Mine/gather §fRaw Abyssal Silt§r in the Abyss.\n" +
+          "2. Smelt in a §eBlast Furnace§r → §fAbyssal Slag§r.\n" +
+          "3. Craft: §f1 Slag + 2 Gold Ingots + 2 Crying Obsidian§r → §b1 Abyssalite Ingot§r.\n" +
+          "4. Upgrade §fNetherite gear§r at a §eSmithing Table§r with an §dAbyss Upgrade Template§r.\n\n" +
+          "§8Full Abyssalite armor activates the Void Tether below Y=-70."
+      );
+    } else if (res.selection === 2) {
+      showPage(
+        player,
+        "§63. Bosses & Factions",
+        "• §bEcho Dwellers:§r peaceful village traders. Ring Harmonic Pylons with Echo Shards to build trust (0–100) and unlock high-tier trades.\n" +
+          "• §6Tectonic Colossus & Weft Mage§r — Earth Citadel.\n" +
+          "• §bFrostbitten Warden & Frost Siphon Mage§r — Cryo Citadel.\n" +
+          "• §5Singularity Warden & Rift Arcanist Mage§r — Void Citadel (drops Inverted Recall Sigil).\n" +
+          "• §cThe Broken Survivor §4[§kKaelen§r§4]§r — Shattered Threshold. Wields Abyssalite Axe & Sword (switches live!), Shield, and §e3 Totems of Undying§r. Yields on his final life — talk to learn the lore or cross the archway!\n" +
+          "• §4Herobrine§r — Hollow Throne. §cDO NOT strike first§r in Adventure/Spectator for Specter's Clarity. In combat, §bAbyssalite weapons§r pierce his Glitch Barrier. §cNever cheat in his hall!§r"
+      );
+    } else if (res.selection === 3) {
+      showPage(
+        player,
+        "§a4. Visuals & Commands",
+        "§lRecommended World Settings§r\n" +
+          "• §eBeta APIs:§r ON (required for scripts).\n" +
+          "• §bVideo → Graphics Mode:§r §lVibrant Visuals§r (enables 64×64 PBR normals, glowing ores, soft shadows, caustics, and colored lights).\n" +
+          "• §8Content Log GUI:§r ON when testing betas.\n\n" +
+          "§lHelper Commands§r\n" +
+          "• §f/meridian:guide§r — reopen this Codex anytime.\n" +
+          "• §f/meridian:locate_structures§r — coords for Abyss citadels, villages & shrines.\n" +
+          "• §f/meridian:story_replay§r — replay the cold-open intro.\n" +
+          "• §f/meridian:portal_refresh§r — re-align a sideways portal gate (cheats)."
+      );
+    }
+  }).catch(() => {});
+}
+
+function giveCodexOnce(player) {
+  try {
+    if (player.getDynamicProperty(CODEX_GIVEN_PROP) === true) return;
+    player.setDynamicProperty(CODEX_GIVEN_PROP, true);
+    const inv = player.getComponent(EntityComponentTypes.Inventory)?.container;
+    if (inv) {
+      const book = new ItemStack("minecraft:book", 1);
+      book.nameTag = CODEX_NAME;
+      book.setLore(["§7Right-click / use to open", "§8Or run /meridian:guide"]);
+      inv.addItem(book);
+    }
+    player.sendMessage(`§5[Guide]§r §7Added ${CODEX_NAME}§7 to your pack. Use it (or run §f/meridian:guide§7) for the ritual & boss guide.`);
+  } catch (e) {}
+}
+
+export function registerGuideCommands(customCommandRegistry) {
+  customCommandRegistry.registerCommand(
+    {
+      name: "meridian:guide",
+      description: "Open the Ancient Abyss Codex ritual and progression guidebook.",
+      permissionLevel: CommandPermissionLevel.Any,
+      cheatsRequired: false,
+    },
+    (origin) => {
+      const player = origin.sourceEntity;
+      if (!player || player.typeId !== "minecraft:player") {
+        return { status: CustomCommandStatus.Failure, message: "Players only." };
+      }
+      system.run(() => openGuideMenu(player));
+      return { status: CustomCommandStatus.Success, message: "Opening Ancient Abyss Codex..." };
+    }
+  );
+}
+
+export function initGuidebook() {
+  world.afterEvents.worldLoad.subscribe(() => {
+    world.afterEvents.playerSpawn.subscribe((event) => {
+      if (!event.initialSpawn) return;
+      system.runTimeout(() => {
+        if (event.player?.isValid) giveCodexOnce(event.player);
+      }, 60);
+    });
+
+    // Catch players joining an existing world before codex existed
+    system.runTimeout(() => {
+      for (const p of world.getAllPlayers()) {
+        giveCodexOnce(p);
+      }
+    }, 100);
+
+    world.beforeEvents.itemUse.subscribe((event) => {
+      const item = event.itemStack;
+      if (item?.typeId === "minecraft:book" && item.nameTag === CODEX_NAME) {
+        event.cancel = true;
+        const player = event.source;
+        system.run(() => openGuideMenu(player));
+      }
+    });
+  });
+}

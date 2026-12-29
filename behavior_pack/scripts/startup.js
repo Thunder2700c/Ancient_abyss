@@ -22,6 +22,7 @@ import { initHerobrine, registerHerobrineCommands } from "./herobrine.js";
 import { initAbyssStructures, registerStructureCommands } from "./structures/abyss_structures.js";
 import { initStoryDirector, registerStoryCommands } from "./story_director.js";
 import { initBossHud } from "./boss_hud.js";
+import { initGuidebook, registerGuideCommands } from "./guidebook.js";
 import { initPaddedTreads } from "./padded_treads.js";
 
 // These modules register block/item event handlers or scheduled gameplay systems on import.
@@ -43,6 +44,7 @@ system.beforeEvents.startup.subscribe((event) => {
   registerHerobrineCommands(event.customCommandRegistry);
   registerStructureCommands(event.customCommandRegistry);
   registerStoryCommands(event.customCommandRegistry);
+  registerGuideCommands(event.customCommandRegistry);
 });
 
 initAbyssEnvironment();
@@ -63,3 +65,4 @@ initHerobrine();
 initAbyssStructures();
 initStoryDirector();
 initBossHud();
+initGuidebook();

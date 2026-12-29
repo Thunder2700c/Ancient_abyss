@@ -58,10 +58,14 @@ const EGG_CHECK_INTERVAL_TICKS = 20;
 
 const CORES_PROPERTY = "meridian:ritual_cores";
 const ALTARS_PROPERTY = "meridian:ritual_altars";
+const BUILT_SHRINES_PROPERTY = "meridian:ritual_built_shrines";
 
 const coreKeys = new Set();
 const ignitedAltars = new Set();
 const busyAltars = new Set();
+const builtShrines = new Set();
+const SHRINE_SCAN_INTERVAL = 120;
+const SHRINE_BUSY = new Set();
 
 function loadSet(property, target) {
   const raw = world.getDynamicProperty(property);
@@ -481,10 +485,116 @@ function restoreEggs() {
   }
 }
 
+// Auto-places a ready-made Ritual Shrine (1 Sculk Altar + 4 Chiseled Deepslate pedestals)
+// neatly centered 6 blocks in front of an untouched Overworld Ancient City 22x8 gate.
+function hasNearbyAltar(dimension, center, radius = 14) {
+  for (let dy = -6; dy <= 6; dy++) {
+    for (let dx = -radius; dx <= radius; dx += 2) {
+      for (let dz = -radius; dz <= radius; dz += 2) {
+        if (safeBlock(dimension, { x: center.x + dx, y: center.y + dy, z: center.z + dz })?.typeId === ALTAR_ID) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function setShrineBlock(dimension, pos, typeId) {
+  const b = safeBlock(dimension, pos);
+  if (!b) return;
+  if (b.isAir || b.typeId === "minecraft:sculk" || b.typeId === "minecraft:sculk_vein" || b.typeId === "minecraft:deepslate" || b.typeId === "minecraft:cobbled_deepslate" || b.typeId === "minecraft:polished_deepslate" || b.typeId === "minecraft:deepslate_bricks") {
+    try { b.setType(typeId); } catch (e) {}
+  }
+}
+
+function clearAbove(dimension, pos, height = 3) {
+  for (let dy = 1; dy <= height; dy++) {
+    const b = safeBlock(dimension, { x: pos.x, y: pos.y + dy, z: pos.z });
+    if (b && !b.isAir && (b.typeId === "minecraft:sculk_vein" || b.typeId === "minecraft:sculk_sensor" || b.typeId === "minecraft:sculk_shrieker" || b.typeId === "minecraft:sculk_catalyst" || b.typeId === "minecraft:wool" || b.typeId === "minecraft:gray_wool")) {
+      try { b.setType("minecraft:air"); } catch (e) {}
+    }
+  }
+}
+
+async function ensureAncientCityShrine(player) {
+  const dim = player.dimension;
+  if (dim.id !== "minecraft:overworld" || player.location.y > 10) return;
+  const cx = Math.floor(player.location.x);
+  const cy = Math.floor(player.location.y);
+  const cz = Math.floor(player.location.z);
+  const bucketKey = `${dim.id}|${Math.floor(cx / 64)}|${Math.floor(cz / 64)}`;
+  if (SHRINE_BUSY.has(bucketKey)) return;
+  SHRINE_BUSY.add(bucketKey);
+  try {
+    const result = await findFrame(dim, { x: cx, y: cy, z: cz });
+    const frame = result.frame;
+    if (!frame) return;
+
+    const midX = Math.floor((frame.from.x + frame.to.x) * 0.5);
+    const baseY = frame.from.y - 1;
+    const midZ = Math.floor((frame.from.z + frame.to.z) * 0.5);
+    const shrineKey = keyOf(dim.id, midX, baseY, midZ);
+    if (builtShrines.has(shrineKey)) return;
+
+    if (hasNearbyAltar(dim, { x: midX, y: baseY, z: midZ }, 14)) {
+      builtShrines.add(shrineKey);
+      saveSet(BUILT_SHRINES_PROPERTY, builtShrines);
+      return;
+    }
+
+    // Place 6 blocks forward from the gate center along the open side
+    const offset = frame.axis === "x" ? { x: 0, z: 6 } : { x: 6, z: 0 };
+    const altPlus = { x: midX + offset.x, y: baseY, z: midZ + offset.z };
+    const altMinus = { x: midX - offset.x, y: baseY, z: midZ - offset.z };
+    const plusAir = safeBlock(dim, { x: altPlus.x, y: altPlus.y + 1, z: altPlus.z })?.isAir;
+    const shrine = plusAir ? altPlus : altMinus;
+
+    // 3x3 polished deepslate altar pad + central Sculk Altar
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        setShrineBlock(dim, { x: shrine.x + dx, y: shrine.y - 1, z: shrine.z + dz }, "minecraft:polished_deepslate");
+      }
+    }
+    clearAbove(dim, shrine, 3);
+    try {
+      const ab = safeBlock(dim, shrine);
+      if (ab) ab.setType(ALTAR_ID);
+    } catch (e) {}
+
+    // 4 symmetrical Chiseled Deepslate corner pedestals (±4, ±4) + subtle soul lanterns
+    const corners = [[-4, -4], [4, -4], [-4, 4], [4, 4]];
+    for (const [ox, oz] of corners) {
+      const p = { x: shrine.x + ox, y: shrine.y, z: shrine.z + oz };
+      setShrineBlock(dim, { x: p.x, y: p.y - 1, z: p.z }, "minecraft:deepslate_bricks");
+      clearAbove(dim, p, 3);
+      try {
+        const pb = safeBlock(dim, p);
+        if (pb) pb.setType(PEDESTAL_ID);
+      } catch (e) {}
+    }
+
+    builtShrines.add(shrineKey);
+    saveSet(BUILT_SHRINES_PROPERTY, builtShrines);
+    try {
+      dim.spawnParticle("minecraft:sonic_explosion", { x: shrine.x + 0.5, y: shrine.y + 1.2, z: shrine.z + 0.5 });
+      dim.playSound("block.amethyst_block.chime", shrine, { volume: 1.4, pitch: 0.75 });
+    } catch (e) {}
+    for (const p of dim.getPlayers({ location: shrine, maxDistance: 48 })) {
+      tell(p, "§5[Ancient City]§r §7A ready-made §bRitual Shrine§7 stands before the gate! Slot §f4 Null Cores§7 on the pedestals & set the §5Dragon Egg§7 on the altar. (§f/meridian:guide§7)");
+    }
+  } catch (e) {
+    console.warn("[meridian] Could not place ritual shrine: " + e);
+  } finally {
+    SHRINE_BUSY.delete(bucketKey);
+  }
+}
+
 export function initRitual() {
   world.afterEvents.worldLoad.subscribe(() => {
     loadSet(CORES_PROPERTY, coreKeys);
     loadSet(ALTARS_PROPERTY, ignitedAltars);
+    loadSet(BUILT_SHRINES_PROPERTY, builtShrines);
 
     world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
       const block = event.block;
@@ -532,5 +642,12 @@ export function initRitual() {
     });
 
     system.runInterval(restoreEggs, EGG_CHECK_INTERVAL_TICKS);
+    system.runInterval(() => {
+      for (const p of world.getAllPlayers()) {
+        if (p.isValid && p.dimension.id === "minecraft:overworld" && p.location.y <= 10) {
+          ensureAncientCityShrine(p);
+        }
+      }
+    }, SHRINE_SCAN_INTERVAL);
   });
 }

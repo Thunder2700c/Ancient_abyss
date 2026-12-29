@@ -52,7 +52,7 @@ const MATERIAL_BEATS = [
     pitch: 0.85,
     lines: [
       [0, "§b[Story]§r §7All §f4 Null Cores§7 pulse in unison."],
-      [60, "§b[Story]§r §7Descend to an Overworld §3Ancient City§7 gate (~Y = -50). Place the Sculk Altar, slot the 4 Cores on Chiseled Pedestals, and set the §5Dragon Egg§7."],
+      [60, "§b[Story]§r §7Descend to an Overworld §3Ancient City§7 gate (~Y = -50). A ready-made §bRitual Shrine§7 awaits right in front — slot the 4 Cores & set the §5Dragon Egg§7! (§f/meridian:guide§7)"],
       [130, "§8(Alternative: right-click a complete 30×30 Reinforced Deepslate frame with an §fEcho Shard§8.)"],
     ],
   },
