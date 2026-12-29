@@ -3,6 +3,7 @@
   "minecraft:client_entity": {
     "description": {
       "identifier": "meridian:broken_survivor",
+      "enable_attachables": true,
       "materials": {
         "default": "entity_alphatest"
       },
@@ -17,6 +18,8 @@
         "idle": "animation.broken_survivor.idle",
         "walk": "animation.broken_survivor.walk",
         "parry": "animation.broken_survivor.parry",
+        "axe_slam": "animation.broken_survivor.axe_slam",
+        "sword_slash": "animation.broken_survivor.sword_slash",
         "yield": "animation.broken_survivor.yield",
         "look": "animation.broken_survivor.look"
       },

@@ -1,0 +1,8 @@
+{
+  "format_version": "1.21.30",
+  "minecraft:texture_set": {
+    "color": "hollow_receptacle_portal",
+    "normal": "hollow_receptacle_portal_normal",
+    "metalness_emissive_roughness_subsurface": "hollow_receptacle_portal_mers"
+  }
+}

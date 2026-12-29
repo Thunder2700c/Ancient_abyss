@@ -12,8 +12,12 @@
         "fog_identifier": "meridian:abyss_fog"
       },
       "minecraft:water_appearance": {
-        "surface_color": "#04101f"
-      }
+        "surface_color": "#05192e"
+      },
+      "minecraft:atmosphere_identifier": "meridian:abyss_atmosphere",
+      "minecraft:lighting_identifier": "meridian:abyss_lighting",
+      "minecraft:water_identifier": "meridian:abyss_water",
+      "minecraft:color_grading_identifier": "meridian:abyss_color_grading"
     }
   }
 }

@@ -1,0 +1,8 @@
+{
+  "format_version": "1.21.30",
+  "minecraft:texture_set": {
+    "color": "abyssal_iron_caldera",
+    "normal": "abyssal_iron_caldera_normal",
+    "metalness_emissive_roughness_subsurface": "abyssal_iron_caldera_mers"
+  }
+}

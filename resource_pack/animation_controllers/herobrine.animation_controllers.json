@@ -5,26 +5,47 @@
       "initial_state": "idle",
       "states": {
         "idle": {
-          "blend_transition": 0.0,
+          "blend_transition": 0.25,
           "animations": [
             "idle",
             "look"
           ],
           "transitions": [
             {
+              "cast": "query.mark_variant == 3"
+            },
+            {
               "glide": "query.modified_move_speed > 0.05 || query.mark_variant == 1"
             }
           ]
         },
         "glide": {
-          "blend_transition": 0.0,
+          "blend_transition": 0.18,
           "animations": [
             "glide",
             "look"
           ],
           "transitions": [
             {
+              "cast": "query.mark_variant == 3"
+            },
+            {
               "idle": "query.modified_move_speed <= 0.05 && query.mark_variant != 1"
+            }
+          ]
+        },
+        "cast": {
+          "blend_transition": 0.08,
+          "animations": [
+            "cast",
+            "look"
+          ],
+          "transitions": [
+            {
+              "glide": "query.mark_variant == 1"
+            },
+            {
+              "idle": "query.mark_variant != 3 && query.mark_variant != 1"
             }
           ]
         }

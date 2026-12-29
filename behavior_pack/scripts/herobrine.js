@@ -314,8 +314,20 @@ function punishGive(player) {
   } catch (e) {}
 }
 
+function flashCastPose(boss, durationTicks = 22) {
+  triggerEventSafe(boss, "meridian:set_cast");
+  system.runTimeout(() => {
+    try {
+      if (boss.isValid && !isClone(boss)) {
+        triggerEventSafe(boss, getState(boss).inCombat ? "meridian:set_combat" : "meridian:set_neutral");
+      }
+    } catch (e) {}
+  }, durationTicks);
+}
+
 // --- Phase 29: Survival Combat Kit ---
 function torchRingLightning(boss, target) {
+  flashCastPose(boss, 24);
   const dim = boss.dimension;
   const c = target.location;
   const offsets = [[2, 0], [-2, 0], [0, 2], [0, -2]];
@@ -336,6 +348,7 @@ function torchRingLightning(boss, target) {
 }
 
 function cobbleTrapCage(boss, target) {
+  flashCastPose(boss, 18);
   const dim = boss.dimension;
   const bx = Math.floor(target.location.x);
   const by = Math.floor(target.location.y);
@@ -360,6 +373,7 @@ function spawnPhantomClones(boss, target) {
   const st = getState(boss);
   if (st.clonesSpawned) return;
   st.clonesSpawned = true;
+  flashCastPose(boss, 28);
   const dim = boss.dimension;
   const angles = [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3];
   for (const a of angles) {

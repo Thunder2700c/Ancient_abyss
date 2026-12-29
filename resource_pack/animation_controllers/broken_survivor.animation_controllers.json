@@ -6,64 +6,55 @@
       "states": {
         "idle": {
           "blend_transition": 0.2,
-          "animations": [
-            "idle",
-            "look"
-          ],
+          "animations": ["idle", "look"],
           "transitions": [
-            {
-              "yield": "query.mark_variant == 2"
-            },
-            {
-              "parry": "query.mark_variant == 1"
-            },
-            {
-              "moving": "query.modified_move_speed > 0.05"
-            }
+            { "yield": "query.mark_variant == 2" },
+            { "parry": "query.mark_variant == 1" },
+            { "axe_slam": "query.mark_variant == 3" },
+            { "sword_slash": "query.mark_variant == 4" },
+            { "moving": "query.modified_move_speed > 0.05" }
           ]
         },
         "moving": {
           "blend_transition": 0.2,
-          "animations": [
-            "walk",
-            "look"
-          ],
+          "animations": ["walk", "look"],
           "transitions": [
-            {
-              "yield": "query.mark_variant == 2"
-            },
-            {
-              "parry": "query.mark_variant == 1"
-            },
-            {
-              "idle": "query.modified_move_speed <= 0.05"
-            }
+            { "yield": "query.mark_variant == 2" },
+            { "parry": "query.mark_variant == 1" },
+            { "axe_slam": "query.mark_variant == 3" },
+            { "sword_slash": "query.mark_variant == 4" },
+            { "idle": "query.modified_move_speed <= 0.05" }
           ]
         },
         "parry": {
           "blend_transition": 0.12,
-          "animations": [
-            "parry",
-            "look"
-          ],
+          "animations": ["parry", "look"],
           "transitions": [
-            {
-              "yield": "query.mark_variant == 2"
-            },
-            {
-              "idle": "query.mark_variant != 1"
-            }
+            { "yield": "query.mark_variant == 2" },
+            { "idle": "query.mark_variant != 1" }
+          ]
+        },
+        "axe_slam": {
+          "blend_transition": 0.08,
+          "animations": ["axe_slam", "look"],
+          "transitions": [
+            { "yield": "query.mark_variant == 2" },
+            { "idle": "query.mark_variant != 3" }
+          ]
+        },
+        "sword_slash": {
+          "blend_transition": 0.06,
+          "animations": ["sword_slash", "look"],
+          "transitions": [
+            { "yield": "query.mark_variant == 2" },
+            { "idle": "query.mark_variant != 4" }
           ]
         },
         "yield": {
           "blend_transition": 0.35,
-          "animations": [
-            "yield"
-          ],
+          "animations": ["yield"],
           "transitions": [
-            {
-              "idle": "query.mark_variant != 2"
-            }
+            { "idle": "query.mark_variant != 2" }
           ]
         }
       }

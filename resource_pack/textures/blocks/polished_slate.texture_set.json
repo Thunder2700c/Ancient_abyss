@@ -1,0 +1,8 @@
+{
+  "format_version": "1.21.30",
+  "minecraft:texture_set": {
+    "color": "polished_slate",
+    "normal": "polished_slate_normal",
+    "metalness_emissive_roughness_subsurface": "polished_slate_mers"
+  }
+}

@@ -16,6 +16,7 @@
         "movement": "controller.animation.herobrine.movement",
         "idle": "animation.herobrine.idle",
         "glide": "animation.herobrine.glide",
+        "cast": "animation.herobrine.cast",
         "look": "animation.herobrine.look"
       },
       "scripts": {

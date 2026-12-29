@@ -67,8 +67,9 @@ function updateBossHud() {
       let suffix = "";
       if (closest.typeId === "meridian:broken_survivor") {
         const lives = closest.getDynamicProperty("meridian:survivor_lives");
-        const totems = typeof lives === "number" ? lives : 2;
-        suffix = totems > 0 ? ` §e(${totems} Totem${totems === 1 ? "" : "s"})` : " §7(Final Life)";
+        const totems = typeof lives === "number" ? lives : 3;
+        const weapon = closest.getDynamicProperty("meridian:survivor_weapon") === "sword" ? " §b[Sword]" : " §6[Axe]";
+        suffix = (totems > 0 ? ` §e(${totems} Totem${totems === 1 ? "" : "s"})` : " §7(Final Life)") + weapon;
       } else if (closest.typeId === "meridian:herobrine") {
         const inCombat = world.getDynamicProperty("herobrine_in_combat") === true;
         suffix = inCombat ? " §8[Glitch Barrier]" : " §7[Watching]";

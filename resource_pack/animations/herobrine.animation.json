@@ -6,54 +6,50 @@
       "bones": {
         "root": {
           "rotation": [
-            0,
-            0,
-            0
+            "math.sin(query.life_time * 52.0) * 0.8",
+            "math.sin(query.life_time * 34.0) * 1.4",
+            "math.cos(query.life_time * 42.0) * 0.7"
           ],
           "position": [
-            0,
-            0,
+            "math.sin(query.life_time * 36.0) * 0.18",
+            "0.6 + math.sin(query.life_time * 74.0) * 0.35",
             0
           ]
         },
         "body": {
           "rotation": [
-            0,
-            0,
-            0
+            "2.8 + math.sin(query.life_time * 74.0) * 1.6",
+            "math.cos(query.life_time * 42.0) * 1.8",
+            "math.sin(query.life_time * 36.0) * 1.1"
           ],
-          "position": [
-            0,
-            0,
-            0
-          ]
+          "position": [0, 0, 0]
         },
         "right_arm": {
           "rotation": [
-            0,
-            0,
-            "2.0"
+            "-4.0 + math.sin(query.life_time * 74.0 + 35.0) * 4.2",
+            "4.0 + math.cos(query.life_time * 52.0) * 2.5",
+            "4.5 + math.sin(query.life_time * 68.0) * 2.2"
           ]
         },
         "left_arm": {
           "rotation": [
-            0,
-            0,
-            "-2.0"
+            "-2.5 + math.cos(query.life_time * 74.0 + 20.0) * 3.8",
+            "-4.0 + math.sin(query.life_time * 52.0) * 2.5",
+            "-4.5 - math.sin(query.life_time * 68.0) * 2.2"
           ]
         },
         "right_leg": {
           "rotation": [
+            "2.5 + math.sin(query.life_time * 74.0) * 2.2",
             0,
-            0,
-            0
+            "1.5"
           ]
         },
         "left_leg": {
           "rotation": [
+            "-1.8 + math.cos(query.life_time * 74.0) * 2.0",
             0,
-            0,
-            0
+            "-1.5"
           ]
         }
       }
@@ -63,54 +59,102 @@
       "bones": {
         "root": {
           "rotation": [
-            6.0,
-            0,
-            0
+            "10.5 + math.sin(query.life_time * 130.0) * 2.4",
+            "math.sin(query.life_time * 65.0) * 2.2",
+            "math.cos(query.life_time * 88.0) * 3.0"
           ],
           "position": [
-            0,
-            "1.8 + math.sin(query.life_time * 120.0) * 0.4",
+            "math.sin(query.life_time * 65.0) * 0.35",
+            "2.3 + math.sin(query.life_time * 130.0) * 0.55",
             0
           ]
         },
         "body": {
           "rotation": [
+            "4.5 + math.sin(query.life_time * 130.0 + 40.0) * 2.0",
+            "math.cos(query.life_time * 65.0) * 2.8",
+            "math.sin(query.life_time * 88.0) * 1.6"
+          ],
+          "position": [0, 0, 0]
+        },
+        "right_arm": {
+          "rotation": [
+            "-16.0 + math.sin(query.life_time * 130.0 + 60.0) * 6.5",
+            "8.0",
+            "14.0 + math.cos(query.life_time * 95.0) * 3.5"
+          ]
+        },
+        "left_arm": {
+          "rotation": [
+            "-14.0 + math.cos(query.life_time * 130.0 + 60.0) * 6.5",
+            "-8.0",
+            "-14.0 - math.cos(query.life_time * 95.0) * 3.5"
+          ]
+        },
+        "right_leg": {
+          "rotation": [
+            "14.0 + math.sin(query.life_time * 110.0) * 4.5",
             0,
+            "2.2"
+          ]
+        },
+        "left_leg": {
+          "rotation": [
+            "9.0 + math.cos(query.life_time * 110.0) * 4.5",
+            0,
+            "-2.2"
+          ]
+        }
+      }
+    },
+    "animation.herobrine.cast": {
+      "loop": true,
+      "bones": {
+        "root": {
+          "rotation": [
+            "-8.0 + math.sin(query.life_time * 360.0) * 1.5",
             0,
             0
           ],
           "position": [
             0,
-            0,
+            "4.0 + math.sin(query.life_time * 240.0) * 0.6",
+            0
+          ]
+        },
+        "body": {
+          "rotation": [
+            "-6.5",
+            "math.sin(query.life_time * 520.0) * 2.5",
             0
           ]
         },
         "right_arm": {
           "rotation": [
-            "-6.0",
-            0,
-            "7.0"
+            "-138.0 + math.sin(query.life_time * 420.0) * 6.0",
+            "-14.0",
+            "22.0 + math.cos(query.life_time * 300.0) * 4.0"
           ]
         },
         "left_arm": {
           "rotation": [
-            "-6.0",
-            0,
-            "-7.0"
+            "-138.0 + math.cos(query.life_time * 420.0) * 6.0",
+            "14.0",
+            "-22.0 - math.cos(query.life_time * 300.0) * 4.0"
           ]
         },
         "right_leg": {
           "rotation": [
+            "18.0",
             0,
-            0,
-            0
+            "4.0"
           ]
         },
         "left_leg": {
           "rotation": [
+            "6.0",
             0,
-            0,
-            0
+            "-4.0"
           ]
         }
       }
@@ -120,9 +164,9 @@
       "bones": {
         "head": {
           "rotation": [
-            "query.target_x_rotation",
-            "query.target_y_rotation",
-            "(query.mark_variant == 1 && math.sin(query.life_time * 540.0) > 0.94) ? 28.0 : 0.0"
+            "query.target_x_rotation + (query.mark_variant == 1 ? math.sin(query.life_time * 80.0) * 2.5 : -2.0)",
+            "query.target_y_rotation + ((query.mark_variant == 1 && math.sin(query.life_time * 620.0) > 0.95) ? -14.0 : 0.0)",
+            "(query.mark_variant == 1 && math.sin(query.life_time * 540.0) > 0.90) ? 26.0 : ((query.mark_variant == 0) ? (math.sin(query.life_time * 38.0) * 4.0) : ((query.mark_variant == 3) ? -12.0 : 0.0))"
           ]
         }
       }

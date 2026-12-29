@@ -2,9 +2,11 @@
 // PHASE 28 — The Broken Survivor (The Traumatized First Player).
 //
 // Features:
-// - 3 lives rule (2 Totems of Undying) stored per entity via dynamic property meridian:survivor_lives
+// - 4 lives rule (3 Totems of Undying) stored per entity via dynamic property meridian:survivor_lives
+// - Weapon switching: meridian:abyssalite_axe (heavy shield-break crit) ↔ meridian:abyssalite_sword
+//   (fast combo slash), plus offhand minecraft:shield (briefly flashes Totem on pop)
 // - Elite PvP AI kit: shield parry (75% frontal block + mark_variant=1), axe crit leap,
-//   Ender Pearl flank, splash Harming/Slowness burst, temporary cobweb traps, temporary lava drop
+//   sword dash slash, Ender Pearl flank, splash Harming/Slowness burst, temp cobwebs & lava drop
 // - Yields at < 10% HP on final life (mark_variant=2 kneel pose), opens ActionFormData choice:
 //   Walk Away Alive vs Enter the Archway (cross void tear to face Herobrine)
 // - Amnesiac Curse loop wired to world dynamic properties survivor_defeated / survivor_yielded
@@ -26,6 +28,11 @@ import { getHollowThroneLocation, ensureHollowThroneBuilt } from "./structures/a
 export const SURVIVOR_ID = "meridian:broken_survivor";
 const HEROBRINE_ID = "meridian:herobrine";
 const LIVES_PROP = "meridian:survivor_lives";
+const WEAPON_PROP = "meridian:survivor_weapon";
+const AXE_ID = "meridian:abyssalite_axe";
+const SWORD_ID = "meridian:abyssalite_sword";
+const SHIELD_ID = "minecraft:shield";
+const TOTEM_ID = "minecraft:totem_of_undying";
 const DIMENSION_IDS = [
   "minecraft:overworld",
   "minecraft:nether",
@@ -35,7 +42,7 @@ const DIMENSION_IDS = [
 
 const TICK_INTERVAL = 10;
 const SCAN_RADIUS = 24;
-const MAX_TOTEMS = 2;
+const MAX_TOTEMS = 3;
 const YIELD_HP_RATIO = 0.1;
 
 // Always-visible red title above his censored/redacted name ("Kaelen" erased by Herobrine)
@@ -71,14 +78,55 @@ function getLives(entity) {
   return v;
 }
 
+function setHeldItem(entity, slot, itemId) {
+  try {
+    entity.runCommand(`replaceitem entity @s ${slot} 0 ${itemId}`);
+  } catch (e) {}
+}
+
+function equipSurvivorWeapon(survivor, weapon, announcePlayer) {
+  const st = getState(survivor);
+  if (st.weapon === weapon) return;
+  st.weapon = weapon;
+  try {
+    survivor.setDynamicProperty(WEAPON_PROP, weapon);
+  } catch (e) {}
+  setHeldItem(survivor, "slot.weapon.mainhand", weapon === "sword" ? SWORD_ID : AXE_ID);
+  try {
+    survivor.dimension.playSound("armor.equip_diamond", survivor.location, { volume: 0.75, pitch: weapon === "sword" ? 1.25 : 0.85 });
+    if (announcePlayer?.isValid) {
+      announcePlayer.onScreenDisplay.setActionBar(
+        weapon === "sword"
+          ? `${CENSORED_NAME} §bdraws his Abyssalite Sword!`
+          : `${CENSORED_NAME} §6switches to his Abyssalite Axe!`
+      );
+    }
+  } catch (e) {}
+}
+
+function ensureSurvivorLoadout(survivor) {
+  const st = getState(survivor);
+  if (!st.equippedOnce) {
+    st.equippedOnce = true;
+    const saved = survivor.getDynamicProperty(WEAPON_PROP);
+    st.weapon = saved === "sword" ? "sword" : "axe";
+    try { survivor.setDynamicProperty(WEAPON_PROP, st.weapon); } catch (e) {}
+    setHeldItem(survivor, "slot.weapon.mainhand", st.weapon === "sword" ? SWORD_ID : AXE_ID);
+    setHeldItem(survivor, "slot.weapon.offhand", SHIELD_ID);
+  }
+}
+
 function getState(entity) {
   let s = stateMap.get(entity.id);
   if (!s) {
     s = {
       nextMove: tick + 40,
       nextParry: tick + 80,
+      nextSwitch: tick + 120,
       parryUntil: 0,
       yielding: false,
+      weapon: "axe",
+      equippedOnce: false,
       menuShownFor: new Set(),
       amnesiacLoopCount: 0,
     };
@@ -144,6 +192,14 @@ function popTotem(survivor, remaining) {
   const loc = survivor.location;
   const dim = survivor.dimension;
   try {
+    setHeldItem(survivor, "slot.weapon.offhand", TOTEM_ID);
+    system.runTimeout(() => {
+      try {
+        if (survivor.isValid && !getState(survivor).yielding) {
+          setHeldItem(survivor, "slot.weapon.offhand", SHIELD_ID);
+        }
+      } catch (e) {}
+    }, 18);
     dim.spawnParticle("minecraft:totem_particle", { x: loc.x, y: loc.y + 1.0, z: loc.z });
     dim.playSound("random.totem", loc, { volume: 1.6, pitch: 1.0 });
     survivor.addEffect("regeneration", 120, { amplifier: 1, showParticles: true });
@@ -151,8 +207,8 @@ function popTotem(survivor, remaining) {
     for (const p of dim.getPlayers({ location: loc, maxDistance: 28 })) {
       p.sendMessage(
         remaining > 0
-          ? `${CENSORED_NAME}§r §7His Totem shatters in golden sparks! (${remaining} left)`
-          : `${CENSORED_NAME}§r §cHis final Totem breaks! No more second chances.`
+          ? `${CENSORED_NAME}§r §7His Totem of Undying shatters in golden sparks! (${remaining} left)`
+          : `${CENSORED_NAME}§r §cHis 3rd and final Totem breaks! No more second chances.`
       );
     }
   } catch (e) {}
@@ -184,7 +240,7 @@ function enterYieldState(survivor, attacker) {
     p.sendMessage(`${CENSORED_NAME} §c(THE BROKEN SURVIVOR)§r: §7"Enough... stop swinging. My fight ends here."`);
     system.runTimeout(() => {
       try {
-        if (p.isValid) p.sendMessage(`${CENSORED_NAME}§r: §7"Three lives wasted trying to keep you quiet... and you still hit like the dawn. Come talk to me."`);
+        if (p.isValid) p.sendMessage(`${CENSORED_NAME}§r: §7"Four lives wasted trying to keep you quiet... and you still hit like the dawn. Come talk to me."`);
       } catch (e) {}
     }, 45);
   }
@@ -294,7 +350,21 @@ async function crossArchwayToHerobrine(player, survivor) {
 }
 
 // --- Elite PvP Move Kit ---
+function flashAnim(survivor, eventName, durationTicks = 10) {
+  setMode(survivor, eventName);
+  system.runTimeout(() => {
+    try {
+      const st = getState(survivor);
+      if (survivor.isValid && !st.yielding && st.parryUntil === 0) {
+        setMode(survivor, "meridian:set_combat");
+      }
+    } catch (e) {}
+  }, durationTicks);
+}
+
 function doAxeCrit(survivor, target) {
+  equipSurvivorWeapon(survivor, "axe", target);
+  flashAnim(survivor, "meridian:set_axe_slam", 10);
   const a = survivor.location;
   const b = target.location;
   const dx = b.x - a.x;
@@ -302,12 +372,42 @@ function doAxeCrit(survivor, target) {
   const dist = Math.hypot(dx, dz) || 1;
   try {
     survivor.applyImpulse({ x: (dx / dist) * 0.85, y: 0.34, z: (dz / dist) * 0.85 });
-    survivor.dimension.playSound("game.player.attack.strong", b, { volume: 1.4, pitch: 0.85 });
-    if (dist <= 4.2 && Math.abs(b.y - a.y) <= 2.5) {
-      target.applyDamage(7, { cause: EntityDamageCause.entityAttack, damagingEntity: survivor });
-      target.applyKnockback({ x: (dx / dist) * 0.9, z: (dz / dist) * 0.9 }, 0.42);
-      target.onScreenDisplay.setActionBar("§6The Survivor lands a heavy axe crit!");
+    survivor.dimension.playSound("game.player.attack.strong", b, { volume: 1.4, pitch: 0.82 });
+    if (dist <= 4.4 && Math.abs(b.y - a.y) <= 2.5) {
+      target.applyDamage(9, { cause: EntityDamageCause.entityAttack, damagingEntity: survivor });
+      target.applyKnockback({ x: (dx / dist) * 0.95, z: (dz / dist) * 0.95 }, 0.45);
+      target.onScreenDisplay.setActionBar("§6Abyssalite Axe cleave! Heavy shield-break hit!");
     }
+  } catch (e) {}
+}
+
+function doSwordCombo(survivor, target) {
+  equipSurvivorWeapon(survivor, "sword", target);
+  flashAnim(survivor, "meridian:set_sword_slash", 8);
+  const a = survivor.location;
+  const b = target.location;
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const dist = Math.hypot(dx, dz) || 1;
+  try {
+    survivor.applyImpulse({ x: (dx / dist) * 0.58, y: 0.14, z: (dz / dist) * 0.58 });
+    survivor.dimension.playSound("game.player.attack.strong", b, { volume: 1.15, pitch: 1.32 });
+    if (dist <= 4.0 && Math.abs(b.y - a.y) <= 2.2) {
+      target.applyDamage(5, { cause: EntityDamageCause.entityAttack, damagingEntity: survivor });
+      target.applyKnockback({ x: (dx / dist) * 0.35, z: (dz / dist) * 0.35 }, 0.16);
+      target.onScreenDisplay.setActionBar("§bAbyssalite Sword combo slash!");
+    }
+    system.runTimeout(() => {
+      try {
+        if (!survivor.isValid || !target.isValid || getState(survivor).yielding) return;
+        const d2 = Math.hypot(target.location.x - survivor.location.x, target.location.z - survivor.location.z);
+        if (d2 <= 4.2) {
+          flashAnim(survivor, "meridian:set_sword_slash", 8);
+          survivor.dimension.playSound("game.player.attack.strong", target.location, { volume: 1.0, pitch: 1.48 });
+          target.applyDamage(4, { cause: EntityDamageCause.entityAttack, damagingEntity: survivor });
+        }
+      } catch (e) {}
+    }, 9);
   } catch (e) {}
 }
 
@@ -406,6 +506,7 @@ function playPreFightMonologue(survivor, target, greetKey) {
 
 function updateSurvivor(survivor) {
   ensureNameTag(survivor);
+  ensureSurvivorLoadout(survivor);
   const st = getState(survivor);
   const health = survivor.getComponent(EntityComponentTypes.Health);
 
@@ -471,18 +572,31 @@ function updateSurvivor(survivor) {
 
   if (tick < st.nextMove || st.parryUntil > 0) return;
 
-  // Choose an elite PvP tactic based on range
+  // Tactical weapon swap every ~6s or by distance
+  if (tick >= st.nextSwitch) {
+    st.nextSwitch = tick + 120;
+    const nextWep = dist <= 4.2 ? (st.weapon === "axe" ? "sword" : "axe") : "sword";
+    equipSurvivorWeapon(survivor, nextWep, target);
+  }
+
+  // Choose an elite PvP tactic based on range & active weapon
   const roll = Math.random();
-  if (dist > 7.5 || roll < 0.18) {
+  if (dist > 7.5 || roll < 0.16) {
     doPearlFlank(survivor, target);
-    st.nextMove = tick + 75;
-  } else if (dist <= 4.8 && roll < 0.48) {
-    doAxeCrit(survivor, target);
-    st.nextMove = tick + 45;
-  } else if (roll < 0.70) {
+    equipSurvivorWeapon(survivor, "sword", target);
+    st.nextMove = tick + 65;
+  } else if (dist <= 4.8 && roll < 0.56) {
+    if (st.weapon === "sword") {
+      doSwordCombo(survivor, target);
+      st.nextMove = tick + 34;
+    } else {
+      doAxeCrit(survivor, target);
+      st.nextMove = tick + 48;
+    }
+  } else if (roll < 0.74) {
     doSplashPotion(survivor, target);
     st.nextMove = tick + 65;
-  } else if (roll < 0.86) {
+  } else if (roll < 0.88) {
     doCobwebTrap(survivor, target);
     st.nextMove = tick + 90;
   } else {
@@ -607,6 +721,9 @@ export function initBrokenSurvivor() {
     world.afterEvents.entitySpawn.subscribe((event) => {
       if (event.entity?.typeId === SURVIVOR_ID) {
         ensureNameTag(event.entity);
+        system.run(() => {
+          if (event.entity.isValid) ensureSurvivorLoadout(event.entity);
+        });
       }
     });
 

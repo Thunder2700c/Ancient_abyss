@@ -1,0 +1,8 @@
+{
+  "format_version": "1.21.30",
+  "minecraft:texture_set": {
+    "color": "sulfuric_basalt_active",
+    "normal": "sulfuric_basalt_active_normal",
+    "metalness_emissive_roughness_subsurface": "sulfuric_basalt_active_mers"
+  }
+}

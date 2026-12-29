@@ -1,0 +1,27 @@
+{
+  "format_version": "1.26.0",
+  "minecraft:lighting_settings": {
+    "description": {
+      "identifier": "meridian:abyss_lighting"
+    },
+    "directional_lights": {
+      "orbital": {
+        "sun": {
+          "illuminance": 3.5,
+          "color": [76.0, 138.0, 196.0]
+        },
+        "moon": {
+          "illuminance": 2.4,
+          "color": [112.0, 92.0, 210.0]
+        }
+      }
+    },
+    "ambient": {
+      "illuminance": 0.032,
+      "color": "#2f4e78"
+    },
+    "emissive": {
+      "desaturation": 0.04
+    }
+  }
+}

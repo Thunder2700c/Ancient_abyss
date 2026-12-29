@@ -1,0 +1,8 @@
+{
+  "format_version": "1.21.30",
+  "minecraft:texture_set": {
+    "color": "abyssal_silt",
+    "normal": "abyssal_silt_normal",
+    "metalness_emissive_roughness_subsurface": "abyssal_silt_mers"
+  }
+}

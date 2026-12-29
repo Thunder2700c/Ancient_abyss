@@ -1,0 +1,8 @@
+{
+  "format_version": "1.21.30",
+  "minecraft:texture_set": {
+    "color": "tendril_coral",
+    "normal": "tendril_coral_normal",
+    "metalness_emissive_roughness_subsurface": "tendril_coral_mers"
+  }
+}
