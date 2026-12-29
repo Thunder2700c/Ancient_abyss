@@ -1,13 +1,13 @@
 // behavior_pack/scripts/structures/abyss_structures.js
-// Complete custom structure & boss base generator for The Ancient Abyss:
-// - Echo Dweller Villages (central bell sanctuary + cottages + Resonant Warden plinth + loot)
-// - Earth Citadel (Tectonic Crag: Tectonic Weft Mage + Tectonic Colossus Warden)
-// - Cryo Citadel (Glacial Trench: Frost Siphon Mage + Frostbitten Warden)
-// - Void Citadel (Gravity Singularity Spire: Rift Arcanist Mage + Singularity Warden)
-// - The Shattered Threshold (First Player's camp + Void Tear archway: Broken Survivor)
-// - The Hollow Throne (Herobrine's sanctum + Hollow Receptacle dais: Herobrine)
-//
-// Also adds /meridian:locate_structures so players/testers can navigate directly to every base.
+// v1.6.0 — The Sovereign Abyss Structures & Isolated Boss Domains:
+// - Full YouTuber-style Medieval Echo Dweller Villages (49x49 walled towns made from
+//   weathered Overworld masonry + Abyss slate, Inn, 2 cozy Dweller Houses with beds,
+//   Blacksmith Forge, Farm, 4 wool stalls, Bell Sanctuary, 2 friendly Resonant Wardens!)
+// - Separated Citadel Duos (1 Warden + 1 Mage spaced ~24m apart on opposite arena ends)
+// - Isolated 60x60 IRON-BLOCK Broken Survivor Arena at (6000, 10, 6000) — zero wooden planks,
+//   zero wandering mobs, pre-charged Resonance Cocoon (4/4), wide 7x6 sealed Blast Gate!
+// - Unreachable 200x200 Herobrine Sovereign Domain at (10000, 16, 10000) — impossible to
+//   reach without breaking the Survivor Gate!
 
 import {
   world,
@@ -17,19 +17,25 @@ import {
   CommandPermissionLevel,
   CustomCommandStatus,
 } from "@minecraft/server";
-import { ABYSS_ID, getAbyss, isInAbyss } from "../dimension.js";
+import { getAbyss, isInAbyss } from "../dimension.js";
 import { getSurfaceInfo, getWorldSeedHash, registerProtectedCenter, ensureTerrainAround } from "../strata.js";
 import { registerVoidLantern } from "../void_lantern.js";
 import { setDwellerRole } from "../echo_dweller.js";
+import { portalPermutation } from "../transit.js";
 
-const BUILT_PROP = "meridian:built_structures_v2";
+export const SURVIVOR_ARENA_CENTER = { x: 6000, y: 10, z: 6000 };
+export const HEROBRINE_DOMAIN_CENTER = { x: 10000, y: 16, z: 10000 };
+
+const BUILT_PROP = "meridian:built_structures_v3";
+const VILLAGE_LIST_PROP = "meridian:village_centers_v3";
 const ANCHOR_PROP = "meridian:abyss_spawn_anchor";
 const SCAN_INTERVAL_TICKS = 20;
-const TRIGGER_DISTANCE = 48;
+const TRIGGER_DISTANCE = 52;
 const VILLAGE_REGION = 320;
 
 const builtIds = new Set();
 const buildingIds = new Set();
+const builtVillages = [];
 let builtLoaded = false;
 let areaSeq = 0;
 
@@ -46,18 +52,43 @@ function seeded01(a, b, salt) {
 function loadBuilt() {
   if (builtLoaded) return;
   builtLoaded = true;
-  const raw = world.getDynamicProperty(BUILT_PROP);
-  if (typeof raw !== "string") return;
   try {
-    for (const id of JSON.parse(raw)) builtIds.add(id);
+    const raw = world.getDynamicProperty(BUILT_PROP);
+    if (typeof raw === "string") {
+      for (const id of JSON.parse(raw)) builtIds.add(id);
+    }
+  } catch (e) {}
+  try {
+    const rawV = world.getDynamicProperty(VILLAGE_LIST_PROP);
+    if (typeof rawV === "string") {
+      const arr = JSON.parse(rawV);
+      if (Array.isArray(arr)) {
+        for (const vc of arr) {
+          if (Number.isFinite(vc?.x) && Number.isFinite(vc?.z)) builtVillages.push(vc);
+        }
+      }
+    }
   } catch (e) {}
 }
 
-function markBuilt(id) {
+function markBuilt(id, villageCoord) {
   builtIds.add(id);
   try {
     world.setDynamicProperty(BUILT_PROP, JSON.stringify(Array.from(builtIds)));
   } catch (e) {}
+  if (villageCoord) {
+    if (!builtVillages.some((v) => v.x === villageCoord.x && v.z === villageCoord.z)) {
+      builtVillages.push(villageCoord);
+      try {
+        world.setDynamicProperty(VILLAGE_LIST_PROP, JSON.stringify(builtVillages));
+      } catch (e) {}
+    }
+  }
+}
+
+export function getBuiltVillageCenters() {
+  loadBuilt();
+  return builtVillages;
 }
 
 export function setAbyssSpawnAnchor(x, z) {
@@ -80,27 +111,47 @@ export function getAbyssSpawnAnchor() {
   return { x: ox, z: oz };
 }
 
-// Progression ring around the Abyss spawn anchor — every boss & first village guaranteed!
 export function getCoreLandmarks() {
   const anchor = getAbyssSpawnAnchor();
   const baseAngle = seeded01(anchor.x, anchor.z, 700) * Math.PI * 2;
   const make = (id, label, kind, radius, angleOffset, titleColor) => {
     const a = baseAngle + angleOffset;
-    const x = Math.round(anchor.x + Math.cos(a) * radius);
-    const z = Math.round(anchor.z + Math.sin(a) * radius);
-    return { id, label, kind, x, z, titleColor };
+    return {
+      id,
+      label,
+      kind,
+      x: Math.round(anchor.x + Math.cos(a) * radius),
+      z: Math.round(anchor.z + Math.sin(a) * radius),
+      titleColor,
+    };
   };
   return [
-    make("village_spawn", "Echo Dweller Village", "village", 98, 0.2, "§b"),
-    make("citadel_earth", "Earth Citadel — Tectonic Crag", "earth", 158, 1.15, "§6"),
-    make("citadel_cryo", "Cryo Citadel — Glacial Trench", "cryo", 206, 2.35, "§b"),
-    make("citadel_void", "Void Citadel — Singularity Spire", "void", 248, 3.65, "§5"),
-    make("shattered_threshold", "The Shattered Threshold", "survivor", 296, 4.95, "§c"),
-    make("hollow_throne", "The Hollow Throne", "herobrine", 352, 4.95, "§4"),
+    make("village_spawn", "Echo Dweller Town", "village", 98, 0.2, "§b"),
+    make("citadel_earth", "Earth Citadel — Tectonic Crag", "earth", 168, 1.35, "§6"),
+    make("citadel_cryo", "Cryo Citadel — Glacial Trench", "cryo", 216, 2.75, "§b"),
+    make("citadel_void", "Void Citadel — Singularity Spire", "void", 252, 4.15, "§5"),
+    {
+      id: "shattered_threshold",
+      label: "The Iron Threshold (60×60 Arena)",
+      kind: "survivor",
+      x: SURVIVOR_ARENA_CENTER.x,
+      z: SURVIVOR_ARENA_CENTER.z,
+      titleColor: "§c",
+    },
+    {
+      id: "hollow_throne",
+      label: "The Hollow Domain (200×200)",
+      kind: "herobrine",
+      x: HEROBRINE_DOMAIN_CENTER.x,
+      z: HEROBRINE_DOMAIN_CENTER.z,
+      titleColor: "§4",
+    },
   ];
 }
 
 function getNearestVillageSite(x, z) {
+  if (Math.hypot(x - SURVIVOR_ARENA_CENTER.x, z - SURVIVOR_ARENA_CENTER.z) < 300) return undefined;
+  if (Math.hypot(x - HEROBRINE_DOMAIN_CENTER.x, z - HEROBRINE_DOMAIN_CENTER.z) < 400) return undefined;
   const gx = Math.floor(x / VILLAGE_REGION);
   const gz = Math.floor(z / VILLAGE_REGION);
   let best;
@@ -111,75 +162,51 @@ function getNearestVillageSite(x, z) {
       const rz = gz + dz;
       const vx = Math.floor((rx + 0.25 + seeded01(rx, rz, 801) * 0.5) * VILLAGE_REGION);
       const vz = Math.floor((rz + 0.25 + seeded01(rx, rz, 802) * 0.5) * VILLAGE_REGION);
-      // Keep procedural villages cleanly clear of core boss citadels & spawn village
-      if (getCoreLandmarks().some((lm) => Math.hypot(lm.x - vx, lm.z - vz) < 64)) continue;
+      if (getCoreLandmarks().some((lm) => Math.hypot(lm.x - vx, lm.z - vz) < 88)) continue;
       const d = Math.hypot(vx - x, vz - z);
       if (d < bestD) {
         bestD = d;
-        best = { id: `village_${rx}_${rz}`, label: "Echo Dweller Village", kind: "village", x: vx, z: vz, titleColor: "§b" };
+        best = { id: `village_${rx}_${rz}`, label: "Echo Dweller Town", kind: "village", x: vx, z: vz, titleColor: "§b" };
       }
     }
   }
   return best;
 }
 
-export function getHollowThroneLocation() {
-  const lm = getCoreLandmarks().find((l) => l.kind === "herobrine");
-  const info = getSurfaceInfo(lm.x, lm.z);
-  return { x: lm.x + 0.5, y: info.floorY + 1, z: lm.z + 0.5 };
-}
-
 export function getShatteredThresholdLocation() {
-  const lm = getCoreLandmarks().find((l) => l.kind === "survivor");
-  const info = getSurfaceInfo(lm.x, lm.z);
-  return { x: lm.x + 0.5, y: info.floorY + 1, z: lm.z + 0.5 };
+  return { x: SURVIVOR_ARENA_CENTER.x + 0.5, y: SURVIVOR_ARENA_CENTER.y + 1, z: SURVIVOR_ARENA_CENTER.z + 0.5 };
 }
 
-export async function ensureThresholdBuilt(dim) {
-  loadBuilt();
-  const lm = getCoreLandmarks().find((l) => l.kind === "survivor");
-  if (lm && !builtIds.has(lm.id)) {
-    await generateLandmark(dim, lm);
-  }
-}
-
-export function unsealHerobrineGate(dim) {
-  if (world.getDynamicProperty("meridian:herobrine_gate_sealed") === false) return;
-  world.setDynamicProperty("meridian:herobrine_gate_sealed", false);
-  try {
-    const lm = getCoreLandmarks().find((l) => l.kind === "survivor");
-    if (lm) {
-      const info = getSurfaceInfo(lm.x, lm.z);
-      const y = info.floorY;
-      // Shatter the iron-bar seal blocking the archway behind the Survivor
-      fillSafe(dim, lm.x - 1, y + 1, lm.z - 7, lm.x + 1, y + 5, lm.z - 7, "minecraft:air");
-      dim.spawnParticle("minecraft:sonic_explosion", { x: lm.x + 0.5, y: y + 3, z: lm.z - 6.5 });
-      dim.playSound("mob.warden.sonic_boom", { x: lm.x + 0.5, y: y + 3, z: lm.z - 6.5 }, { volume: 1.8, pitch: 0.65 });
-      dim.playSound("random.anvil_break", { x: lm.x + 0.5, y: y + 3, z: lm.z - 6.5 }, { volume: 1.5, pitch: 0.55 });
-    }
-    world.sendMessage("§5[The Sealed Gate]§r §dThe iron seal shatters! The archway to §4Herobrine§d stands open.");
-  } catch (e) {}
-}
-
-export async function ensureHollowThroneBuilt(dim) {
-  loadBuilt();
-  const lm = getCoreLandmarks().find((l) => l.kind === "herobrine");
-  if (lm && !builtIds.has(lm.id)) {
-    await generateLandmark(dim, lm);
-  }
-}
-
-function registerAllLandmarkProtections() {
-  for (const lm of getCoreLandmarks()) {
-    registerProtectedCenter(lm.x, lm.z);
-  }
+export function getHollowThroneLocation() {
+  return { x: HEROBRINE_DOMAIN_CENTER.x + 0.5, y: HEROBRINE_DOMAIN_CENTER.y + 1, z: HEROBRINE_DOMAIN_CENTER.z + 0.5 };
 }
 
 function fillSafe(dim, x1, y1, z1, x2, y2, z2, id) {
-  const from = { x: Math.min(x1, x2), y: Math.max(-63, Math.min(y1, y2)), z: Math.min(z1, z2) };
-  const to = { x: Math.max(x1, x2), y: Math.min(140, Math.max(y1, y2)), z: Math.max(z1, z2) };
-  if (to.y < from.y) return;
-  dim.fillBlocks(new BlockVolume(from, to), id);
+  const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+  const minY = Math.max(-63, Math.min(y1, y2)), maxY = Math.min(180, Math.max(y1, y2));
+  const minZ = Math.min(z1, z2), maxZ = Math.max(z1, z2);
+  if (maxY < minY) return;
+  // Auto-slice volumes > 28,000 blocks so Bedrock's 32,768 limit is NEVER exceeded!
+  const stepX = 16;
+  const stepZ = 16;
+  for (let x = minX; x <= maxX; x += stepX) {
+    for (let z = minZ; z <= maxZ; z += stepZ) {
+      const tx = Math.min(maxX, x + stepX - 1);
+      const tz = Math.min(maxZ, z + stepZ - 1);
+      const vol = (tx - x + 1) * (tz - z + 1) * (maxY - minY + 1);
+      if (vol <= 28000) {
+        dim.fillBlocks(new BlockVolume({ x, y: minY, z }, { x: tx, y: maxY, z: tz }), id);
+      } else {
+        const yStep = Math.max(1, Math.floor(28000 / ((tx - x + 1) * (tz - z + 1))));
+        for (let y = minY; y <= maxY; y += yStep) {
+          dim.fillBlocks(
+            new BlockVolume({ x, y, z }, { x: tx, y: Math.min(maxY, y + yStep - 1), z: tz }),
+            id
+          );
+        }
+      }
+    }
+  }
 }
 
 function setSingle(dim, x, y, z, id) {
@@ -196,16 +223,14 @@ function placeChest(dim, x, y, z, items) {
     const c = b.getComponent("minecraft:inventory")?.container;
     if (!c) return;
     items.forEach(([id, count], idx) => {
-      try {
-        c.setItem(idx, new ItemStack(id, count));
-      } catch (e) {}
+      try { c.setItem(idx, new ItemStack(id, count)); } catch (e) {}
     });
   } catch (e) {}
 }
 
 function spawnSafe(dim, typeId, x, y, z, eventName) {
   try {
-    const e = dim.spawnEntity(typeId, { x: x + 0.5, y: y, z: z + 0.5 });
+    const e = dim.spawnEntity(typeId, { x: x + 0.5, y, z: z + 0.5 });
     if (eventName) {
       try { e.triggerEvent(eventName); } catch (err) {}
     }
@@ -236,51 +261,100 @@ async function withArea(dim, cx, cz, half, fn) {
   }
 }
 
-// ---------------- Structure Builders ----------------
+function registerAllLandmarkProtections() {
+  for (const lm of getCoreLandmarks()) {
+    if (lm.kind === "village" || lm.kind === "earth" || lm.kind === "cryo" || lm.kind === "void") {
+      registerProtectedCenter(lm.x, lm.z);
+    }
+  }
+}
+
+// ---------------- 1. YouTuber-Style Medieval Echo Dweller Town (49x49) ----------------
+
+function buildDwellerHouse(dim, hx, hz, y, doorDir) {
+  // Cobble stone foundation + spruce & stripped log timber frame + pitched gloom-plank roof + beds!
+  fillSafe(dim, hx - 3, y, hz - 3, hx + 3, y, hz + 3, "minecraft:cobblestone");
+  fillSafe(dim, hx - 3, y + 1, hz - 3, hx + 3, y + 1, hz + 3, "minecraft:stone_bricks");
+  fillSafe(dim, hx - 3, y + 2, hz - 3, hx + 3, y + 4, hz + 3, "minecraft:spruce_planks");
+  // Corner timber beams
+  for (const [cx, cz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) {
+    fillSafe(dim, hx + cx, y + 1, hz + cz, hx + cx, y + 4, hz + cz, "minecraft:stripped_spruce_log");
+  }
+  // Hollow cozy interior
+  fillSafe(dim, hx - 2, y + 1, hz - 2, hx + 2, y + 4, hz + 2, "minecraft:air");
+  // Pitched dark-oak & gloom-plank roof
+  fillSafe(dim, hx - 4, y + 5, hz - 4, hx + 4, y + 5, hz + 4, "meridian:gloom_planks");
+  fillSafe(dim, hx - 3, y + 6, hz - 3, hx + 3, y + 6, hz + 3, "minecraft:dark_oak_planks");
+  fillSafe(dim, hx - 1, y + 7, hz - 2, hx + 1, y + 7, hz + 2, "meridian:polished_slate");
+  // Doorway + glass windows + lighting
+  if (doorDir === "east") fillSafe(dim, hx + 3, y + 1, hz, hx + 3, y + 2, hz, "minecraft:air");
+  else if (doorDir === "west") fillSafe(dim, hx - 3, y + 1, hz, hx - 3, y + 2, hz, "minecraft:air");
+  else if (doorDir === "south") fillSafe(dim, hx, y + 1, hz + 3, hx, y + 2, hz + 3, "minecraft:air");
+  else fillSafe(dim, hx, y + 1, hz - 3, hx, y + 2, hz - 3, "minecraft:air");
+  setSingle(dim, hx - 3, y + 3, hz, "minecraft:glass_pane");
+  setSingle(dim, hx + 3, y + 3, hz, "minecraft:glass_pane");
+  setSingle(dim, hx, y + 3, hz, "minecraft:lantern");
+  // Real beds inside for Echo Dwellers (lore: they adapted to sleep in the Abyss; players cannot!)
+  setSingle(dim, hx - 1, y + 1, hz - 1, "minecraft:bed");
+  setSingle(dim, hx + 1, y + 1, hz - 1, "minecraft:bed");
+  setSingle(dim, hx - 2, y + 1, hz + 2, "minecraft:bookshelf");
+  setSingle(dim, hx + 2, y + 1, hz + 2, "minecraft:barrel");
+  placeChest(dim, hx, y + 1, hz + 2, [
+    ["minecraft:bread", 6],
+    ["minecraft:amethyst_shard", 4],
+    ["meridian:gloom_door", 1],
+  ]);
+}
 
 function buildEchoVillage(dim, cx, cz, floorY, ceilY) {
   const y = floorY;
-  // LORE: Built with weathered Overworld masonry & timber hauled down before the portal sealed,
-  // patched with Abyss slate, gloom planks & Void Lanterns by evolved Echo Dwellers!
-  fillSafe(dim, cx - 16, y - 6, cz - 16, cx + 16, y, cz + 16, "minecraft:cobblestone");
-  fillSafe(dim, cx - 16, y + 1, cz - 16, cx + 16, y + 18, cz + 16, "minecraft:air");
-  // Town square stone-brick / mossy-brick / slate mosaic
-  fillSafe(dim, cx - 14, y, cz - 14, cx + 14, y, cz + 14, "minecraft:stone_bricks");
-  fillSafe(dim, cx - 6, y, cz - 6, cx + 6, y, cz + 6, "minecraft:mossy_stone_bricks");
-  fillSafe(dim, cx - 14, y, cz - 2, cx + 14, y, cz + 2, "meridian:polished_slate");
-  fillSafe(dim, cx - 2, y, cz - 14, cx + 2, y, cz + 14, "meridian:polished_slate");
+  // Walled 49x49 medieval sanctuary brought from the Overworld before the seal closed!
+  fillSafe(dim, cx - 24, y - 6, cz - 24, cx + 24, y, cz + 24, "minecraft:cobblestone");
+  fillSafe(dim, cx - 24, y + 1, cz - 24, cx + 24, y + 19, cz + 24, "minecraft:air");
+  // Lush moss/stone-brick/path plaza
+  fillSafe(dim, cx - 22, y, cz - 22, cx + 22, y, cz + 22, "minecraft:moss_block");
+  fillSafe(dim, cx - 18, y, cz - 18, cx + 18, y, cz + 18, "minecraft:stone_bricks");
+  fillSafe(dim, cx - 8, y, cz - 8, cx + 8, y, cz + 8, "minecraft:mossy_stone_bricks");
+  // Main stone/slate boulevards
+  fillSafe(dim, cx - 22, y, cz - 2, cx + 22, y, cz + 2, "meridian:polished_slate");
+  fillSafe(dim, cx - 2, y, cz - 22, cx + 2, y, cz + 22, "meridian:polished_slate");
 
-  // Low weathered perimeter village wall with corner lantern posts & open gate roads
-  for (const dz of [-15, 15]) {
-    fillSafe(dim, cx - 15, y + 1, cz + dz, cx - 4, y + 2, cz + dz, "minecraft:cobblestone");
-    fillSafe(dim, cx + 4, y + 1, cz + dz, cx + 15, y + 2, cz + dz, "minecraft:cobblestone");
+  // Perimeter stone-brick & fence battlements with lantern gatehouses (4 safe gates)
+  for (const dz of [-23, 23]) {
+    fillSafe(dim, cx - 23, y + 1, cz + dz, cx - 4, y + 3, cz + dz, "minecraft:stone_bricks");
+    fillSafe(dim, cx + 4, y + 1, cz + dz, cx + 23, y + 3, cz + dz, "minecraft:stone_bricks");
+    fillSafe(dim, cx - 23, y + 4, cz + dz, cx - 4, y + 4, cz + dz, "minecraft:oak_fence");
+    fillSafe(dim, cx + 4, y + 4, cz + dz, cx + 23, y + 4, cz + dz, "minecraft:oak_fence");
   }
-  for (const dx of [-15, 15]) {
-    fillSafe(dim, cx + dx, y + 1, cz - 15, cx + dx, y + 2, cz - 4, "minecraft:cobblestone");
-    fillSafe(dim, cx + dx, y + 1, cz + 4, cx + dx, y + 2, cz + 15, "minecraft:cobblestone");
+  for (const dx of [-23, 23]) {
+    fillSafe(dim, cx + dx, y + 1, cz - 23, cx + dx, y + 3, cz - 4, "minecraft:stone_bricks");
+    fillSafe(dim, cx + dx, y + 1, cz + 4, cx + dx, y + 3, cz + 23, "minecraft:stone_bricks");
+    fillSafe(dim, cx + dx, y + 4, cz - 23, cx + dx, y + 4, cz - 4, "minecraft:oak_fence");
+    fillSafe(dim, cx + dx, y + 4, cz + 4, cx + dx, y + 4, cz + 23, "minecraft:oak_fence");
   }
-  for (const [gx, gz] of [[-15, -15], [15, -15], [-15, 15], [15, 15], [-3, 15], [3, 15], [-3, -15], [3, -15]]) {
-    fillSafe(dim, cx + gx, y + 1, cz + gz, cx + gx, y + 4, cz + gz, "minecraft:stripped_spruce_log");
-    setSingle(dim, cx + gx, y + 5, cz + gz, "minecraft:lantern");
+  for (const [tx, tz] of [[-23, -23], [23, -23], [-23, 23], [23, 23], [-3, 23], [3, 23], [-3, -23], [3, -23]]) {
+    fillSafe(dim, cx + tx, y + 1, cz + tz, cx + tx, y + 6, cz + tz, "minecraft:stripped_spruce_log");
+    setSingle(dim, cx + tx, y + 7, cz + tz, "minecraft:lantern");
   }
 
-  // Central Harmonic Pylon Well & lantern square
-  fillSafe(dim, cx - 2, y, cz - 2, cx + 2, y, cz + 2, "meridian:chiseled_abyssal_bricks");
+  // Central Harmonic Pylon Town Fountain & Street Lamps
+  fillSafe(dim, cx - 3, y, cz - 3, cx + 3, y, cz + 3, "meridian:chiseled_abyssal_bricks");
   setSingle(dim, cx, y + 1, cz, "meridian:harmonic_pylon");
-  for (const [dx, dz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) {
+  for (const [dx, dz] of [[-3, -3], [3, -3], [-3, 3], [3, 3], [-10, 0], [10, 0], [0, -10], [0, 10]]) {
     setSingle(dim, cx + dx, y + 1, cz + dz, "minecraft:oak_fence");
-    setSingle(dim, cx + dx, y + 2, cz + dz, "meridian:void_lantern");
-    registerVoidLantern(dim.id, { x: cx + dx, y: y + 2, z: cz + dz });
+    setSingle(dim, cx + dx, y + 2, cz + dz, "minecraft:oak_fence");
+    setSingle(dim, cx + dx, y + 3, cz + dz, "meridian:void_lantern");
+    registerVoidLantern(dim.id, { x: cx + dx, y: y + 3, z: cz + dz });
   }
-  setSingle(dim, cx + 3, y + 1, cz + 3, "minecraft:campfire");
-  setSingle(dim, cx - 3, y + 1, cz + 3, "minecraft:hay_block");
+  setSingle(dim, cx + 4, y + 1, cz + 4, "minecraft:campfire");
+  setSingle(dim, cx - 4, y + 1, cz + 4, "minecraft:hay_block");
 
-  // 4 Market Vendor Stalls around the plaza — one per Echo Dweller profession!
+  // 4 Wool-Awning Market Stalls (1 per Echo Dweller Profession)
   const stalls = [
-    { x: cx - 6, z: cz + 5, wool: "minecraft:orange_wool", accent: "minecraft:crafting_table", role: "mason" },
-    { x: cx + 6, z: cz + 5, wool: "minecraft:cyan_wool", accent: "minecraft:smithing_table", role: "gearsmith" },
-    { x: cx - 6, z: cz - 5, wool: "minecraft:magenta_wool", accent: "minecraft:brewing_stand", role: "apothecary" },
-    { x: cx + 6, z: cz - 5, wool: "minecraft:purple_wool", accent: "minecraft:enchanting_table", role: "relic" },
+    { x: cx - 7, z: cz + 6, wool: "minecraft:orange_wool", accent: "minecraft:crafting_table", role: "mason" },
+    { x: cx + 7, z: cz + 6, wool: "minecraft:cyan_wool", accent: "minecraft:smithing_table", role: "gearsmith" },
+    { x: cx - 7, z: cz - 6, wool: "minecraft:magenta_wool", accent: "minecraft:brewing_stand", role: "apothecary" },
+    { x: cx + 7, z: cz - 6, wool: "minecraft:purple_wool", accent: "minecraft:enchanting_table", role: "relic" },
   ];
   for (const s of stalls) {
     for (const [ox, oz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
@@ -295,270 +369,341 @@ function buildEchoVillage(dim, cx, cz, floorY, ceilY) {
     if (dw) setDwellerRole(dw, s.role);
   }
 
-  // Two-Story Overworld Timber & Stone-Brick Inn (west wing)
-  const ix = cx - 10;
-  const iz = cz;
-  fillSafe(dim, ix - 3, y + 1, iz - 4, ix + 3, y + 9, iz + 4, "minecraft:stone_bricks");
-  fillSafe(dim, ix - 3, y + 5, iz - 4, ix + 3, y + 8, iz + 4, "minecraft:spruce_planks");
-  // Hollow both floors
-  fillSafe(dim, ix - 2, y + 1, iz - 3, ix + 2, y + 3, iz + 3, "minecraft:air");
-  fillSafe(dim, ix - 2, y + 5, iz - 3, ix + 2, y + 7, iz + 3, "minecraft:air");
-  fillSafe(dim, ix - 2, y + 4, iz - 3, ix + 2, y + 4, iz + 3, "minecraft:dark_oak_planks");
-  // Pitched Gloom-Plank & Spruce roof (patched with Abyss wood!)
-  fillSafe(dim, ix - 4, y + 9, iz - 5, ix + 4, y + 9, iz + 5, "meridian:gloom_planks");
+  // Two-Story Manor / Inn (west)
+  const ix = cx - 16, iz = cz;
+  fillSafe(dim, ix - 4, y + 1, iz - 5, ix + 4, y + 9, iz + 5, "minecraft:stone_bricks");
+  fillSafe(dim, ix - 4, y + 5, iz - 5, ix + 4, y + 8, iz + 5, "minecraft:spruce_planks");
+  fillSafe(dim, ix - 3, y + 1, iz - 4, ix + 3, y + 3, iz + 4, "minecraft:air");
+  fillSafe(dim, ix - 3, y + 5, iz - 4, ix + 3, y + 7, iz + 4, "minecraft:air");
+  fillSafe(dim, ix - 3, y + 4, iz - 4, ix + 3, y + 4, iz + 4, "minecraft:dark_oak_planks");
+  fillSafe(dim, ix - 5, y + 9, iz - 6, ix + 5, y + 9, iz + 6, "meridian:gloom_planks");
   fillSafe(dim, ix - 3, y + 10, iz - 4, ix + 3, y + 10, iz + 4, "minecraft:spruce_planks");
-  // Doorway facing plaza + glass windows
-  fillSafe(dim, ix + 3, y + 1, iz, ix + 3, y + 2, iz, "minecraft:air");
-  setSingle(dim, ix + 3, y + 6, iz - 2, "minecraft:glass_pane");
-  setSingle(dim, ix + 3, y + 6, iz + 2, "minecraft:glass_pane");
-  setSingle(dim, ix, y + 3, iz, "meridian:void_lantern");
+  fillSafe(dim, ix + 4, y + 1, iz, ix + 4, y + 2, iz, "minecraft:air");
+  setSingle(dim, ix + 4, y + 6, iz - 2, "minecraft:glass_pane");
+  setSingle(dim, ix + 4, y + 6, iz + 2, "minecraft:glass_pane");
+  setSingle(dim, ix, y + 3, iz, "minecraft:lantern");
   setSingle(dim, ix, y + 7, iz, "minecraft:lantern");
-  registerVoidLantern(dim.id, { x: ix, y: y + 3, z: iz });
-  setSingle(dim, ix - 2, y + 1, iz - 2, "minecraft:bookshelf");
-  setSingle(dim, ix - 2, y + 1, iz - 1, "minecraft:crafting_table");
-  setSingle(dim, ix - 2, y + 1, iz + 2, "minecraft:barrel");
-  placeChest(dim, ix - 1, y + 1, iz + 3, [
-    ["minecraft:bread", 8],
+  setSingle(dim, ix - 2, y + 1, iz - 3, "minecraft:bed");
+  setSingle(dim, ix - 2, y + 1, iz + 3, "minecraft:bed");
+  setSingle(dim, ix - 2, y + 1, iz, "minecraft:bookshelf");
+  placeChest(dim, ix, y + 1, iz + 3, [
+    ["minecraft:bread", 10],
     ["meridian:gloom_door", 2],
     ["minecraft:amethyst_shard", 6],
     ["minecraft:echo_shard", 3],
     ["minecraft:spruce_planks", 16],
   ]);
 
-  // Overworld-style Blacksmith Forge (east wing)
-  const fx = cx + 10;
-  const fz = cz;
-  fillSafe(dim, fx - 3, y + 1, fz - 4, fx + 3, y + 5, fz + 4, "minecraft:cracked_stone_bricks");
-  fillSafe(dim, fx - 2, y + 1, fz - 3, fx + 2, y + 4, fz + 3, "minecraft:air");
-  fillSafe(dim, fx - 3, y + 6, fz - 4, fx + 3, y + 6, fz + 4, "meridian:polished_slate");
-  // Chimney rising up
-  fillSafe(dim, fx + 2, y + 1, fz - 3, fx + 3, y + 11, fz - 2, "minecraft:cobblestone");
-  fillSafe(dim, fx - 3, y + 1, fz, fx - 3, y + 2, fz, "minecraft:air");
-  setSingle(dim, fx + 1, y + 1, fz - 2, "minecraft:blast_furnace");
-  setSingle(dim, fx + 1, y + 1, fz - 1, "minecraft:furnace");
-  setSingle(dim, fx + 1, y + 1, fz + 1, "minecraft:anvil");
+  // Blacksmith Forge (east)
+  const fx = cx + 16, fz = cz;
+  fillSafe(dim, fx - 4, y + 1, fz - 4, fx + 4, y + 5, fz + 4, "minecraft:cracked_stone_bricks");
+  fillSafe(dim, fx - 3, y + 1, fz - 3, fx + 3, y + 4, fz + 3, "minecraft:air");
+  fillSafe(dim, fx - 4, y + 6, fz - 4, fx + 4, y + 6, fz + 4, "meridian:polished_slate");
+  fillSafe(dim, fx + 2, y + 1, fz - 3, fx + 3, y + 12, fz - 2, "minecraft:cobblestone");
+  fillSafe(dim, fx - 4, y + 1, fz, fx - 4, y + 2, fz, "minecraft:air");
+  setSingle(dim, fx + 2, y + 1, fz - 1, "minecraft:blast_furnace");
+  setSingle(dim, fx + 2, y + 1, fz, "minecraft:furnace");
+  setSingle(dim, fx + 2, y + 1, fz + 2, "minecraft:anvil");
   setSingle(dim, fx, y + 4, fz, "minecraft:lantern");
-  setSingle(dim, fx + 2, y + 1, fz + 2, "minecraft:grindstone");
-  placeChest(dim, fx - 1, y + 1, fz + 2, [
-    ["minecraft:iron_ingot", 8],
-    ["minecraft:gold_ingot", 4],
+  setSingle(dim, fx - 1, y + 1, fz + 2, "minecraft:grindstone");
+  placeChest(dim, fx - 2, y + 1, fz - 2, [
+    ["minecraft:iron_ingot", 12],
+    ["minecraft:gold_ingot", 6],
     ["meridian:abyssal_slag", 2],
     ["minecraft:stone_bricks", 24],
-    ["minecraft:oak_planks", 16],
   ]);
 
-  // Hanging sanctuary bell above the north-south axis
-  const bellY = Math.min(ceilY - 4, y + 14);
-  if (bellY >= y + 9) {
-    fillSafe(dim, cx, bellY + 1, cz, cx, Math.min(ceilY - 1, bellY + 6), cz, "minecraft:dark_prismarine");
-    fillSafe(dim, cx - 2, bellY - 2, cz - 2, cx + 2, bellY, cz + 2, "minecraft:dark_prismarine");
-    fillSafe(dim, cx - 1, bellY - 2, cz - 1, cx + 1, bellY - 1, cz + 1, "minecraft:air");
-    setSingle(dim, cx, bellY - 1, cz, "meridian:void_lantern");
-  }
+  // Two Cozy Echo Dweller Houses with beds (southwest & southeast!)
+  buildDwellerHouse(dim, cx - 14, cz + 14, y, "north");
+  buildDwellerHouse(dim, cx + 14, cz + 14, y, "north");
 
-  // Resonant Warden Guardian Shrine (north side) + live friendly guardian protecting the town!
-  const sz = cz - 11;
-  fillSafe(dim, cx - 2, y + 1, sz - 2, cx + 2, y + 1, sz + 2, "meridian:chiseled_abyssal_bricks");
-  setSingle(dim, cx, y + 2, sz, "minecraft:sculk");
-  setSingle(dim, cx, y + 3, sz, "minecraft:sculk_catalyst");
-  setSingle(dim, cx - 1, y + 3, sz, "minecraft:sculk_sensor");
-  setSingle(dim, cx + 1, y + 3, sz, "minecraft:sculk_sensor");
-  placeChest(dim, cx + 2, y + 2, sz, [
-    ["minecraft:echo_shard", 3],
-    ["minecraft:sculk_vein", 4],
+  // Lush Underground Garden Farm Plot (northwest)
+  fillSafe(dim, cx - 19, y, cz - 19, cx - 11, y, cz - 11, "minecraft:farmland");
+  fillSafe(dim, cx - 15, y, cz - 19, cx - 15, y, cz - 11, "minecraft:water");
+  for (let gx = cx - 19; gx <= cx - 11; gx++) {
+    for (let gz = cz - 19; gz <= cz - 11; gz++) {
+      if (gx === cx - 15) continue;
+      setSingle(dim, gx, y + 1, gz, (gx + gz) % 2 === 0 ? "minecraft:wheat" : "meridian:glow_polyps");
+    }
+  }
+  setSingle(dim, cx - 15, y + 2, cz - 15, "minecraft:lantern");
+
+  // Town Hall / Resonant Warden Shrine (northeast)
+  const sx = cx + 14, sz = cz - 14;
+  fillSafe(dim, sx - 4, y + 1, sz - 4, sx + 4, y + 6, sz + 4, "minecraft:stone_bricks");
+  fillSafe(dim, sx - 3, y + 1, sz - 3, sx + 3, y + 5, sz + 3, "minecraft:air");
+  fillSafe(dim, sx - 5, y + 7, sz - 5, sx + 5, y + 7, sz + 5, "meridian:chiseled_abyssal_bricks");
+  fillSafe(dim, sx, y + 1, sz + 4, sx, y + 2, sz + 4, "minecraft:air");
+  setSingle(dim, sx, y + 1, sz, "minecraft:sculk");
+  setSingle(dim, sx, y + 2, sz, "minecraft:sculk_catalyst");
+  setSingle(dim, sx - 1, y + 2, sz, "minecraft:sculk_sensor");
+  setSingle(dim, sx + 1, y + 2, sz, "minecraft:sculk_sensor");
+  setSingle(dim, sx, y + 5, sz, "meridian:void_lantern");
+  placeChest(dim, sx + 2, y + 1, sz + 2, [
+    ["minecraft:echo_shard", 4],
+    ["minecraft:sculk_vein", 6],
     ["minecraft:amethyst_shard", 6],
   ]);
-  spawnSafe(dim, "meridian:resonant_warden", cx, y + 1, cz + 9);
 
-  // Two extra wandering Echo Dwellers around the plaza & forge
-  const w1 = spawnSafe(dim, "meridian:echo_dweller", ix + 4, y + 1, iz + 2);
-  if (w1) setDwellerRole(w1, "mason");
-  const w2 = spawnSafe(dim, "meridian:echo_dweller", fx - 4, y + 1, fz - 2);
-  if (w2) setDwellerRole(w2, "gearsmith");
+  // 2 Friendly Resonant Wardens patrolling the safe walled village!
+  spawnSafe(dim, "meridian:resonant_warden", cx - 4, y + 1, cz + 14);
+  spawnSafe(dim, "meridian:resonant_warden", cx + 4, y + 1, cz - 14);
+
+  // Residents living near their houses & forge
+  const r1 = spawnSafe(dim, "meridian:echo_dweller", cx - 14, y + 1, cz + 14);
+  if (r1) setDwellerRole(r1, "mason");
+  const r2 = spawnSafe(dim, "meridian:echo_dweller", cx + 14, y + 1, cz + 14);
+  if (r2) setDwellerRole(r2, "apothecary");
+  const r3 = spawnSafe(dim, "meridian:echo_dweller", fx - 4, y + 1, fz);
+  if (r3) setDwellerRole(r3, "gearsmith");
 }
+
+// ---------------- 2. Tri-Citadels (Separated 1 Warden + 1 Mage!) ----------------
 
 function buildEarthCitadel(dim, cx, cz, floorY) {
   const y = floorY;
-  fillSafe(dim, cx - 11, y - 6, cz - 11, cx + 11, y, cz + 11, "meridian:fractured_slate");
-  fillSafe(dim, cx - 11, y + 1, cz - 11, cx + 11, y + 18, cz + 11, "minecraft:air");
-  // Inner arena & lava moat ring
-  fillSafe(dim, cx - 9, y, cz - 9, cx + 9, y, cz + 9, "meridian:sulfuric_basalt");
-  fillSafe(dim, cx - 7, y, cz - 7, cx + 7, y, cz + 7, "minecraft:polished_deepslate");
-  fillSafe(dim, cx - 2, y, cz - 2, cx + 2, y, cz + 2, "meridian:gloomstone");
-  // 4 towering basalt & bronze buttresses
-  for (const [dx, dz] of [[-9, -9], [9, -9], [-9, 9], [9, 9]]) {
+  fillSafe(dim, cx - 14, y - 6, cz - 14, cx + 14, y, cz + 14, "meridian:fractured_slate");
+  fillSafe(dim, cx - 14, y + 1, cz - 14, cx + 14, y + 18, cz + 14, "minecraft:air");
+  fillSafe(dim, cx - 11, y, cz - 11, cx + 11, y, cz + 11, "meridian:sulfuric_basalt");
+  fillSafe(dim, cx - 8, y, cz - 8, cx + 8, y, cz + 8, "minecraft:polished_deepslate");
+  for (const [dx, dz] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) {
     fillSafe(dim, cx + dx - 1, y + 1, cz + dz - 1, cx + dx + 1, y + 11, cz + dz + 1, "meridian:chiseled_abyssal_bricks");
-    fillSafe(dim, cx + dx, y + 12, cz + dz, cx + dx, y + 14, cz + dz, "meridian:sulfuric_basalt");
-    setSingle(dim, cx + dx, y + 15, cz + dz, "meridian:void_lantern");
+    setSingle(dim, cx + dx, y + 12, cz + dz, "meridian:void_lantern");
   }
-  // Low defensive crag walls (patched Overworld masonry + deepslate)
-  fillSafe(dim, cx - 6, y + 1, cz - 10, cx + 6, y + 3, cz - 10, "minecraft:cracked_stone_bricks");
-  fillSafe(dim, cx - 6, y + 1, cz + 10, cx + 6, y + 3, cz + 10, "minecraft:cobblestone");
-  setSingle(dim, cx - 6, y + 4, cz + 10, "minecraft:lantern");
-  setSingle(dim, cx + 6, y + 4, cz + 10, "minecraft:lantern");
-  // Back obsidian chain pillars
-  fillSafe(dim, cx - 3, y + 1, cz - 8, cx + 3, y + 1, cz - 8, "meridian:obsidian_chain");
-  placeChest(dim, cx, y + 1, cz - 7, [
+  fillSafe(dim, cx - 7, y + 1, cz - 12, cx + 7, y + 3, cz - 12, "minecraft:cracked_stone_bricks");
+  fillSafe(dim, cx - 7, y + 1, cz + 12, cx + 7, y + 3, cz + 12, "minecraft:cobblestone");
+  setSingle(dim, cx - 7, y + 4, cz + 12, "minecraft:lantern");
+  setSingle(dim, cx + 7, y + 4, cz + 12, "minecraft:lantern");
+  placeChest(dim, cx, y + 1, cz - 9, [
     ["meridian:abyssal_slag", 3],
     ["minecraft:gold_ingot", 6],
     ["minecraft:crying_obsidian", 4],
     ["minecraft:golden_apple", 2],
   ]);
-  spawnSafe(dim, "meridian:tectonic_weft_mage", cx, y + 1, cz - 4);
-  spawnSafe(dim, "meridian:tectonic_colossus_warden", cx, y + 1, cz + 3);
+  // Separated across opposite ends (~24m apart — never stacked!)
+  spawnSafe(dim, "meridian:tectonic_weft_mage", cx - 10, y + 1, cz - 8);
+  spawnSafe(dim, "meridian:tectonic_colossus_warden", cx + 10, y + 1, cz + 8);
 }
 
 function buildCryoCitadel(dim, cx, cz, floorY) {
   const y = floorY;
-  fillSafe(dim, cx - 11, y - 6, cz - 11, cx + 11, y, cz + 11, "minecraft:packed_ice");
-  fillSafe(dim, cx - 11, y + 1, cz - 11, cx + 11, y + 19, cz + 11, "minecraft:air");
-  fillSafe(dim, cx - 8, y, cz - 8, cx + 8, y, cz + 8, "minecraft:blue_ice");
-  fillSafe(dim, cx - 5, y, cz - 5, cx + 5, y, cz + 5, "meridian:polished_slate");
-  // Glacial crystal spires around perimeter
-  for (const [dx, dz, h] of [[-9, -9, 13], [9, -9, 15], [-9, 9, 14], [9, 9, 12], [0, -10, 16], [0, 10, 10]]) {
+  fillSafe(dim, cx - 14, y - 6, cz - 14, cx + 14, y, cz + 14, "minecraft:packed_ice");
+  fillSafe(dim, cx - 14, y + 1, cz - 14, cx + 14, y + 18, cz + 14, "minecraft:air");
+  fillSafe(dim, cx - 10, y, cz - 10, cx + 10, y, cz + 10, "minecraft:blue_ice");
+  fillSafe(dim, cx - 6, y, cz - 6, cx + 6, y, cz + 6, "meridian:polished_slate");
+  for (const [dx, dz, h] of [[-11, -11, 13], [11, -11, 14], [-11, 11, 13], [11, 11, 12]]) {
     fillSafe(dim, cx + dx - 1, y + 1, cz + dz - 1, cx + dx + 1, y + 5, cz + dz + 1, "minecraft:packed_ice");
     fillSafe(dim, cx + dx, y + 6, cz + dz, cx + dx, y + h, cz + dz, "minecraft:blue_ice");
     setSingle(dim, cx + dx, y + h + 1, cz + dz, "meridian:void_lantern");
   }
-  // Low weathered stone-brick & ice parapet
-  fillSafe(dim, cx - 7, y + 1, cz - 9, cx + 7, y + 2, cz - 9, "minecraft:packed_ice");
-  fillSafe(dim, cx - 5, y + 1, cz + 9, cx + 5, y + 2, cz + 9, "minecraft:mossy_stone_bricks");
-  setSingle(dim, cx - 5, y + 3, cz + 9, "minecraft:soul_lantern");
-  setSingle(dim, cx + 5, y + 3, cz + 9, "minecraft:soul_lantern");
-  placeChest(dim, cx, y + 1, cz - 7, [
+  fillSafe(dim, cx - 6, y + 1, cz + 11, cx + 6, y + 2, cz + 11, "minecraft:mossy_stone_bricks");
+  setSingle(dim, cx - 6, y + 3, cz + 11, "minecraft:soul_lantern");
+  setSingle(dim, cx + 6, y + 3, cz + 11, "minecraft:soul_lantern");
+  placeChest(dim, cx, y + 1, cz - 9, [
     ["minecraft:echo_shard", 4],
     ["minecraft:amethyst_shard", 8],
     ["minecraft:diamond", 4],
     ["minecraft:packed_ice", 16],
   ]);
-  spawnSafe(dim, "meridian:frost_siphon_mage", cx, y + 1, cz - 4);
-  spawnSafe(dim, "meridian:frostbitten_warden", cx, y + 1, cz + 3);
+  spawnSafe(dim, "meridian:frost_siphon_mage", cx - 10, y + 1, cz - 8);
+  spawnSafe(dim, "meridian:frostbitten_warden", cx + 10, y + 1, cz + 8);
 }
 
 function buildVoidCitadel(dim, cx, cz, floorY) {
   const y = floorY;
-  fillSafe(dim, cx - 11, y - 6, cz - 11, cx + 11, y, cz + 11, "minecraft:obsidian");
-  fillSafe(dim, cx - 11, y + 1, cz - 11, cx + 11, y + 20, cz + 11, "minecraft:air");
-  fillSafe(dim, cx - 9, y, cz - 9, cx + 9, y, cz + 9, "meridian:chiseled_abyssal_bricks");
-  fillSafe(dim, cx - 3, y, cz - 3, cx + 3, y, cz + 3, "minecraft:crying_obsidian");
+  fillSafe(dim, cx - 14, y - 6, cz - 14, cx + 14, y, cz + 14, "minecraft:obsidian");
+  fillSafe(dim, cx - 14, y + 1, cz - 14, cx + 14, y + 19, cz + 14, "minecraft:air");
+  fillSafe(dim, cx - 10, y, cz - 10, cx + 10, y, cz + 10, "meridian:chiseled_abyssal_bricks");
+  fillSafe(dim, cx - 4, y, cz - 4, cx + 4, y, cz + 4, "minecraft:crying_obsidian");
   setSingle(dim, cx, y, cz, "minecraft:amethyst_block");
-  // Towering obsidian corner obelisks + floating void ring arches
-  for (const [dx, dz] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) {
+  for (const [dx, dz] of [[-10, -10], [10, -10], [-10, 10], [10, 10]]) {
     fillSafe(dim, cx + dx, y + 1, cz + dz, cx + dx, y + 14, cz + dz, "minecraft:obsidian");
     setSingle(dim, cx + dx, y + 12, cz + dz, "minecraft:crying_obsidian");
     setSingle(dim, cx + dx, y + 15, cz + dz, "meridian:void_lantern");
   }
-  // Overhead crossed void halo arches
-  fillSafe(dim, cx - 8, y + 14, cz, cx + 8, y + 14, cz, "minecraft:crying_obsidian");
-  fillSafe(dim, cx, y + 14, cz - 8, cx, y + 14, cz + 8, "minecraft:crying_obsidian");
-  setSingle(dim, cx, y + 14, cz, "minecraft:amethyst_block");
-  placeChest(dim, cx, y + 1, cz - 7, [
+  placeChest(dim, cx, y + 1, cz - 9, [
     ["meridian:resonant_core", 1],
     ["minecraft:crying_obsidian", 8],
     ["minecraft:echo_shard", 4],
     ["minecraft:ender_pearl", 6],
   ]);
-  spawnSafe(dim, "meridian:rift_arcanist_mage", cx, y + 1, cz - 4);
-  spawnSafe(dim, "meridian:singularity_warden", cx, y + 1, cz + 3);
+  spawnSafe(dim, "meridian:rift_arcanist_mage", cx - 10, y + 1, cz - 8);
+  spawnSafe(dim, "meridian:singularity_warden", cx + 10, y + 1, cz + 8);
 }
 
-function buildShatteredThreshold(dim, cx, cz, floorY) {
-  const y = floorY;
-  // Pre-connection Overworld expedition camp right in front of Herobrine's LOCKED gate!
-  fillSafe(dim, cx - 11, y - 6, cz - 10, cx + 11, y, cz + 10, "minecraft:stone_bricks");
-  fillSafe(dim, cx - 11, y + 1, cz - 10, cx + 11, y + 14, cz + 10, "minecraft:air");
-  fillSafe(dim, cx - 9, y, cz - 9, cx + 9, y, cz + 9, "minecraft:polished_deepslate");
-  fillSafe(dim, cx - 4, y, cz + 1, cx + 4, y, cz + 7, "minecraft:spruce_planks");
-  // Crumbling Overworld camp barricade walls + campfire + lanterns
-  fillSafe(dim, cx - 7, y + 1, cz + 5, cx - 3, y + 3, cz + 5, "minecraft:mossy_stone_bricks");
-  fillSafe(dim, cx + 3, y + 1, cz + 5, cx + 7, y + 2, cz + 5, "minecraft:cobblestone");
-  setSingle(dim, cx, y + 1, cz + 4, "minecraft:campfire");
-  setSingle(dim, cx - 4, y + 1, cz + 3, "minecraft:lantern");
-  setSingle(dim, cx + 4, y + 1, cz + 3, "minecraft:soul_lantern");
+// ---------------- 3. Isolated 60x60 IRON-BLOCK Survivor Arena ----------------
 
-  // Pre-placed, FULLY CHARGED Resonance Cocoon checkpoint (4/4 Echo Shards!)
-  const cocoonPos = { x: cx - 3, y: y + 1, z: cz + 4 };
-  setSingle(dim, cocoonPos.x, cocoonPos.y, cocoonPos.z, "meridian:resonance_cocoon");
+export async function ensureThresholdBuilt(dim) {
+  loadBuilt();
+  const id = "shattered_threshold";
+  if (builtIds.has(id) || buildingIds.has(id)) return;
+  buildingIds.add(id);
+  const { x: cx, y, z: cz } = SURVIVOR_ARENA_CENTER;
   try {
-    world.setDynamicProperty(`cocoon_charges_${dim.id}_${cocoonPos.x}_${cocoonPos.y}_${cocoonPos.z}`, 4);
-  } catch (e) {}
-  setSingle(dim, cx + 3, y + 1, cz + 4, "minecraft:crafting_table");
+    await withArea(dim, cx, cz, 32, async () => {
+      // Solid 60x60 IRON BLOCK fortress (NO wooden planks, NO external mobs!)
+      fillSafe(dim, cx - 30, y - 2, cz - 30, cx + 30, y, cz + 30, "minecraft:iron_block");
+      fillSafe(dim, cx - 30, y + 1, cz - 30, cx + 30, y + 18, cz + 30, "minecraft:air");
+      // Accent ring & steel dueling circle
+      fillSafe(dim, cx - 22, y, cz - 22, cx + 22, y, cz + 22, "minecraft:polished_deepslate");
+      fillSafe(dim, cx - 20, y, cz - 20, cx + 20, y, cz + 20, "minecraft:iron_block");
+      fillSafe(dim, cx - 2, y, cz - 2, cx + 2, y, cz + 2, "minecraft:crying_obsidian");
+      // Fortified 60x60 Iron perimeter walls & iron-bar viewing gallery
+      for (const dz of [-30, 30]) {
+        fillSafe(dim, cx - 30, y + 1, cz + dz, cx + 30, y + 12, cz + dz, "minecraft:iron_block");
+        fillSafe(dim, cx - 26, y + 4, cz + dz, cx + 26, y + 8, cz + dz, "minecraft:iron_bars");
+      }
+      for (const dx of [-30, 30]) {
+        fillSafe(dim, cx + dx, y + 1, cz - 30, cx + dx, y + 12, cz + 30, "minecraft:iron_block");
+        fillSafe(dim, cx + dx, y + 4, cz - 26, cx + dx, y + 8, cz + 26, "minecraft:iron_bars");
+      }
+      // Solid enclosed iron/slate ceiling so zero sky/sun ever enters!
+      fillSafe(dim, cx - 30, y + 13, cz - 30, cx + 30, y + 14, cz + 30, "minecraft:iron_block");
+      // Bright beacon corner towers & overhead sea-lantern ribs so combat is crystal clear!
+      for (const [dx, dz] of [[-26, -26], [26, -26], [-26, 26], [26, 26], [-12, -12], [12, -12], [-12, 12], [12, 12]]) {
+        fillSafe(dim, cx + dx, y + 1, cz + dz, cx + dx, y + 12, cz + dz, "minecraft:iron_block");
+        setSingle(dim, cx + dx, y + 3, cz + dz, "minecraft:soul_lantern");
+        setSingle(dim, cx + dx, y + 12, cz + dz, "minecraft:sea_lantern");
+      }
+      for (let rx = -20; rx <= 20; rx += 10) {
+        for (let rz = -20; rz <= 20; rz += 10) {
+          setSingle(dim, cx + rx, y + 13, cz + rz, "minecraft:sea_lantern");
+        }
+      }
 
-  // Dramatic framed Void Tear archway behind the Survivor — LOCKED by iron bars until he yields/falls!
-  fillSafe(dim, cx - 4, y + 1, cz - 7, cx + 4, y + 8, cz - 7, "minecraft:obsidian");
-  fillSafe(dim, cx - 2, y + 1, cz - 7, cx + 2, y + 6, cz - 7, "minecraft:crying_obsidian");
-  const isSealed = world.getDynamicProperty("meridian:herobrine_gate_sealed") !== false;
-  fillSafe(dim, cx - 1, y + 1, cz - 7, cx + 1, y + 5, cz - 7, isSealed ? "minecraft:iron_bars" : "minecraft:air");
-  setSingle(dim, cx, y + 7, cz - 7, "meridian:void_lantern");
-  setSingle(dim, cx - 2, y + 1, cz - 6, "minecraft:redstone_torch");
-  setSingle(dim, cx + 2, y + 1, cz - 6, "minecraft:redstone_torch");
-  // Survivor supply cache
-  placeChest(dim, cx - 5, y + 1, cz + 3, [
-    ["minecraft:golden_apple", 4],
-    ["minecraft:shield", 1],
-    ["minecraft:ender_pearl", 6],
-    ["minecraft:echo_shard", 4],
-  ]);
-  // Seal Herobrine's gate & keep Broken Survivor passive until player challenges him or hits him!
-  if (world.getDynamicProperty("meridian:herobrine_gate_sealed") === undefined) {
-    world.setDynamicProperty("meridian:herobrine_gate_sealed", true);
+      // Charged Resonance Cocoon (4/4 Echo Shards!) at south arrival pad
+      const cocoon = { x: cx - 5, y: y + 1, z: cz + 18 };
+      setSingle(dim, cocoon.x, cocoon.y, cocoon.z, "meridian:resonance_cocoon");
+      try {
+        world.setDynamicProperty(`cocoon_charges_${dim.id}_${cocoon.x}_${cocoon.y}_${cocoon.z}`, 4);
+      } catch (e) {}
+      setSingle(dim, cx + 5, y + 1, cz + 18, "minecraft:smithing_table");
+      placeChest(dim, cx + 7, y + 1, cz + 18, [
+        ["minecraft:golden_apple", 6],
+        ["minecraft:shield", 1],
+        ["minecraft:ender_pearl", 8],
+        ["minecraft:echo_shard", 4],
+      ]);
+
+      // Wide 7x6 SEALED Blast Gate at the north wall (cz - 29) leading to Herobrine's 200x200 Domain!
+      fillSafe(dim, cx - 5, y + 1, cz - 29, cx + 5, y + 8, cz - 29, "minecraft:obsidian");
+      const isSealed = world.getDynamicProperty("meridian:herobrine_gate_sealed") !== false;
+      fillSafe(dim, cx - 3, y + 1, cz - 29, cx + 3, y + 6, cz - 29, isSealed ? "minecraft:iron_bars" : "minecraft:air");
+      setSingle(dim, cx - 4, y + 3, cz - 28, "minecraft:redstone_torch");
+      setSingle(dim, cx + 4, y + 3, cz - 28, "minecraft:redstone_torch");
+
+      if (world.getDynamicProperty("meridian:herobrine_gate_sealed") === undefined) {
+        world.setDynamicProperty("meridian:herobrine_gate_sealed", true);
+      }
+      world.setDynamicProperty("meridian:survivor_waiting", true);
+      spawnSafe(dim, "meridian:broken_survivor", cx, y + 1, cz - 4, "meridian:set_yield");
+    });
+    markBuilt(id);
+  } finally {
+    buildingIds.delete(id);
   }
-  world.setDynamicProperty("meridian:survivor_waiting", true);
-  spawnSafe(dim, "meridian:broken_survivor", cx, y + 1, cz, "meridian:set_yield");
 }
 
-function buildHollowThrone(dim, cx, cz, floorY) {
-  const y = floorY;
-  // Pitch-black brutalist obsidian & chiseled brick sanctum
-  fillSafe(dim, cx - 12, y - 6, cz - 12, cx + 12, y, cz + 12, "minecraft:obsidian");
-  fillSafe(dim, cx - 12, y + 1, cz - 12, cx + 12, y + 20, cz + 12, "minecraft:air");
-  fillSafe(dim, cx - 10, y, cz - 10, cx + 10, y, cz + 10, "meridian:chiseled_abyssal_bricks");
-  // Twin colonnade pillars lined with redstone torches (Herobrine motif!)
-  for (const dz of [-8, -3, 2, 7]) {
-    for (const dx of [-8, 8]) {
-      fillSafe(dim, cx + dx, y + 1, cz + dz, cx + dx, y + 15, cz + dz, "minecraft:obsidian");
-      setSingle(dim, cx + (dx < 0 ? dx + 1 : dx - 1), y + 4, cz + dz, "minecraft:redstone_torch");
+export function unsealHerobrineGate(dim) {
+  if (world.getDynamicProperty("meridian:herobrine_gate_sealed") === false) return;
+  world.setDynamicProperty("meridian:herobrine_gate_sealed", false);
+  try {
+    const { x: cx, y, z: cz } = SURVIVOR_ARENA_CENTER;
+    // Open the WIDE 7x6 gate and fill it with glowing Abyssal Portal frames!
+    fillSafe(dim, cx - 3, y + 1, cz - 29, cx + 3, y + 6, cz - 29, "minecraft:air");
+    try {
+      fillSafe(dim, cx - 3, y + 1, cz - 29, cx + 3, y + 6, cz - 29, portalPermutation("x"));
+    } catch (e) {}
+    dim.spawnParticle("minecraft:sonic_explosion", { x: cx + 0.5, y: y + 4, z: cz - 28.5 });
+    dim.playSound("mob.warden.sonic_boom", { x: cx + 0.5, y: y + 4, z: cz - 28.5 }, { volume: 1.8, pitch: 0.6 });
+    dim.playSound("random.anvil_break", { x: cx + 0.5, y: y + 4, z: cz - 28.5 }, { volume: 1.5, pitch: 0.5 });
+    world.sendMessage("§5[THE SEAL BREAKS]§r §dThe 7×6 Blast Gate opens! Walk through the glowing doorway to enter §4Herobrine's 200×200 Sovereign Domain§d!");
+  } catch (e) {}
+}
+
+// ---------------- 4. Unreachable 200x200 Herobrine Sovereign Domain ----------------
+
+export async function ensureHollowThroneBuilt(dim) {
+  loadBuilt();
+  const id = "hollow_throne";
+  if (builtIds.has(id) || buildingIds.has(id)) return;
+  buildingIds.add(id);
+  const { x: cx, y, z: cz } = HEROBRINE_DOMAIN_CENTER;
+  try {
+    // Build in safe 40x40 chunk slices across the full 200x200 expanse (radius 100)!
+    for (let ox = -100; ox <= 60; ox += 40) {
+      for (let oz = -100; oz <= 60; oz += 40) {
+        const subX = cx + ox + 20;
+        const subZ = cz + oz + 20;
+        await withArea(dim, subX, subZ, 22, async () => {
+          const x1 = cx + ox, x2 = cx + ox + 39;
+          const z1 = cz + oz, z2 = cz + oz + 39;
+          // Floor slab (obsidian core with chiseled brick & iron trim)
+          fillSafe(dim, x1, y - 1, z1, x2, y, z2, "minecraft:obsidian");
+          fillSafe(dim, x1, y + 1, z1, x2, y + 26, z2, "minecraft:air");
+          // Solid overhead dark ceiling enclosing the whole 200x200 realm
+          fillSafe(dim, x1, y + 27, z1, x2, y + 28, z2, "minecraft:obsidian");
+          // Perimeter walls on the outermost ring
+          if (ox === -100) fillSafe(dim, x1, y + 1, z1, x1 + 1, y + 26, z2, "minecraft:obsidian");
+          if (ox === 60) fillSafe(dim, x2 - 1, y + 1, z1, x2, y + 26, z2, "minecraft:obsidian");
+          if (oz === -100) fillSafe(dim, x1, y + 1, z1, x2, y + 26, z1 + 1, "minecraft:obsidian");
+          if (oz === 60) fillSafe(dim, x1, y + 1, z2 - 1, x2, y + 26, z2, "minecraft:obsidian");
+          // Subtle moody rim illumination across the arena floor so combat is crisp & visible!
+          setSingle(dim, subX, y, subZ, "minecraft:sea_lantern");
+          setSingle(dim, subX, y + 26, subZ, "minecraft:redstone_lamp");
+          setSingle(dim, subX, y + 27, subZ, "minecraft:redstone_block");
+        });
+      }
     }
+
+    // Centerpiece Causeway & Hollow Throne Dais + Herobrine!
+    await withArea(dim, cx, cz, 26, async () => {
+      fillSafe(dim, cx - 18, y, cz - 18, cx + 18, y, cz + 65, "meridian:chiseled_abyssal_bricks");
+      fillSafe(dim, cx - 4, y, cz - 12, cx + 4, y, cz + 65, "minecraft:iron_block");
+      // Grand colonnade lined with redstone torches & beacon strips
+      for (let dz = -10; dz <= 60; dz += 10) {
+        for (const dx of [-12, 12]) {
+          fillSafe(dim, cx + dx, y + 1, cz + dz, cx + dx, y + 22, cz + dz, "minecraft:obsidian");
+          setSingle(dim, cx + (dx < 0 ? dx + 1 : dx - 1), y + 4, cz + dz, "minecraft:redstone_torch");
+          setSingle(dim, cx + (dx < 0 ? dx + 1 : dx - 1), y + 12, cz + dz, "minecraft:soul_lantern");
+        }
+      }
+      // Raised obsidian throne dais + Hollow Receptacle
+      fillSafe(dim, cx - 5, y + 1, cz - 14, cx + 5, y + 2, cz - 8, "minecraft:obsidian");
+      fillSafe(dim, cx - 3, y + 3, cz - 14, cx + 3, y + 9, cz - 12, "minecraft:crying_obsidian");
+      setSingle(dim, cx, y + 6, cz - 11, "meridian:hollow_receptacle");
+      setSingle(dim, cx - 4, y + 3, cz - 9, "minecraft:redstone_torch");
+      setSingle(dim, cx + 4, y + 3, cz - 9, "minecraft:redstone_torch");
+      spawnSafe(dim, "meridian:herobrine", cx, y + 1, cz - 2, "meridian:set_neutral");
+    });
+
+    markBuilt(id);
+  } finally {
+    buildingIds.delete(id);
   }
-  // Raised obsidian throne dais at north end
-  fillSafe(dim, cx - 4, y + 1, cz - 9, cx + 4, y + 2, cz - 5, "minecraft:obsidian");
-  fillSafe(dim, cx - 2, y + 3, cz - 9, cx + 2, y + 7, cz - 8, "minecraft:crying_obsidian");
-  // The Hollow Receptacle mounted atop Herobrine's throne!
-  setSingle(dim, cx, y + 5, cz - 7, "meridian:hollow_receptacle");
-  setSingle(dim, cx - 3, y + 3, cz - 6, "minecraft:redstone_torch");
-  setSingle(dim, cx + 3, y + 3, cz - 6, "minecraft:redstone_torch");
-  // Overhead dark vaulted beams
-  fillSafe(dim, cx - 9, y + 16, cz - 9, cx + 9, y + 16, cz + 9, "minecraft:obsidian");
-  fillSafe(dim, cx - 5, y + 16, cz - 5, cx + 5, y + 16, cz + 5, "minecraft:air");
-  // Spawn Herobrine completely passive (neutral specter)!
-  spawnSafe(dim, "meridian:herobrine", cx, y + 1, cz - 1, "meridian:set_neutral");
 }
 
 async function generateLandmark(dim, lm) {
   if (builtIds.has(lm.id) || buildingIds.has(lm.id)) return;
+  if (lm.kind === "survivor") return ensureThresholdBuilt(dim);
+  if (lm.kind === "herobrine") return ensureHollowThroneBuilt(dim);
+
   buildingIds.add(lm.id);
   registerProtectedCenter(lm.x, lm.z);
   try {
-    // Ensure underlying terrain generates first so floor passes never overwrite structure plazas.
-    try {
-      await ensureTerrainAround(dim, lm.x, lm.z, 1);
-    } catch (e) {}
-    await withArea(dim, lm.x, lm.z, 18, async () => {
+    try { await ensureTerrainAround(dim, lm.x, lm.z, 2); } catch (e) {}
+    const half = lm.kind === "village" ? 26 : 16;
+    await withArea(dim, lm.x, lm.z, half, async () => {
       const info = getSurfaceInfo(lm.x, lm.z);
       if (lm.kind === "village") buildEchoVillage(dim, lm.x, lm.z, info.floorY, info.ceilingY);
       else if (lm.kind === "earth") buildEarthCitadel(dim, lm.x, lm.z, info.floorY);
       else if (lm.kind === "cryo") buildCryoCitadel(dim, lm.x, lm.z, info.floorY);
       else if (lm.kind === "void") buildVoidCitadel(dim, lm.x, lm.z, info.floorY);
-      else if (lm.kind === "survivor") buildShatteredThreshold(dim, lm.x, lm.z, info.floorY);
-      else if (lm.kind === "herobrine") buildHollowThrone(dim, lm.x, lm.z, info.floorY);
     });
-    markBuilt(lm.id);
+    markBuilt(lm.id, lm.kind === "village" ? { x: lm.x, z: lm.z } : undefined);
     for (const p of dim.getPlayers({ location: { x: lm.x, y: 0, z: lm.z }, maxDistance: 72 })) {
-      try {
-        p.onScreenDisplay.setActionBar(`${lm.titleColor}✦ Discovered: ${lm.label}`);
-      } catch (e) {}
+      try { p.onScreenDisplay.setActionBar(`${lm.titleColor}✦ Discovered: ${lm.label}`); } catch (e) {}
     }
-    console.info("[meridian] Built structure " + lm.id + " at " + lm.x + "," + lm.z);
   } catch (e) {
     console.warn("[meridian] Structure build failed for " + lm.id + ": " + e);
   } finally {
@@ -570,18 +715,30 @@ function scanStructures() {
   const abyss = getAbyss();
   if (!abyss) return;
   loadBuilt();
-  const core = getCoreLandmarks();
+  const core = getCoreLandmarks().filter((l) => l.kind !== "survivor" && l.kind !== "herobrine");
 
   for (const player of world.getAllPlayers()) {
     try {
       if (!isInAbyss(player)) continue;
       const loc = player.location;
+
+      // Enforce unreachable Herobrine 200x200 domain if gate is still sealed!
+      if (
+        world.getDynamicProperty("meridian:herobrine_gate_sealed") !== false &&
+        Math.hypot(loc.x - HEROBRINE_DOMAIN_CENTER.x, loc.z - HEROBRINE_DOMAIN_CENTER.z) < 130
+      ) {
+        const anchor = getAbyssSpawnAnchor();
+        const sInfo = getSurfaceInfo(anchor.x, anchor.z);
+        player.teleport({ x: anchor.x + 0.5, y: sInfo.floorY + 1, z: anchor.z + 0.5 }, { dimension: abyss });
+        player.sendMessage("§4[SEALED DOMAIN]§r §cYou cannot enter Herobrine's 200×200 Domain without breaking The Broken Survivor's Gate!");
+        continue;
+      }
+
       const nearestV = getNearestVillageSite(loc.x, loc.z);
       const candidates = nearestV ? [...core, nearestV] : core;
       for (const lm of candidates) {
         if (builtIds.has(lm.id) || buildingIds.has(lm.id)) continue;
-        const dist = Math.hypot(lm.x - loc.x, lm.z - loc.z);
-        if (dist <= TRIGGER_DISTANCE) {
+        if (Math.hypot(lm.x - loc.x, lm.z - loc.z) <= TRIGGER_DISTANCE) {
           void generateLandmark(abyss, lm);
         }
       }
@@ -593,7 +750,7 @@ export function registerStructureCommands(customCommandRegistry) {
   customCommandRegistry.registerCommand(
     {
       name: "meridian:locate_structures",
-      description: "Show coordinates & distances to all Abyss villages, boss citadels, Threshold & Hollow Throne.",
+      description: "Show coordinates & distances to Abyss towns, citadels, and gate status.",
       permissionLevel: CommandPermissionLevel.GameDirectors,
       cheatsRequired: true,
     },
@@ -606,10 +763,19 @@ export function registerStructureCommands(customCommandRegistry) {
         const px = player.location.x;
         const pz = player.location.z;
         const anchor = getAbyssSpawnAnchor();
-        player.sendMessage("§3=== Ancient Abyss Landmarks (Seed Spawn: " + anchor.x + ", " + anchor.z + ") ===");
+        player.sendMessage("§3=== Ancient Abyss Landmarks (v1.6.0 · Spawn: " + anchor.x + ", " + anchor.z + ") ===");
         const nearestV = getNearestVillageSite(px, pz);
         const list = nearestV ? [...getCoreLandmarks(), nearestV] : getCoreLandmarks();
         for (const lm of list) {
+          if (lm.kind === "survivor") {
+            player.sendMessage(`${lm.titleColor}${lm.label}§r §8[Craft & use Convergence Pearl]`);
+            continue;
+          }
+          if (lm.kind === "herobrine") {
+            const sealed = world.getDynamicProperty("meridian:herobrine_gate_sealed") !== false;
+            player.sendMessage(`${lm.titleColor}${lm.label}§r ${sealed ? "§4[SEALED — Defeat Broken Survivor]" : "§a[UNSEALED]"}`);
+            continue;
+          }
           const info = getSurfaceInfo(lm.x, lm.z);
           const dist = Math.round(Math.hypot(lm.x - px, lm.z - pz));
           const mark = builtIds.has(lm.id) ? "§a[built]" : "§7[undiscovered]";

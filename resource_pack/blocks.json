@@ -126,5 +126,11 @@
   },
   "meridian:obsidian_chain": {
     "sound": "metal"
+  },
+  "meridian:broken_aegis_block": {
+    "sound": "iron_block"
+  },
+  "meridian:herobrine_trophy": {
+    "sound": "deepslate"
   }
 }

@@ -13,6 +13,7 @@
             "items": [
               "meridian:abyssal_portal",
               "meridian:abyssal_silt",
+              "meridian:broken_aegis_block",
               "meridian:chiseled_abyssal_bricks",
               "meridian:fractured_slate",
               "meridian:fractured_slate_slab",
@@ -23,6 +24,7 @@
               "meridian:gloom_stairs",
               "meridian:gloomstone",
               "meridian:harmonic_pylon",
+              "meridian:herobrine_trophy",
               "meridian:hollow_receptacle",
               "meridian:null_core_block",
               "meridian:obsidian_chain",

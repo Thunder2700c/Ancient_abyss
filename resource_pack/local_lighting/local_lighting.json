@@ -2,67 +2,147 @@
   "format_version": "1.21.0",
   "minecraft:local_light_settings": {
     "minecraft:torch": {
-      "light_color": [255, 178, 96],
+      "light_color": [
+        255,
+        178,
+        96
+      ],
       "light_type": "point_light"
     },
     "minecraft:lantern": {
-      "light_color": [255, 190, 108],
+      "light_color": [
+        255,
+        190,
+        108
+      ],
       "light_type": "point_light"
     },
     "minecraft:soul_torch": {
-      "light_color": [72, 224, 255],
+      "light_color": [
+        72,
+        224,
+        255
+      ],
       "light_type": "point_light"
     },
     "minecraft:soul_lantern": {
-      "light_color": [82, 232, 255],
+      "light_color": [
+        82,
+        232,
+        255
+      ],
       "light_type": "point_light"
     },
     "minecraft:sea_lantern": {
-      "light_color": [132, 240, 245],
+      "light_color": [
+        132,
+        240,
+        245
+      ],
       "light_type": "static_light"
     },
     "minecraft:glowstone": {
-      "light_color": [255, 212, 134],
+      "light_color": [
+        255,
+        212,
+        134
+      ],
       "light_type": "point_light"
     },
     "minecraft:amethyst_cluster": {
-      "light_color": [182, 104, 255],
+      "light_color": [
+        182,
+        104,
+        255
+      ],
       "light_type": "static_light"
     },
     "meridian:void_lantern": {
-      "light_color": [92, 218, 255],
+      "light_color": [
+        92,
+        218,
+        255
+      ],
       "light_type": "point_light"
     },
     "meridian:null_core_block": {
-      "light_color": [118, 176, 255],
+      "light_color": [
+        118,
+        176,
+        255
+      ],
       "light_type": "point_light"
     },
     "meridian:glow_polyps": {
-      "light_color": [64, 236, 216],
+      "light_color": [
+        64,
+        236,
+        216
+      ],
       "light_type": "static_light"
     },
     "meridian:tendril_coral": {
-      "light_color": [168, 102, 255],
+      "light_color": [
+        168,
+        102,
+        255
+      ],
       "light_type": "static_light"
     },
     "meridian:hollow_receptacle": {
-      "light_color": [162, 68, 255],
+      "light_color": [
+        162,
+        68,
+        255
+      ],
       "light_type": "point_light"
     },
     "meridian:resonance_cocoon": {
-      "light_color": [58, 224, 245],
+      "light_color": [
+        58,
+        224,
+        245
+      ],
       "light_type": "point_light"
     },
     "meridian:abyssal_portal": {
-      "light_color": [110, 178, 255],
+      "light_color": [
+        110,
+        178,
+        255
+      ],
       "light_type": "static_light"
     },
     "meridian:sulfuric_basalt": {
-      "light_color": [255, 166, 64],
+      "light_color": [
+        255,
+        166,
+        64
+      ],
       "light_type": "static_light"
     },
     "meridian:harmonic_pylon": {
-      "light_color": [86, 238, 255],
+      "light_color": [
+        86,
+        238,
+        255
+      ],
+      "light_type": "point_light"
+    },
+    "meridian:broken_aegis_block": {
+      "light_color": [
+        92,
+        224,
+        255
+      ],
+      "light_type": "point_light"
+    },
+    "meridian:herobrine_trophy": {
+      "light_color": [
+        255,
+        62,
+        62
+      ],
       "light_type": "point_light"
     }
   }

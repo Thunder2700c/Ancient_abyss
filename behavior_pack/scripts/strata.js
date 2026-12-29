@@ -26,7 +26,7 @@ const CEILING_ROOF_Y = 58;
 const PROTECT_RADIUS = 36;
 const PROTECTED_PROPERTY = "meridian:protected_centers";
 const RIVER_WATER_LEVEL_OFFSET = -2;
-const RIVER_CHANNEL_THRESHOLD = 0.018;
+const RIVER_CHANNEL_THRESHOLD = 0.0085;
 
 const TILE_SIZE = 2;
 const TILES_PER_CHUNK = 16 / TILE_SIZE;
@@ -639,10 +639,12 @@ function riverFieldAt(x, z) {
 function* generateRiversAndWaterfalls(dimension, chunkX, chunkZ, biome) {
   const originX = chunkX * 16;
   const originZ = chunkZ * 16;
-  let riverTileCount = 0;
+  const basinWall = biome === "sulfuric_caldera" ? "meridian:sulfuric_basalt" : "meridian:fractured_slate";
 
-  for (let tx = 0; tx < TILES_PER_CHUNK; tx++) {
-    for (let tz = 0; tz < TILES_PER_CHUNK; tz++) {
+  // Keep a strict 2-block dry rim on every chunk edge & seal floor+sides so water
+  // NEVER spills into ungenerated chunks or drops players into the void!
+  for (let tx = 1; tx < TILES_PER_CHUNK - 1; tx++) {
+    for (let tz = 1; tz < TILES_PER_CHUNK - 1; tz++) {
       const x = originX + tx * TILE_SIZE;
       const z = originZ + tz * TILE_SIZE;
       const sx = x + 1;
@@ -653,32 +655,18 @@ function* generateRiversAndWaterfalls(dimension, chunkX, chunkZ, biome) {
       }
       const field = riverFieldAt(sx, sz);
       if (field < RIVER_CHANNEL_THRESHOLD) {
-        riverTileCount += 1;
         const surfaceY = floorTopAtForBiome(sx, sz, biome);
+        if (surfaceY < WORLD_MIN_Y + 8) continue;
         const waterY = surfaceY + RIVER_WATER_LEVEL_OFFSET;
-        const depth = field < RIVER_CHANNEL_THRESHOLD * 0.45 ? 3 : 2;
-        const bedY = Math.max(WORLD_MIN_Y + 2, waterY - depth);
+        const bedY = Math.max(WORLD_MIN_Y + 5, waterY - 2);
         const liquid = biome === "sulfuric_caldera" ? "minecraft:lava" : "minecraft:water";
-        const bank = biome === "sulfuric_caldera" ? "meridian:sulfuric_basalt"
-          : biome === "petrified_necropolis" ? "meridian:chiseled_abyssal_bricks"
-          : "meridian:abyssal_silt";
-
-        put(dimension, x, bedY, z, x + 1, bedY, z + 1, bank);
+        // Sealed solid stone basin underneath & walls around the liquid tile
+        put(dimension, x - 1, bedY - 2, z - 1, x + 2, bedY, z + 2, basinWall);
         put(dimension, x, bedY + 1, z, x + 1, waterY, z + 1, liquid);
         put(dimension, x, waterY + 1, z, x + 1, Math.max(waterY + 1, surfaceY + 2), z + 1, "minecraft:air");
         yield;
-
-        // Occasional dramatic waterfall spilling down from the cavern ceiling into the river!
-        if (field < RIVER_CHANNEL_THRESHOLD * 0.25 && hash01(sx, sz, 610) < 0.04) {
-          const roofY = ceilingBottomAt(sx, sz, biome) - 1;
-          if (roofY > waterY + 12) {
-            put(dimension, sx, waterY + 1, sz, sx, roofY, sz, liquid);
-            yield;
-          }
-        }
-      } else if (field < RIVER_CHANNEL_THRESHOLD * 1.45) {
-        // Lush/decorated riverbank accents
-        if (hash01(sx, sz, 611) < 0.16) {
+      } else if (field < RIVER_CHANNEL_THRESHOLD * 2.2) {
+        if (hash01(sx, sz, 611) < 0.14) {
           const sy = floorTopAtForBiome(sx, sz, biome);
           const prop = biome === "petrified_necropolis" ? "meridian:void_lantern"
             : biome === "sulfuric_caldera" ? "meridian:gloomstone"
@@ -688,25 +676,6 @@ function* generateRiversAndWaterfalls(dimension, chunkX, chunkZ, biome) {
         }
       }
     }
-  }
-
-  // Natural ancient bridge arch when a strong river crosses a chunk!
-  if (riverTileCount >= 10 && hash01(chunkX, chunkZ, 615) < 0.22 && !isProtected(originX + 8, originZ + 8)) {
-    const cx = originX + 8;
-    const cz = originZ + 8;
-    const deckY = floorTopAtForBiome(cx, cz, biome) + 1;
-    const bridgeMat = biome === "petrified_necropolis" ? "meridian:chiseled_abyssal_bricks" : "meridian:polished_slate";
-    const spanX = hash01(chunkX, chunkZ, 616) < 0.5;
-    if (spanX) {
-      put(dimension, cx - 6, deckY, cz - 1, cx + 6, deckY, cz + 1, bridgeMat);
-      put(dimension, cx - 6, deckY + 1, cz - 1, cx - 6, deckY + 2, cz - 1, "meridian:void_lantern");
-      put(dimension, cx + 6, deckY + 1, cz + 1, cx + 6, deckY + 2, cz + 1, "meridian:void_lantern");
-    } else {
-      put(dimension, cx - 1, deckY, cz - 6, cx + 1, deckY, cz + 6, bridgeMat);
-      put(dimension, cx - 1, deckY + 1, cz - 6, cx - 1, deckY + 2, cz - 6, "meridian:void_lantern");
-      put(dimension, cx + 1, deckY + 1, cz + 6, cx + 1, deckY + 2, cz + 6, "meridian:void_lantern");
-    }
-    yield;
   }
 }
 
@@ -739,6 +708,30 @@ function* generateMiniLandmarks(dimension, chunkX, chunkZ, biome) {
     put(dimension, cx, floorY + 4, cz, cx, floorY + h, cz, "minecraft:crying_obsidian");
     put(dimension, cx, floorY + h + 1, cz, cx, floorY + h + 1, cz, "minecraft:amethyst_block");
     put(dimension, cx + 2, floorY + 1, cz, cx + 2, floorY + 1, cz, "meridian:void_lantern");
+    yield;
+    return;
+  }
+
+  // 4. Dynamic biome signatures (ice spires, magma vents, moss groves, obsidian arches!)
+  if (biome === "shattered_shelf" && roll > 0.72 && roll < 0.88) {
+    const h = 5 + Math.floor(hash01(chunkX, chunkZ, 654) * 7);
+    put(dimension, cx - 1, floorY, cz - 1, cx + 1, floorY + 2, cz + 1, "minecraft:packed_ice");
+    put(dimension, cx, floorY + 3, cz, cx, floorY + h, cz, "minecraft:blue_ice");
+    put(dimension, cx, floorY + h + 1, cz, cx, floorY + h + 1, cz, "meridian:glow_polyps");
+    yield;
+    return;
+  }
+  if (biome === "sulfuric_caldera" && roll > 0.72 && roll < 0.88) {
+    put(dimension, cx - 2, floorY, cz - 2, cx + 2, floorY + 1, cz + 2, "meridian:sulfuric_basalt");
+    put(dimension, cx - 1, floorY + 1, cz - 1, cx + 1, floorY + 1, cz + 1, "minecraft:magma");
+    put(dimension, cx, floorY + 2, cz, cx, floorY + 2, cz, "meridian:gloomstone");
+    yield;
+    return;
+  }
+  if (biome === "abyssal_garden" && roll > 0.70 && roll < 0.88) {
+    put(dimension, cx - 2, floorY, cz - 2, cx + 2, floorY, cz + 2, "minecraft:moss_block");
+    put(dimension, cx - 1, floorY + 1, cz - 1, cx + 1, floorY + 1, cz + 1, "meridian:glow_polyps");
+    put(dimension, cx, floorY + 1, cz, cx, floorY + 4, cz, "minecraft:amethyst_block");
     yield;
     return;
   }
@@ -1067,6 +1060,12 @@ function startQueueWorkers(dimension) {
 }
 
 function enqueue(dimension, chunkX, chunkZ) {
+  // Never overwrite the isolated 60x60 Iron Survivor Arena (6000,6000) or 200x200 Herobrine Domain (10000,10000)!
+  const cx = chunkX * 16 + 8;
+  const cz = chunkZ * 16 + 8;
+  if (Math.hypot(cx - 6000, cz - 6000) < 120 || Math.hypot(cx - 10000, cz - 10000) < 220) {
+    return Promise.resolve();
+  }
   const key = getChunkKey(chunkX, chunkZ);
   if (knownChunks.has(key)) return Promise.resolve();
 

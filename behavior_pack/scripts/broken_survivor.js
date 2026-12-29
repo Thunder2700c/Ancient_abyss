@@ -18,12 +18,19 @@
 import {
   world,
   system,
+  ItemStack,
   EntityComponentTypes,
   EntityDamageCause,
   GameMode,
 } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { getHollowThroneLocation, ensureHollowThroneBuilt, unsealHerobrineGate } from "./structures/abyss_structures.js";
+import {
+  getHollowThroneLocation,
+  ensureHollowThroneBuilt,
+  unsealHerobrineGate,
+  SURVIVOR_ARENA_CENTER,
+} from "./structures/abyss_structures.js";
+import { playGateUnsealCutscene, playHerobrineDomainCutscene } from "./cutscenes.js";
 
 export const SURVIVOR_ID = "meridian:broken_survivor";
 const HEROBRINE_ID = "meridian:herobrine";
@@ -223,6 +230,25 @@ function popTotem(survivor, remaining) {
   } catch (e) {}
 }
 
+function grantSurvivorRewards(survivor) {
+  if (world.getDynamicProperty("meridian:survivor_reward_given") === true) return;
+  world.setDynamicProperty("meridian:survivor_reward_given", true);
+  try {
+    const dim = survivor.dimension;
+    const loc = survivor.location;
+    dim.spawnItem(new ItemStack("meridian:broken_aegis_block", 1), loc);
+    const axe = new ItemStack("meridian:abyssalite_axe", 1);
+    axe.nameTag = "§cKaelen's Cracked Axe";
+    dim.spawnItem(axe, loc);
+    const shield = new ItemStack("minecraft:shield", 1);
+    shield.nameTag = "§7Survivor's Aegis Shield";
+    dim.spawnItem(shield, loc);
+    for (const p of dim.getPlayers({ location: loc, maxDistance: 64 })) {
+      p.sendMessage("§b[Reward]§r §fDropped §bBroken Aegis Trophy§f, §cKaelen's Cracked Axe§f, and §7Survivor's Aegis Shield§f!");
+    }
+  } catch (e) {}
+}
+
 function enterYieldState(survivor, attacker) {
   const st = getState(survivor);
   if (st.yielding) return;
@@ -231,7 +257,14 @@ function enterYieldState(survivor, attacker) {
   setMode(survivor, "meridian:set_yield");
   world.setDynamicProperty("survivor_yielded", true);
   world.setDynamicProperty("meridian:survivor_waiting", false);
+  grantSurvivorRewards(survivor);
   unsealHerobrineGate(survivor.dimension);
+  try {
+    const gate = { x: SURVIVOR_ARENA_CENTER.x + 0.5, y: SURVIVOR_ARENA_CENTER.y + 1, z: SURVIVOR_ARENA_CENTER.z - 29 };
+    for (const p of survivor.dimension.getPlayers({ location: survivor.location, maxDistance: 56 })) {
+      playGateUnsealCutscene(p, gate);
+    }
+  } catch (e) {}
   try {
     const h = survivor.getComponent(EntityComponentTypes.Health);
     if (h) h.setCurrentValue(Math.max(2, Math.ceil(h.effectiveMax * 0.08)));
@@ -365,8 +398,11 @@ async function crossArchwayToHerobrine(player, survivor) {
       await ensureHollowThroneBuilt(dim);
     } catch (e) {}
     const throne = getHollowThroneLocation();
-    dest = { x: throne.x, y: throne.y, z: throne.z + 8 };
-    bossPos = { x: throne.x, y: throne.y, z: throne.z - 1 };
+    dest = { x: throne.x, y: throne.y, z: throne.z + 56 };
+    bossPos = { x: throne.x, y: throne.y, z: throne.z - 2 };
+    system.runTimeout(() => {
+      try { if (player.isValid) playHerobrineDomainCutscene(player, throne); } catch (e) {}
+    }, 10);
   } else {
     const yaw = survivor?.isValid ? (survivor.getRotation().y * Math.PI) / 180 : 0;
     dest = { x: base.x + Math.sin(-yaw) * 14, y: base.y, z: base.z + Math.cos(-yaw) * 14 };
@@ -813,7 +849,14 @@ export function initBrokenSurvivor() {
       if (event.deadEntity?.typeId !== SURVIVOR_ID) return;
       world.setDynamicProperty("survivor_defeated", true);
       world.setDynamicProperty("meridian:survivor_waiting", false);
+      grantSurvivorRewards(event.deadEntity);
       unsealHerobrineGate(event.deadEntity.dimension);
+      try {
+        const gate = { x: SURVIVOR_ARENA_CENTER.x + 0.5, y: SURVIVOR_ARENA_CENTER.y + 1, z: SURVIVOR_ARENA_CENTER.z - 29 };
+        for (const p of event.deadEntity.dimension.getPlayers({ location: event.deadEntity.location, maxDistance: 56 })) {
+          playGateUnsealCutscene(p, gate);
+        }
+      } catch (e) {}
       stateMap.delete(event.deadEntity.id);
     });
 

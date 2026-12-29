@@ -10,6 +10,7 @@ import {
   ensureThresholdBuilt,
   getShatteredThresholdLocation,
 } from "./structures/abyss_structures.js";
+import { playSurvivorArenaCutscene } from "./cutscenes.js";
 
 const SINGLE_PEARLS = new Map([
   ["meridian:tectonic_pearl", { kind: "earth", mob: "meridian:tectonic_weft_mage", label: "§6Tectonic Citadel", color: "§6" }],
@@ -152,24 +153,18 @@ async function useConvergencePearl(player) {
 
     player.addEffect("darkness", 45, { amplifier: 0, showParticles: false });
     player.teleport(
-      { x: camp.x, y: camp.y, z: camp.z + 6 },
+      { x: camp.x, y: camp.y, z: camp.z + 18 },
       { dimension: abyss, facingLocation: { x: camp.x, y: camp.y + 1, z: camp.z } }
     );
 
     system.runTimeout(() => {
       if (!player.isValid) return;
       try {
-        player.playSound("mob.warden.heartbeat", { volume: 1.2, pitch: 0.7 });
-        player.onScreenDisplay.setTitle("§c§lTHE SHATTERED THRESHOLD", {
-          subtitle: "§7Save your spawn at the Resonance Cocoon before speaking to him.",
-          fadeInDuration: 12,
-          stayDuration: 75,
-          fadeOutDuration: 18,
-        });
-        player.sendMessage("§b[Checkpoint]§r §7A §bResonance Cocoon (4/4)§7 glows beside the campfire. Tap it to anchor your respawn before challenging §cThe Broken Survivor§7!");
-        player.sendMessage("§4[Locked Gate]§r §7The path to §4Herobrine§7 is sealed until the Survivor yields or falls.");
+        playSurvivorArenaCutscene(player, camp);
+        player.sendMessage("§b[Checkpoint]§r §7A §bResonance Cocoon (4/4)§7 glows right beside you in the §f60×60 Iron Arena§7. Tap it to anchor your respawn before speaking to §cThe Broken Survivor§7!");
+        player.sendMessage("§4[Sealed Gate]§r §7Defeat or yield him to unlock the §f7×6 Blast Gate§7 into §4Herobrine's 200×200 Domain§7.");
       } catch (e) {}
-    }, 20);
+    }, 15);
   } catch (e) {
     if (consumed) refundConvergencePearl(player);
     console.warn("[meridian] Convergence Pearl failed: " + e);

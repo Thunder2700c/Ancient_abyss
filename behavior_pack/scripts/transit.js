@@ -46,7 +46,8 @@ import {
   requestSkySeal,
 } from "./dimension.js";
 import { ensureTerrainAround, registerProtectedCenter, getAbyssSpawnPoint, getSurfaceInfo } from "./strata.js";
-import { setAbyssSpawnAnchor, getAbyssSpawnAnchor } from "./structures/abyss_structures.js";
+import { setAbyssSpawnAnchor, getAbyssSpawnAnchor, SURVIVOR_ARENA_CENTER, getHollowThroneLocation, ensureHollowThroneBuilt } from "./structures/abyss_structures.js";
+import { playAbyssArrivalCutscene, playHerobrineDomainCutscene } from "./cutscenes.js";
 
 export const PORTAL_BLOCK_ID = "meridian:abyssal_portal";
 
@@ -371,7 +372,10 @@ export async function enterAbyss(player) {
       return false;
     }
     lockTransit(player);
-    player.sendMessage("§3[The Ancient Abyss]§r §7Biome: §f" + info.biome.replace(/_/g, " ") + " §7· Use §f/meridian:locate_structures §7to find villages & boss citadels.");
+    player.sendMessage("§3[The Ancient Abyss v1.6.0]§r §7Biome: §f" + info.biome.replace(/_/g, " ") + " §7· Use §f/meridian:locate_structures §7to find villages & boss citadels.");
+    system.runTimeout(() => {
+      if (player.isValid) playAbyssArrivalCutscene(player, { x: cx + 0.5, y: entryY, z: cz + 0.5 });
+    }, 15);
     void ensureTerrainAround(abyss, cx, cz, 1).catch((terrainError) => {
       console.warn("[meridian] Initial surrounding terrain generation deferred: " + terrainError);
     });
@@ -492,6 +496,29 @@ function scanPortalContact() {
         continue;
       }
       if (isInAbyss(player)) {
+        // Check if stepping through the UNSEALED 7x6 Blast Gate inside the 60x60 Iron Survivor Arena!
+        const distArenaGate = Math.hypot(p.x - SURVIVOR_ARENA_CENTER.x, p.z - (SURVIVOR_ARENA_CENTER.z - 29));
+        if (distArenaGate < 12 && world.getDynamicProperty("meridian:herobrine_gate_sealed") === false) {
+          transitBusy.add(player.id);
+          lockTransit(player);
+          void (async () => {
+            try {
+              const abyss = getAbyss();
+              await ensureHollowThroneBuilt(abyss);
+              const throne = getHollowThroneLocation();
+              player.teleport(
+                { x: throne.x, y: throne.y, z: throne.z + 56 },
+                { dimension: abyss, facingLocation: { x: throne.x, y: throne.y + 3, z: throne.z - 2 } }
+              );
+              system.runTimeout(() => {
+                if (player.isValid) playHerobrineDomainCutscene(player, throne);
+              }, 12);
+            } catch (e) {} finally {
+              transitBusy.delete(player.id);
+            }
+          })();
+          continue;
+        }
         leaveAbyss(player);
       } else {
         enterAbyss(player);

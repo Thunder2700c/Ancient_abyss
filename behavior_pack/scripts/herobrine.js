@@ -36,6 +36,7 @@ import {
   CustomCommandStatus,
 } from "@minecraft/server";
 import { attackerPierces, setAbyssConquered } from "./abyssalite.js";
+import { playHerobrinePhaseCutscene } from "./cutscenes.js";
 
 export const HEROBRINE_ID = "meridian:herobrine";
 const CLONE_TAG = "meridian:herobrine_clone";
@@ -560,7 +561,7 @@ function updateBoss(boss) {
     activateVoidSeal(boss, st, 72, "§4§l[HEROBRINE]§r §cGravity obeys Me no longer.");
     try {
       for (const p of dim.getPlayers({ location: boss.location, maxDistance: 44 })) {
-        p.onScreenDisplay.setTitle("§4§lPHASE II", { subtitle: "§cASCENDED RIFT — HE FLIES", fadeInDuration: 8, stayDuration: 55, fadeOutDuration: 15 });
+        playHerobrinePhaseCutscene(p, boss.location, "§4§lPHASE II", "§cASCENDED RIFT — HE FLIES");
         p.addEffect("darkness", 60, { amplifier: 0, showParticles: false });
       }
     } catch (e) {}
@@ -572,7 +573,7 @@ function updateBoss(boss) {
     spawnPhantomClones(boss, target);
     try {
       for (const p of dim.getPlayers({ location: boss.location, maxDistance: 44 })) {
-        p.onScreenDisplay.setTitle("§4§lPHASE III", { subtitle: "§4FRACTURED GOD", fadeInDuration: 8, stayDuration: 60, fadeOutDuration: 15 });
+        playHerobrinePhaseCutscene(p, boss.location, "§4§lPHASE III", "§4FRACTURED GOD");
         p.addEffect("wither", 100, { amplifier: 0, showParticles: true });
       }
     } catch (e) {}
@@ -904,9 +905,14 @@ export function initHerobrine() {
       try {
         dim.spawnParticle("minecraft:sonic_explosion", { x: loc.x, y: loc.y + 1, z: loc.z });
         dim.spawnItem(new ItemStack(HEART_ID, 1), loc);
-        dim.spawnItem(new ItemStack("meridian:abyssalite_ingot", 3 + Math.floor(Math.random() * 3)), loc);
-        dim.spawnItem(new ItemStack("meridian:null_core", 1), loc);
-        dim.spawnItem(new ItemStack("minecraft:nether_star", 1), loc);
+        dim.spawnItem(new ItemStack("meridian:herobrine_trophy", 1), loc);
+        dim.spawnItem(new ItemStack("meridian:abyssalite_ingot", 16), loc);
+        dim.spawnItem(new ItemStack("meridian:null_core", 2), loc);
+        dim.spawnItem(new ItemStack("minecraft:nether_star", 2), loc);
+        for (const p of dim.getPlayers({ location: loc, maxDistance: 140 })) {
+          try { p.addLevels(100); } catch (e) {}
+          try { p.sendMessage("§6§l[VICTORY]§r §e+100 Levels XP, Crown of the Null, Heart of Herobrine, 16 Abyssalite Ingots, 2 Null Cores & 2 Nether Stars!"); } catch (e) {}
+        }
       } catch (e) {}
       world.sendMessage("§f§o\"You kept the world spinning. For now.\"");
       world.sendMessage("§5[The Ancient Abyss]§r §7The Abyss is conquered — Reinforced Deepslate now yields to an Abyssalite Pickaxe.");

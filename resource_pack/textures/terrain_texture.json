@@ -132,6 +132,12 @@
     },
     "abyssal_gold_necropolis": {
       "textures": "textures/blocks/abyssal_gold_necropolis"
+    },
+    "broken_aegis_block": {
+      "textures": "textures/blocks/broken_aegis_block"
+    },
+    "herobrine_trophy": {
+      "textures": "textures/blocks/herobrine_trophy"
     }
   }
 }
