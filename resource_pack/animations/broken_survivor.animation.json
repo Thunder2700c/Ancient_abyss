@@ -8,9 +8,6 @@
           "rotation": ["2.5 + math.sin(query.life_time * 120.0) * 1.5", 0, 0],
           "position": [0, "math.sin(query.life_time * 120.0) * 0.25", 0]
         },
-        "cape": {
-          "rotation": ["10.0 + math.sin(query.life_time * 110.0) * 4.5", 0, 0]
-        },
         "right_arm": {
           "rotation": ["-28.0 + math.sin(query.life_time * 120.0) * 2.5", 0, "6.0"]
         },
@@ -29,9 +26,6 @@
           "rotation": ["6.0 + math.abs(math.sin(query.anim_time * 38.17)) * 2.0", 0, "math.sin(query.anim_time * 38.17) * 2.5"],
           "position": [0, "math.abs(math.sin(query.anim_time * 38.17)) * 0.5", 0]
         },
-        "cape": {
-          "rotation": ["20.0 + math.abs(math.sin(query.anim_time * 38.17)) * 12.0", 0, 0]
-        },
         "right_leg": { "rotation": ["math.cos(query.anim_time * 38.17) * 38.0", 0, 0] },
         "left_leg": { "rotation": ["math.cos(query.anim_time * 38.17 + 180.0) * 38.0", 0, 0] },
         "right_arm": { "rotation": ["-28.0 + math.cos(query.anim_time * 38.17 + 180.0) * 18.0", 0, 7.0] },
@@ -43,8 +37,7 @@
       "bones": {
         "left_arm": { "rotation": ["-72.0", "32.0", "-18.0"] },
         "right_arm": { "rotation": ["-48.0", "-8.0", "10.0"] },
-        "body": { "rotation": ["8.0", "-12.0", 0] },
-        "cape": { "rotation": ["18.0", 0, 0] }
+        "body": { "rotation": ["8.0", "-12.0", 0] }
       }
     },
     "animation.broken_survivor.axe_slam": {
@@ -70,13 +63,6 @@
             "0.0": [-48.0, 20.0, -14.0],
             "0.22": [-10.0, 12.0, -10.0],
             "0.45": [-22.0, 14.0, -6.0]
-          }
-        },
-        "cape": {
-          "rotation": {
-            "0.0": [8.0, 0, 0],
-            "0.22": [34.0, 0, 0],
-            "0.45": [14.0, 0, 0]
           }
         }
       }
@@ -113,7 +99,6 @@
       "bones": {
         "body": { "rotation": ["18.0", 0, 0], "position": [0, -4.5, 0] },
         "head": { "rotation": ["22.0 + math.sin(query.life_time * 60.0) * 2.0", 0, 0] },
-        "cape": { "rotation": ["26.0", 0, 0] },
         "right_arm": { "rotation": ["12.0", 0, "12.0"] },
         "left_arm": { "rotation": ["16.0", 0, "-12.0"] },
         "right_leg": { "rotation": ["-85.0", 0, 0], "position": [0, -3.5, 1.0] },
