@@ -70,7 +70,9 @@ world.afterEvents.playerPlaceBlock.subscribe((event) => {
 
 world.beforeEvents.playerBreakBlock.subscribe((event) => {
   if (event.block.typeId === WARD_ID) {
-    unregisterWard(event.dimension.id, event.block.location);
+    const dimId = event.dimension.id;
+    const loc = { x: event.block.location.x, y: event.block.location.y, z: event.block.location.z };
+    system.run(() => unregisterWard(dimId, loc));
   }
 });
 

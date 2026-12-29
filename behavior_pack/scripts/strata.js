@@ -826,6 +826,14 @@ function* generateInvertedCeiling(dimension, chunkX, chunkZ, biome) {
       put(dimension, x, undersideY + 3, z, x + 1, roofTopY, z + 1, "meridian:fractured_slate");
       yield;
 
+      // Embed natural bioluminescent ceiling nodes so every cavern stays readable without torches!
+      const glowRoll = hash01(sx, sz, 85);
+      if (glowRoll < 0.08) {
+        put(dimension, sx, undersideY, sz, sx, undersideY, sz, "meridian:gloomstone");
+      } else if (glowRoll < 0.105) {
+        put(dimension, sx, undersideY - 1, sz, sx, undersideY - 1, sz, "meridian:void_lantern");
+      }
+
       if (!isProtected(sx, sz) && hash01(sx, sz, 81) < 0.08) {
         const floorY = floorTopAtForBiome(sx, sz, biome);
         const gap = Math.floor(hash01(sx, sz, 82) * 4);

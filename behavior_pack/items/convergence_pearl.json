@@ -12,7 +12,16 @@
       "minecraft:icon": "convergence_pearl",
       "minecraft:max_stack_size": 1,
       "minecraft:hover_text_color": "dark_purple",
-      "minecraft:glint": true
+      "minecraft:glint": true,
+      "minecraft:hand_equipped": true,
+      "minecraft:use_modifiers": {
+        "use_duration": 0.1,
+        "movement_modifier": 1.0
+      },
+      "minecraft:cooldown": {
+        "category": "meridian_convergence",
+        "duration": 0.5
+      }
     }
   }
 }

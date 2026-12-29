@@ -233,8 +233,21 @@ function updateVoidDuo() {
 
 export function initVoidDuo() {
   system.runInterval(updateVoidDuo, SCAN_TICKS);
-  world.afterEvents.itemUse.subscribe((e) => {
-    if (e.itemStack?.typeId === SIGIL_ID) useSigil(e.source);
+  world.beforeEvents.itemUse.subscribe((e) => {
+    if (e.itemStack?.typeId === SIGIL_ID) {
+      e.cancel = true;
+      const src = e.source;
+      system.run(() => useSigil(src));
+    }
+  });
+  world.beforeEvents.playerInteractWithBlock.subscribe((e) => {
+    if (e.itemStack?.typeId === SIGIL_ID) {
+      e.cancel = true;
+      if (e.isFirstEvent) {
+        const src = e.player;
+        system.run(() => useSigil(src));
+      }
+    }
   });
   world.afterEvents.entityDie.subscribe((e) => {
     if (e.deadEntity?.typeId !== WARDEN_ID) return;

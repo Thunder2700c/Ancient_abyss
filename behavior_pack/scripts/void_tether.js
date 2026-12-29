@@ -148,7 +148,7 @@ export function initVoidTether() {
     system.runInterval(scanGliders, ELYTRA_INTERVAL_TICKS);
 
     world.beforeEvents.itemUse.subscribe((event) => {
-      if (event.itemStack.typeId === FIREWORK_ITEM_ID && isInAbyss(event.source) && event.source.isGliding) {
+      if (event.itemStack?.typeId === FIREWORK_ITEM_ID && isInAbyss(event.source) && event.source.isGliding) {
         event.cancel = true;
       }
     });

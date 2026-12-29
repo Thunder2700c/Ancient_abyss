@@ -13,7 +13,7 @@
       "minecraft:destructible_by_explosion": {
         "explosion_resistance": 3600000
       },
-      "minecraft:light_emission": 0,
+      "minecraft:light_emission": 10,
       "minecraft:light_dampening": 15,
       "minecraft:geometry": "geometry.sculk_altar",
       "minecraft:material_instances": {

@@ -227,12 +227,17 @@ async function buildSpawnCanopy(abyss, cx, cz, floorY) {
       // Underside petrified roots + thick fractured slate mass overhead (blocks sun & skylight completely)
       fill(abyss, { x: cx - r, y: roofY, z: cz - r }, { x: cx + r, y: roofY, z: cz + r }, "meridian:petrified_gloom_roots");
       fill(abyss, { x: cx - r, y: roofY + 1, z: cz - r }, { x: cx + r, y: roofY + 4, z: cz + r }, "meridian:fractured_slate");
-      // Atmospheric hanging root stalactites around the shrine rim (clear of the portal center)
+      // Atmospheric hanging root stalactites + glowing bioluminescent ceiling nodes
       for (const [ox, oz, len] of [
         [-10, -8, 5], [10, -8, 4], [-11, 6, 6], [11, 7, 5],
         [-5, -13, 4], [6, -12, 6], [-6, 12, 5], [5, 13, 4],
       ]) {
         fill(abyss, { x: cx + ox, y: roofY - len, z: cz + oz }, { x: cx + ox, y: roofY - 1, z: cz + oz }, "meridian:petrified_gloom_roots");
+      }
+      for (const [gx, gz] of [
+        [-8, -4], [8, -4], [-8, 8], [8, 8], [0, -10], [0, 10], [-14, 0], [14, 0], [0, 0],
+      ]) {
+        fill(abyss, { x: cx + gx, y: roofY, z: cz + gz }, { x: cx + gx, y: roofY, z: cz + gz }, "meridian:gloomstone");
       }
       return;
     } catch (error) {

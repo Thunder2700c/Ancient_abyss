@@ -40,7 +40,7 @@
           16
         ]
       },
-      "minecraft:light_emission": 6,
+      "minecraft:light_emission": 12,
       "minecraft:material_instances": {
         "*": {
           "texture": "resonance_cocoon_active",

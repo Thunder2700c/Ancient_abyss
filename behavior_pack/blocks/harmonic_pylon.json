@@ -33,7 +33,8 @@
       "minecraft:tags": [
         "minecraft:is_pickaxe_item_destructible",
         "meridian:abyss_stone"
-      ]
+      ],
+      "minecraft:light_emission": 12
     }
   }
 }

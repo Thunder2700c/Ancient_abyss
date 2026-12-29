@@ -6,7 +6,7 @@
     },
     "components": {
       "minecraft:sky_color": {
-        "sky_color": "#01030a"
+        "sky_color": "#0a1730"
       },
       "minecraft:fog_appearance": {
         "fog_identifier": "meridian:abyss_fog"

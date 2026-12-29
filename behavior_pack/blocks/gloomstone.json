@@ -16,7 +16,7 @@
         "explosion_resistance": 6
       },
       "minecraft:light_dampening": 15,
-      "minecraft:light_emission": 0,
+      "minecraft:light_emission": 9,
       "minecraft:geometry": "minecraft:geometry.full_block",
       "minecraft:material_instances": {
         "*": {

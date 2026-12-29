@@ -1,12 +1,9 @@
 // behavior_pack/scripts/convergence.js
 // 3-Mage Sigil Pearls -> 1-time Convergence Pearl -> Locked Shattered Threshold!
-// - Using a single Sigil Pearl (tectonic/frost/void) pulses a directional bearing
-//   toward that Mage's Citadel or nearest loaded Mage (never consumed!).
-// - Using the crafted Convergence Pearl (1-time-use) teleports the player directly to
-//   The Shattered Threshold camp beside the pre-charged Resonance Cocoon (4/4) and
-//   the passive-first Broken Survivor guarding Herobrine's locked gate.
+// Works on ALL inputs: right-click air (itemUse), right-click block / Android "Place" button
+// (playerInteractWithBlock), AND hold-use (itemCompleteUse), with a debounce guard.
 
-import { world, system, EquipmentSlot, GameMode } from "@minecraft/server";
+import { world, system, EquipmentSlot, GameMode, ItemStack } from "@minecraft/server";
 import { ABYSS_ID, getAbyss } from "./dimension.js";
 import {
   getCoreLandmarks,
@@ -22,6 +19,7 @@ const SINGLE_PEARLS = new Map([
 
 const CONVERGENCE_ID = "meridian:convergence_pearl";
 const compassCooldown = new Map();
+const useDebounce = new Map();
 const teleportBusy = new Set();
 
 function compassDir(dx, dz) {
@@ -36,12 +34,19 @@ function compassDir(dx, dz) {
   return "NE";
 }
 
+function shouldDebounce(playerId, ms = 600) {
+  const now = Date.now();
+  if ((useDebounce.get(playerId) ?? 0) > now) return true;
+  useDebounce.set(playerId, now + ms);
+  return false;
+}
+
 function pulseSinglePearl(player, pearlId) {
   const meta = SINGLE_PEARLS.get(pearlId);
   if (!meta) return;
   const now = Date.now();
   if ((compassCooldown.get(player.id) ?? 0) > now) return;
-  compassCooldown.set(player.id, now + 1500);
+  compassCooldown.set(player.id, now + 1200);
 
   if (player.dimension.id !== ABYSS_ID) {
     player.onScreenDisplay.setActionBar(`${meta.color}✦ Enter The Ancient Abyss to follow this Sigil Pearl.`);
@@ -50,7 +55,6 @@ function pulseSinglePearl(player, pearlId) {
   }
 
   let target;
-  // Prefer nearest loaded matching Mage if within 160m, otherwise point to the Citadel landmark
   try {
     const mages = player.dimension.getEntities({ type: meta.mob, location: player.location, maxDistance: 160 });
     if (mages.length > 0) target = { x: mages[0].location.x, z: mages[0].location.z, label: meta.label };
@@ -80,9 +84,50 @@ function pulseSinglePearl(player, pearlId) {
   } catch (e) {}
 }
 
+function consumeConvergencePearl(player) {
+  if (player.getGameMode() === GameMode.Creative) return false;
+  try {
+    const eq = player.getComponent("minecraft:equippable");
+    const held = eq?.getEquipment(EquipmentSlot.Mainhand);
+    if (held?.typeId === CONVERGENCE_ID) {
+      if (held.amount > 1) {
+        held.amount -= 1;
+        eq.setEquipment(EquipmentSlot.Mainhand, held);
+      } else {
+        eq.setEquipment(EquipmentSlot.Mainhand, undefined);
+      }
+      return true;
+    }
+    const inv = player.getComponent("minecraft:inventory")?.container;
+    if (inv) {
+      for (let i = 0; i < inv.size; i++) {
+        const it = inv.getItem(i);
+        if (it?.typeId === CONVERGENCE_ID) {
+          if (it.amount > 1) {
+            it.amount -= 1;
+            inv.setItem(i, it);
+          } else {
+            inv.setItem(i, undefined);
+          }
+          return true;
+        }
+      }
+    }
+  } catch (e) {}
+  return false;
+}
+
+function refundConvergencePearl(player) {
+  try {
+    const inv = player.getComponent("minecraft:inventory")?.container;
+    inv?.addItem(new ItemStack(CONVERGENCE_ID, 1));
+  } catch (e) {}
+}
+
 async function useConvergencePearl(player) {
   if (teleportBusy.has(player.id)) return;
   teleportBusy.add(player.id);
+  let consumed = false;
   try {
     const abyss = getAbyss();
     if (!abyss) {
@@ -90,25 +135,8 @@ async function useConvergencePearl(player) {
       return;
     }
 
-    // Consume 1-time-use Convergence Pearl in Survival/Adventure only after setup starts safely
-    await ensureThresholdBuilt(abyss);
-    const camp = getShatteredThresholdLocation();
-
-    if (player.getGameMode() !== GameMode.Creative) {
-      try {
-        const eq = player.getComponent("minecraft:equippable");
-        const held = eq?.getEquipment(EquipmentSlot.Mainhand);
-        if (held?.typeId === CONVERGENCE_ID) {
-          if (held.amount > 1) {
-            held.amount -= 1;
-            eq.setEquipment(EquipmentSlot.Mainhand, held);
-          } else {
-            eq.setEquipment(EquipmentSlot.Mainhand, undefined);
-          }
-        }
-      } catch (e) {}
-    }
-
+    // Consume immediately so the pearl vanishes snappily on tap (refunded if anything fails!)
+    consumed = consumeConvergencePearl(player);
     try {
       player.dimension.spawnParticle("minecraft:sonic_explosion", {
         x: player.location.x,
@@ -116,9 +144,13 @@ async function useConvergencePearl(player) {
         z: player.location.z,
       });
       player.dimension.playSound("mob.endermen.portal", player.location, { volume: 1.6, pitch: 0.5 });
+      player.onScreenDisplay.setActionBar("§d✦ Shattering the seal — warping to The Shattered Threshold...");
     } catch (e) {}
 
-    player.addEffect("darkness", 60, { amplifier: 0, showParticles: false });
+    await ensureThresholdBuilt(abyss);
+    const camp = getShatteredThresholdLocation();
+
+    player.addEffect("darkness", 45, { amplifier: 0, showParticles: false });
     player.teleport(
       { x: camp.x, y: camp.y, z: camp.z + 6 },
       { dimension: abyss, facingLocation: { x: camp.x, y: camp.y + 1, z: camp.z } }
@@ -139,29 +171,59 @@ async function useConvergencePearl(player) {
       } catch (e) {}
     }, 20);
   } catch (e) {
+    if (consumed) refundConvergencePearl(player);
     console.warn("[meridian] Convergence Pearl failed: " + e);
     try {
-      player.sendMessage("§c[Convergence Pearl]§r §7Could not tear open the Threshold. Your Pearl was not lost.");
+      player.sendMessage("§c[Convergence Pearl]§r §7Could not tear open the Threshold. Your Pearl was restored.");
     } catch (err) {}
   } finally {
     teleportBusy.delete(player.id);
   }
 }
 
+function handlePearlTrigger(player, itemId) {
+  if (!itemId || !player || player.typeId !== "minecraft:player") return false;
+  if (SINGLE_PEARLS.has(itemId)) {
+    if (shouldDebounce(player.id, 450)) return true;
+    system.run(() => pulseSinglePearl(player, itemId));
+    return true;
+  }
+  if (itemId === CONVERGENCE_ID) {
+    if (shouldDebounce(player.id, 900)) return true;
+    system.run(() => { void useConvergencePearl(player); });
+    return true;
+  }
+  return false;
+}
+
 export function initConvergence() {
   world.afterEvents.worldLoad.subscribe(() => {
-    world.afterEvents.itemUse.subscribe((event) => {
+    // Path 1: Tap / right-click in air
+    world.beforeEvents.itemUse.subscribe((event) => {
       const id = event.itemStack?.typeId;
-      if (!id || event.source?.typeId !== "minecraft:player") return;
-      if (SINGLE_PEARLS.has(id)) {
-        pulseSinglePearl(event.source, id);
-      } else if (id === CONVERGENCE_ID) {
-        const player = event.source;
-        system.run(() => { void useConvergencePearl(player); });
+      if (id === CONVERGENCE_ID || SINGLE_PEARLS.has(id ?? "")) {
+        event.cancel = true;
+        handlePearlTrigger(event.source, id);
       }
     });
+
+    // Path 2: Tap / right-click directly on a block (Android "Place" button!)
+    world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
+      const id = event.itemStack?.typeId;
+      if (id === CONVERGENCE_ID || SINGLE_PEARLS.has(id ?? "")) {
+        event.cancel = true;
+        if (event.isFirstEvent) handlePearlTrigger(event.player, id);
+      }
+    });
+
+    // Path 3: Safety net when finishing a short hold-use gesture
+    world.afterEvents.itemCompleteUse.subscribe((event) => {
+      handlePearlTrigger(event.source, event.itemStack?.typeId);
+    });
+
     world.afterEvents.playerLeave.subscribe((event) => {
       compassCooldown.delete(event.playerId);
+      useDebounce.delete(event.playerId);
       teleportBusy.delete(event.playerId);
     });
   });
