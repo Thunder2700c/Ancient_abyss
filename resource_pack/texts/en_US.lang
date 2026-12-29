@@ -124,3 +124,4 @@ item.spawn_egg.entity.meridian:rift_arcanist_mage.name=Spawn Rift Arcanist Mage
 entity.meridian:singularity_warden.name=Singularity Warden
 item.spawn_egg.entity.meridian:singularity_warden.name=Spawn Singularity Warden
 tile.meridian:obsidian_chain.name=Obsidian Chain
+meridian:itemGroup.name.abyss_ores=Ancient Abyss Ores

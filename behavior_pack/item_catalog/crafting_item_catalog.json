@@ -47,6 +47,17 @@
               "name": "meridian:itemGroup.name.abyss_flora"
             },
             "items": [
+              "meridian:glow_polyps",
+              "meridian:petrified_gloom_roots",
+              "meridian:tendril_coral"
+            ]
+          },
+          {
+            "group_identifier": {
+              "icon": "meridian:abyssalite_ore_shelf",
+              "name": "meridian:itemGroup.name.abyss_ores"
+            },
+            "items": [
               "meridian:abyssal_gold_caldera",
               "meridian:abyssal_gold_garden",
               "meridian:abyssal_gold_necropolis",
@@ -61,10 +72,7 @@
               "meridian:abyssalite_ore_garden",
               "meridian:abyssalite_ore_necropolis",
               "meridian:abyssalite_ore_shelf",
-              "meridian:glow_polyps",
-              "meridian:petrified_gloom_roots",
-              "meridian:raw_abyssal_silt_ore",
-              "meridian:tendril_coral"
+              "meridian:raw_abyssal_silt_ore"
             ]
           }
         ]
