@@ -80,8 +80,8 @@ export function openGuideMenu(player) {
           "• §bFrost Siphon Mage & Frostbitten Warden§r — drops §bCryo Sigil Pearl§7.\n" +
           "• §5Rift Arcanist Mage & Singularity Warden§r — drops §5Void Sigil Pearl§7.\n" +
           "• §d3-Pearl Key:§r combine all 3 Sigil Pearls to craft a 1-time §dConvergence Pearl§r — use it to teleport right to §cThe Shattered Threshold§7! Tap any single pearl first for a compass bearing.\n" +
-          "• §cThe Broken Survivor §4[§kKaelen§r§4]§r — guards an unbreakable §6Sealstone Gate§7 beside a charged §bResonance Cocoon (4/4)§7. He won't strike first! Save your respawn, talk to him, and challenge him to ignite the §6Golden Fold Portal§7.\n" +
-          "• §4Herobrine§r — §6The Sovereign Sanctum§r (folded inside the Abyss itself). He conquered the Abyss and severed its gates from the Overworld and Nether to trap the corruption below. §cDO NOT strike first§r in Adventure/Spectator for Specter's Clarity. In combat, §bAbyssalite weapons§r pierce his Glitch Barrier. If you fall, you awaken right back beside the Broken Survivor!"
+          "• §cThe Broken Survivor §4[§kKaelen§r§4]§r — guards an unbreakable §6Sealstone Gate§7 beside a charged §bResonance Cocoon (4/4)§7. He won't strike first! Save your respawn, talk to him, and challenge him to ignite the §6Golden Gate§7.\n" +
+          "• §4Herobrine§r — §6The Sovereign Sanctum§r. He conquered the Abyss and severed its gates from the Overworld and Nether to trap the corruption below. §cDO NOT strike first§r in Adventure/Spectator for Specter's Clarity. In combat, §bAbyssalite weapons§r pierce his Glitch Barrier. If you fall, you awaken right back beside the Broken Survivor!"
       );
     } else if (res.selection === 3) {
       showPage(

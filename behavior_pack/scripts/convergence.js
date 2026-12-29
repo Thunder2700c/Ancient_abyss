@@ -162,7 +162,7 @@ async function useConvergencePearl(player) {
       try {
         playSurvivorArenaCutscene(player, camp);
         player.sendMessage("§b[Checkpoint]§r §7A §bResonance Cocoon (4/4)§7 glows right beside you in the §f60×60 Iron Arena§7. Tap it to anchor your respawn before speaking to §cThe Broken Survivor§7!");
-        player.sendMessage("§6[Sealed Gate]§r §7Defeat or yield him to ignite the §f7×6 Golden Fold Portal§7 leading to §4His Sanctum§7.");
+        player.sendMessage("§6[Sealed Gate]§r §7Defeat or yield him to ignite the §f7×6 Golden Gate§7 leading to §4His Sanctum§7.");
       } catch (e) {}
     }, 15);
   } catch (e) {

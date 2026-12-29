@@ -136,7 +136,7 @@ export async function enterSovereignRealm(player) {
   try {
     const dim = getSovereignRealm();
     if (!dim) {
-      player.sendMessage("§c[Abyss] The golden fold could not open. Confirm Beta APIs are ON.");
+      player.sendMessage("§c[Abyss] The golden gate could not open. Confirm Beta APIs are ON.");
       return;
     }
 
@@ -166,7 +166,7 @@ export async function enterSovereignRealm(player) {
     system.runTimeout(() => {
       if (!player.isValid) return;
       playHerobrineDomainCutscene(player, { x: 0.5, y: 1, z: 0.5 });
-      player.sendMessage("§6§l[THE FOLDED SANCTUM]§r §7This isn't another world... it's the same Abyss, folded behind gold.");
+      player.sendMessage("§6§l[THE SOVEREIGN SANCTUM]§r §7Gold gleams over endless slate. Ahead, the Conqueror waits.");
       player.sendMessage("§8\"He conquered the Abyss and severed its gates to keep the rot down here. Now He rests ahead.\"");
     }, 15);
   } catch (e) {

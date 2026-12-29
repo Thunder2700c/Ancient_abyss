@@ -6,7 +6,7 @@
 // - Separated Citadel Duos (1 Warden + 1 Mage spaced ~24m apart on opposite arena ends)
 // - Isolated 60x60 IRON-BLOCK Broken Survivor Arena at (6000, 10, 6000) — zero wooden planks,
 //   zero wandering mobs, pre-charged Resonance Cocoon (4/4), wide 7x6 sealed Blast Gate
-//   framed in indestructible Sovereign Sealstone opening a Golden Fold Portal!
+//   framed in indestructible Sovereign Sealstone opening a Golden Sovereign Portal!
 // - Herobrine's resting sanctum now lives in the hidden infinite flat fold (sovereign_realm.js)
 //   — truly unreachable by any mortal coordinate without breaking The Broken Survivor's Gate!
 
@@ -622,7 +622,7 @@ export function unsealHerobrineGate(dim) {
   world.setDynamicProperty("meridian:herobrine_gate_sealed", false);
   try {
     const { x: cx, y, z: cz } = SURVIVOR_ARENA_CENTER;
-    // Keep the outer arch unbreakable Sealstone & ignite the WIDE 7x6 Golden Fold Portal!
+    // Keep the outer arch unbreakable Sealstone & ignite the WIDE 7x6 Golden Sovereign Portal!
     fillSafe(dim, cx - 5, y, cz - 29, cx + 5, y + 8, cz - 29, SOVEREIGN_FRAME_ID);
     fillSafe(dim, cx - 3, y + 1, cz - 29, cx + 3, y + 6, cz - 29, "minecraft:air");
     try {
@@ -631,7 +631,7 @@ export function unsealHerobrineGate(dim) {
     dim.spawnParticle("minecraft:sonic_explosion", { x: cx + 0.5, y: y + 4, z: cz - 28.5 });
     dim.playSound("mob.warden.sonic_boom", { x: cx + 0.5, y: y + 4, z: cz - 28.5 }, { volume: 1.8, pitch: 0.6 });
     dim.playSound("random.anvil_break", { x: cx + 0.5, y: y + 4, z: cz - 28.5 }, { volume: 1.5, pitch: 0.5 });
-    world.sendMessage("§6[THE SEAL BREAKS]§r §eA golden fold tears open inside the 7×6 Sealstone Gate! Step through the gold to enter §4His Sanctum§e — deeper within this same Abyss.");
+    world.sendMessage("§6[THE SEAL BREAKS]§r §eThe 7×6 Sealstone Gate ignites in gold! Step through to enter §4Herobrine's Sanctum§e.");
   } catch (e) {}
 }
 

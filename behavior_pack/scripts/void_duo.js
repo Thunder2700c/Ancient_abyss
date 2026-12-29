@@ -18,8 +18,8 @@ const DIMENSION_IDS = [
 ];
 
 const SCAN_TICKS = 10;
-const MAGE_COOLDOWN = 190;
-const WARDEN_COOLDOWN = 210;
+const MAGE_COOLDOWN = 220;
+const WARDEN_COOLDOWN = 320;
 const SIGIL_COOLDOWN_MS = 60000;
 
 let tick = 0;
@@ -142,9 +142,9 @@ function castGravityRoar(warden) {
       const dx = c.x - q.location.x;
       const dz = c.z - q.location.z;
       const n = Math.hypot(dx, dz) || 1;
-      q.applyKnockback({ x: dx / n, z: dz / n }, 0.9);
-      q.addEffect("slowness", 55, { amplifier: 2, showParticles: true });
-      q.applyDamage(4, { cause: EntityDamageCause.magic, damagingEntity: warden });
+      q.applyKnockback({ x: (dx / n) * 0.55, z: (dz / n) * 0.55 }, 0.28);
+      q.addEffect("slowness", 45, { amplifier: 1, showParticles: true });
+      q.applyDamage(3, { cause: EntityDamageCause.magic, damagingEntity: warden });
       if (q.typeId === "minecraft:player") q.onScreenDisplay.setActionBar("§5✦ Singularity roar pulls you toward the core!");
     }
   } catch (e) {}

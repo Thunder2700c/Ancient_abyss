@@ -8,6 +8,13 @@
       "is_experimental": false
     },
     "component_groups": {
+      "meridian:real_boss": {
+        "minecraft:boss": {
+          "should_darken_sky": true,
+          "hud_range": 48,
+          "name": "§4§lHEROBRINE"
+        }
+      },
       "meridian:mode_neutral": {
         "minecraft:mark_variant": {
           "value": 0
@@ -50,11 +57,6 @@
       }
     },
     "components": {
-      "minecraft:boss": {
-        "should_darken_sky": true,
-        "hud_range": 48,
-        "name": "§4§lHEROBRINE"
-      },
       "minecraft:health": {
         "value": 1200,
         "max": 1200
@@ -109,8 +111,16 @@
       "minecraft:entity_spawned": {
         "add": {
           "component_groups": [
+            "meridian:real_boss",
             "meridian:mode_neutral",
             "meridian:grav_on"
+          ]
+        }
+      },
+      "meridian:set_real_boss": {
+        "add": {
+          "component_groups": [
+            "meridian:real_boss"
           ]
         }
       },
@@ -143,6 +153,7 @@
       "meridian:set_clone": {
         "remove": {
           "component_groups": [
+            "meridian:real_boss",
             "meridian:mode_neutral",
             "meridian:mode_combat",
             "meridian:mode_cast",

@@ -95,6 +95,8 @@ let tick = 0;
 let barrierReentry = false;
 const bossState = new Map();
 const observeTicks = new Map();
+const cloneBornTick = new Map();
+const CLONE_MAX_LIFE_TICKS = 600;
 
 function dist2(a, b) {
   const dx = a.x - b.x;
@@ -174,7 +176,7 @@ function setFlightMode(boss, st, fly) {
         const dx = p.location.x - boss.location.x;
         const dz = p.location.z - boss.location.z;
         const n = Math.hypot(dx, dz) || 1;
-        p.applyKnockback({ x: dx / n, z: dz / n }, 0.9);
+        p.applyKnockback({ x: (dx / n) * 0.85, z: (dz / n) * 0.85 }, 0.30);
         p.applyDamage(st.phase >= 3 ? 12 : 8, { cause: EntityDamageCause.entityAttack, damagingEntity: boss });
       }
     }
@@ -456,6 +458,7 @@ function spawnPhantomClones(boss, target) {
       };
       const clone = dim.spawnEntity(HEROBRINE_ID, pos);
       clone.addTag(CLONE_TAG);
+      cloneBornTick.set(clone.id, tick);
       triggerEventSafe(clone, "meridian:set_clone");
       st.cloneIds.push(clone.id);
     } catch (e) {}
@@ -487,25 +490,46 @@ function stutterBlink(boss, target) {
 function updateBoss(boss) {
   const dim = boss.dimension;
 
-  // Clones simply glide toward nearest survival player and vanish on hit
+  // Clones hover smoothly with applyImpulse (no pogo-stick knockback!) & expire cleanly after 30s
   if (isClone(boss)) {
-    const players = dim.getPlayers({ location: boss.location, maxDistance: 28 });
+    const born = cloneBornTick.get(boss.id);
+    if (born === undefined) {
+      cloneBornTick.set(boss.id, tick);
+    } else if (tick - born > CLONE_MAX_LIFE_TICKS) {
+      cloneBornTick.delete(boss.id);
+      try { boss.remove(); } catch (e) {}
+      return;
+    }
+    const players = dim.getPlayers({ location: boss.location, maxDistance: 32 });
     const target = players.find((p) => {
-      try { return p.getGameMode() === GameMode.Survival; } catch (e) { return false; }
+      try { return p.getGameMode() === GameMode.Survival || p.getGameMode() === GameMode.Adventure; } catch (e) { return false; }
     });
-    if (!target) return;
+    if (!target) {
+      cloneBornTick.delete(boss.id);
+      try { boss.remove(); } catch (e) {}
+      return;
+    }
     const dx = target.location.x - boss.location.x;
+    const dy = (target.location.y + 1.1) - boss.location.y;
     const dz = target.location.z - boss.location.z;
     const n = Math.hypot(dx, dz) || 1;
     try {
       boss.setRotation({ x: 0, y: (-Math.atan2(dx, dz) * 180) / Math.PI });
-      if (n > 2.2) boss.applyKnockback({ x: dx / n, z: dz / n }, 0.34);
-      else if (tick % 30 === 0) target.applyDamage(3, { cause: EntityDamageCause.magic, damagingEntity: boss });
+      const vy = Math.max(-0.22, Math.min(0.24, dy * 0.16));
+      if (n > 2.2) {
+        boss.applyImpulse({ x: (dx / n) * 0.24, y: vy, z: (dz / n) * 0.24 });
+      } else if (tick % 32 === 0) {
+        target.applyDamage(3, { cause: EntityDamageCause.magic, damagingEntity: boss });
+      }
     } catch (e) {}
     return;
   }
 
   const st = getState(boss);
+  if (!st.realBossInit) {
+    st.realBossInit = true;
+    triggerEventSafe(boss, "meridian:set_real_boss");
+  }
   const allNear = dim.getPlayers({ location: boss.location, maxDistance: 36 });
 
   // Track quiet Spectator / Adventure observers through solid walls!
@@ -550,6 +574,8 @@ function updateBoss(boss) {
   });
   if (!target) {
     st.inCombat = false;
+    st.clonesSpawned = false;
+    cleanupClones(boss);
     setFlightMode(boss, st, false);
     world.setDynamicProperty("herobrine_in_combat", false);
     triggerEventSafe(boss, "meridian:set_neutral");
@@ -642,13 +668,19 @@ function updateBoss(boss) {
         z: (dz / dist) * horizSpeed + (dx / dist) * strafe,
       });
     } else if (dist > 2.6) {
-      boss.applyKnockback({ x: dx / dist, z: dz / dist }, st.phase === 3 ? 0.44 : 0.38);
+      // Grounded glide with zero vertical pop — fixes Herobrine pogo-stick bouncing!
+      boss.applyImpulse({
+        x: (dx / dist) * (st.phase === 3 ? 0.30 : 0.25),
+        y: 0.0,
+        z: (dz / dist) * (st.phase === 3 ? 0.30 : 0.25),
+      });
     }
 
     if (dist <= 3.0 && Math.abs(dy) <= 3.2 && tick % 16 === 0) {
       const dmg = st.phase === 3 ? 16 : st.phase === 2 ? 13 : 10;
       target.applyDamage(dmg, { cause: EntityDamageCause.entityAttack, damagingEntity: boss });
-      target.applyKnockback({ x: dx / dist, z: dz / dist }, 0.85);
+      // Crisp horizontal knockback without launching players 15 blocks into the sky!
+      target.applyKnockback({ x: (dx / dist) * 0.65, z: (dz / dist) * 0.65 }, 0.26);
       if (st.phase >= 2) target.addEffect("wither", 60, { amplifier: st.phase === 3 ? 1 : 0, showParticles: true });
     }
   } catch (e) {}
@@ -695,14 +727,25 @@ function tickLoop() {
 
 function cleanupClones(boss) {
   const st = bossState.get(boss.id);
-  if (!st) return;
-  for (const cid of st.cloneIds) {
-    try {
-      const c = world.getEntity(cid);
-      if (c?.isValid) c.remove();
-    } catch (e) {}
+  if (st) {
+    for (const cid of st.cloneIds) {
+      cloneBornTick.delete(cid);
+      try {
+        const c = world.getEntity(cid);
+        if (c?.isValid) c.remove();
+      } catch (e) {}
+    }
+    st.cloneIds = [];
   }
-  st.cloneIds = [];
+  // Sweep orphaned clones across the arena (e.g., after server reload!)
+  try {
+    const orphans = boss.dimension.getEntities({ type: HEROBRINE_ID, location: boss.location, maxDistance: 128 });
+    for (const o of orphans) {
+      if (o.id === boss.id || !isClone(o)) continue;
+      cloneBornTick.delete(o.id);
+      try { o.remove(); } catch (e) {}
+    }
+  } catch (e) {}
 }
 
 export function registerHerobrineCommands(customCommandRegistry) {
@@ -766,6 +809,7 @@ export function initHerobrine() {
       // Clones vanish cleanly on first hit
       if (isClone(hurt)) {
         event.cancel = true;
+        cloneBornTick.delete(hurt.id);
         system.run(() => {
           if (!hurt.isValid) return;
           try {
@@ -827,7 +871,7 @@ export function initHerobrine() {
               const dx = attacker.location.x - hurt.location.x;
               const dz = attacker.location.z - hurt.location.z;
               const n = Math.hypot(dx, dz) || 1;
-              attacker.applyKnockback({ x: dx / n, z: dz / n }, 0.8);
+              attacker.applyKnockback({ x: (dx / n) * 0.65, z: (dz / n) * 0.65 }, 0.24);
             }
           } catch (e) {}
         });

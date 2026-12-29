@@ -74,10 +74,15 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
     world.setDynamicProperty("herobrine_in_combat", false);
 
     try {
+      // Clear any leftover Herobrine clones before respawning the real boss on the dais
+      for (const old of dim.getEntities({ type: "meridian:herobrine" })) {
+        try { if (old.hasTag("meridian:herobrine_clone")) old.remove(); } catch (err) {}
+      }
       const spawnPos = dim.id === SOVEREIGN_ID
         ? { x: 0.5, y: 1, z: 0.5 }
         : { x: center.x, y: center.y + 1.0, z: center.z };
       const hb = dim.spawnEntity("meridian:herobrine", spawnPos);
+      try { hb.triggerEvent("meridian:set_real_boss"); } catch (err) {}
       try { hb.triggerEvent("meridian:set_neutral"); } catch (err) {}
     } catch (e) {
       // Entity spawn safety fallback

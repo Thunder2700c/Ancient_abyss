@@ -19,8 +19,8 @@ const DIMENSION_IDS = [
 
 const SCAN_TICKS = 10;
 const RANGE = 26;
-const MAGE_COOLDOWN = 170;
-const WARDEN_COOLDOWN = 140;
+const MAGE_COOLDOWN = 200;
+const WARDEN_COOLDOWN = 280;
 
 let tick = 0;
 const mageCooldowns = new Map();
@@ -151,10 +151,10 @@ function castFreezingBeam(warden, target) {
       });
     }
     dim.playSound("mob.warden.sonic_boom", a, { volume: 1.5, pitch: 1.65 });
-    target.addEffect("slowness", 70, { amplifier: 4, showParticles: true });
-    target.addEffect("mining_fatigue", 50, { amplifier: 1, showParticles: true });
+    target.addEffect("slowness", 55, { amplifier: 2, showParticles: true });
+    target.addEffect("mining_fatigue", 40, { amplifier: 0, showParticles: true });
     if (distSq(a, b) < 400) {
-      target.applyDamage(6, { cause: EntityDamageCause.magic, damagingEntity: warden });
+      target.applyDamage(4, { cause: EntityDamageCause.magic, damagingEntity: warden });
     }
     if (target.typeId === "minecraft:player") target.onScreenDisplay.setActionBar("§b❄ A freezing sonic beam shatters your heat!");
   } catch (e) {}

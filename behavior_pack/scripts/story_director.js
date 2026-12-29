@@ -364,7 +364,7 @@ function scanStoryProgress() {
               stay: 90,
               lines: [
                 [0, "§6§l━━━━━━━━━━ FINAL ACT: THE SOVEREIGN SANCTUM ━━━━━━━━━━"],
-                [45, "§7This isn't another world — it is the same Abyss, folded behind gold. He sealed its gates from the Overworld & Nether and now rests ahead."],
+                [45, "§7He conquered the Abyss, sealed its gates from the Overworld & Nether, and now rests ahead."],
                 [115, "§7Observe quietly in Adventure/Spectator for §bSpecter's Clarity§7. Strike in Survival only with §bAbyssalite§7 in hand."],
               ],
             });

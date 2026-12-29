@@ -9,9 +9,9 @@ const MAX_PAIR_DISTANCE = 32;
 const PLAYER_SCAN_DISTANCE = 30;
 const UPDATE_INTERVAL_TICKS = 10;
 const TETHER_REFRESH_TICKS = 20;
-const BARRIER_COOLDOWN_TICKS = 180;
-const STALACTITE_COOLDOWN_TICKS = 180;
-const RAM_COOLDOWN_TICKS = 220;
+const BARRIER_COOLDOWN_TICKS = 220;
+const STALACTITE_COOLDOWN_TICKS = 220;
+const RAM_COOLDOWN_TICKS = 320;
 
 const DIMENSION_IDS = [
   "minecraft:overworld",
@@ -318,8 +318,8 @@ function callStalactites(mage, target) {
     if (!hit) return;
 
     try {
-      target.applyDamage(6);
-      target.applyKnockback({ x: 0, z: 0 }, 0.35);
+      target.applyDamage(4);
+      target.applyKnockback({ x: 0, z: 0 }, 0.2);
       dimension.playSound("block.anvil.land", p, { volume: 1.2, pitch: 0.8 });
     } catch (error) {
       console.warn("[Ancient Abyss] Stalactite impact failed: " + error);
@@ -441,12 +441,12 @@ function updateRamImpact(colossus, players) {
   if ((horizontal <= 2.9 && vertical <= 3.5) || sweptDistance <= 2.4) {
     state.hit = true;
     try {
-      target.applyDamage(12);
+      target.applyDamage(7);
       const dx = targetLocation.x - current.x;
       const dz = targetLocation.z - current.z;
       const distance = Math.hypot(dx, dz) || 1;
-      target.applyKnockback({ x: (dx / distance) * 1.8, z: (dz / distance) * 1.8 }, 0.75);
-      target.addEffect("slowness", 35, { amplifier: 0, showParticles: false });
+      target.applyKnockback({ x: (dx / distance) * 1.15, z: (dz / distance) * 1.15 }, 0.32);
+      target.addEffect("slowness", 30, { amplifier: 0, showParticles: false });
       colossus.dimension.playSound("entity.iron_golem.attack", current, { volume: 1.8, pitch: 0.7 });
     } catch (error) {
       console.warn("[Ancient Abyss] Colossus ram impact failed: " + error);

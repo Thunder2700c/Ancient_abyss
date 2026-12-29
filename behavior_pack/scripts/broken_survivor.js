@@ -448,7 +448,7 @@ function showLoreBranch(player, survivor, topic) {
   } else if (topic === "herobrine") {
     body =
       "He lowers his voice to a terrified whisper.\n\n" +
-      "\"What waits behind that §6golden gate§r isn't another world... it's the §lsame Abyss, folded behind gold§r. §4He conquered the Abyss§r and severed its gates from the Overworld and Nether to keep the rot down here. Then He carved that quiet flat sanctum to rest.\n\n" +
+      "\"What waits behind that §6golden gate§r is §4His Sanctum§r. §4He conquered the Abyss§r and severed its gates from the Overworld and Nether to keep the rot down here. Then He carved that quiet flat sanctum to rest.\n\n" +
       "\"If you step through, §lDO NOT STRIKE FIRST§r. Stand still in Adventure or Spectator and He may grant you §bSpecter's Clarity§r.\n\n" +
       "When you fight Him: normal blades bounce off His §8Glitch Barrier§r — only §bAbyssalite§r cuts clean through. Watch for redstone torches summoning lightning, stone cages, and §ffour floating phantoms§r below 30% HP. And §cNEVER§r test Him in Creative or try to cheat His hall.\"";
   }
@@ -467,14 +467,14 @@ function openSurrenderMenu(player, survivor) {
     const isAmnesiac = world.getDynamicProperty("survivor_amnesiac_seen") === true;
     const opening = isAmnesiac
       ? "\"Wait... have we fought before? My shield broke in the exact same place...\""
-      : "\"Turn back while you still remember your own name. Behind that golden fold waits the Conqueror who sealed the Abyss away from the surface.\"";
+      : "\"Turn back while you still remember your own name. Behind that golden gate waits the Conqueror who sealed the Abyss away from the surface.\"";
     const form = new ActionFormData()
       .title("§c§lTHE BROKEN SURVIVOR §r" + CENSORED_NAME)
       .body("He kneels among the soot, shield lowered, chest heaving.\n\n" + opening)
       .button("§e\"Who are you? What happened to your name?\"\n§8Learn the First Expedition's story", "textures/items/heart_of_herobrine")
       .button("§b\"How do I survive Herobrine?\"\n§8Hear his combat warnings", "textures/items/abyssalite_sword")
       .button("§aWalk Away Alive\n§8Spare him & leave the threshold", "textures/items/padded_treads")
-      .button("§6Step Through the Golden Fold\n§8Enter Herobrine's hidden resting sanctum", "textures/items/inverted_recall_sigil");
+      .button("§6Step Through the Golden Gate\n§8Enter Herobrine's hidden resting sanctum", "textures/items/inverted_recall_sigil");
 
     form.show(player).then((res) => {
       if (res.canceled) return;
@@ -1087,7 +1087,7 @@ export function initBrokenSurvivor() {
               const dx = attacker.location.x - hurt.location.x;
               const dz = attacker.location.z - hurt.location.z;
               const n = Math.hypot(dx, dz) || 1;
-              if (!isProjectile) attacker.applyKnockback({ x: dx / n, z: dz / n }, 0.85);
+              if (!isProjectile) attacker.applyKnockback({ x: (dx / n) * 0.65, z: (dz / n) * 0.65 }, 0.28);
               if (attacker.typeId === "minecraft:player") {
                 attacker.onScreenDisplay.setActionBar(
                   isProjectile
