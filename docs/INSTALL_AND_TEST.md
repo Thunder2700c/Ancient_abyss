@@ -1,13 +1,18 @@
-# The Ancient Abyss — Install & Test Checklist (`v1.4.1`)
+# The Ancient Abyss — Install & Test Checklist (`v1.4.2`)
 
 ## Installation (Minecraft Bedrock)
 1. **Remove any older version** of `Ancient Abyss BP` / `Ancient Abyss RP` from your world and Storage → Behavior/Resource Packs if reinstalling cleanly.
-2. Open **`ancient_abyss_v1.4.1.mcaddon`** with Minecraft Bedrock to import both packs (`1.4.1`).
+2. Open **`ancient_abyss_v1.4.2.mcaddon`** with Minecraft Bedrock to import both packs (`1.4.2`).
 3. Create a **new disposable test world** (recommended for the V2 terrain + structures generator) and enable:
-   - **Behavior Pack:** `Ancient Abyss BP` (`1.4.1`)
-   - **Resource Pack:** `Ancient Abyss RP` (`1.4.1`)
+   - **Behavior Pack:** `Ancient Abyss BP` (`1.4.2`)
+   - **Resource Pack:** `Ancient Abyss RP` (`1.4.2`)
    - **Experiments → Beta APIs: ON** (required for `@minecraft/server` `beta` and custom dimension script systems).
    - **Video → Graphics Mode → Vibrant Visuals** (recommended — activates `64×64` PBR normal/MERS maps, ACES tone mapping, soft shadows, water caustics, and colored local lights).
+
+### OG-Warden-Scale 3D Models & Dark-Fantasy Mages (`v1.4.2`)
+- [ ] **All 4 Wardens rebuilt to OG vanilla-Warden scale (~3 blocks tall)**: massive `18×21×11` barrel torso, recessed glowing heart core, wide `16×16×10` hunched skull, sweeping 3-segment curved antler horns (`±20` px), colossal `8×28×8` drooping gorilla arms with glowing claws, dorsal spine ridges, wrapped in real `2000×2000` Gemini materials at `256×256` zero-overlap UVs (hostile-mob HP kept unchanged).
+- [ ] **All 3 Mages rebuilt as hooded dark-fantasy sorcerers**: swept pointed overhanging cowl hood, deep shadow mask with glowing slit eyes, wide bell sleeves, flared layered robe skirt, billowing back cape, and slender pronged staff cradling a floating rotated crystal orb (`256×256` Gemini robe materials).
+- [ ] **Echo Dweller rebuilt as hooded Villager monk**: overhanging monk hood framing glowing amber eyes above the classic Villager nose, crossed arms, flared hemmed robe (`128×128` stitched charcoal cloth).
 
 ### Boss Balance & Combat Overhaul (`v1.4.1`)
 - [ ] **Herobrine (`1,200 HP` / 600 hearts)**: native Ender-Dragon/Wither-style top boss bar (`minecraft:boss`, darkens sky), knockback immunity, strict **`20` dmg per-hit cap** (Abyssalite) / **95% Glitch Barrier** (non-Abyssalite), stutter-blink dodge every 3 hits, periodic **Void Seal** (100% immune + knockback push), **3 escalating phases** (Phase 1 grounded; Phase 2 `<66%` unlocks dynamic 3D flight toggling `has_gravity: false`/`true` with landing shockwaves & double lightning; Phase 3 `<33%` spawns 4 floating clones + Wither II + one-time `+120 HP` second-wind seal at `12%` HP!).
