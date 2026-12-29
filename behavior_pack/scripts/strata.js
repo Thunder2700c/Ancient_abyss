@@ -20,9 +20,9 @@ const HADAL_MIN_Y = -63;
 const HADAL_MAX_Y = 24;
 const CAVE_MIN_Y = -59;
 const CAVE_SURFACE_MARGIN = 5;
-const CEILING_MIN_CLEARANCE = 40;
-const CEILING_MAX_CLEARANCE = 60;
-const CEILING_ROOF_Y = 144;
+const CEILING_MIN_CLEARANCE = 22;
+const CEILING_MAX_CLEARANCE = 30;
+const CEILING_ROOF_Y = 58;
 const PROTECT_RADIUS = 36;
 const PROTECTED_PROPERTY = "meridian:protected_centers";
 const RIVER_WATER_LEVEL_OFFSET = -2;
@@ -821,8 +821,9 @@ function* generateInvertedCeiling(dimension, chunkX, chunkZ, biome) {
       const undersideY = ceilingBottomAt(sx, sz, biome);
       put(dimension, x, undersideY, z, x + 1, undersideY + 2, z + 1, "meridian:petrified_gloom_roots");
       yield;
-      // A thick, continuous low roof replaces the old ceiling columns that reached Y=319.
-      put(dimension, x, undersideY + 3, z, x + 1, CEILING_ROOF_Y, z + 1, "meridian:fractured_slate");
+      // A thick, continuous low roof right inside draw distance hides sky & sun.
+      const roofTopY = Math.max(undersideY + 5, CEILING_ROOF_Y);
+      put(dimension, x, undersideY + 3, z, x + 1, roofTopY, z + 1, "meridian:fractured_slate");
       yield;
 
       if (!isProtected(sx, sz) && hash01(sx, sz, 81) < 0.08) {
@@ -906,12 +907,13 @@ function* generateChunkJob(dimension, chunkX, chunkZ, complete) {
     } else {
       yield* generatePetrifiedNecropolisFloor(dimension, chunkX, chunkZ, GENERATOR_CONTEXT);
     }
+    // Build the solid sun-blocking ceiling FIRST so open sky never flashes overhead!
+    yield* generateInvertedCeiling(dimension, chunkX, chunkZ, biome);
     yield* generateFissureWalls(dimension, chunkX, chunkZ, biome);
     yield* generateUndergroundCaves(dimension, chunkX, chunkZ, biome);
     yield* generateRiversAndWaterfalls(dimension, chunkX, chunkZ, biome);
     yield* generateOreVeins(dimension, chunkX, chunkZ, biome);
     yield* generateMiniLandmarks(dimension, chunkX, chunkZ, biome);
-    yield* generateInvertedCeiling(dimension, chunkX, chunkZ, biome);
 
     const cathedralChance = biome === "petrified_necropolis" ? 0.075 : 0.012;
     yield* buildInvertedCathedral(dimension, chunkX, chunkZ, biome);

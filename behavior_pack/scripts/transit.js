@@ -204,9 +204,47 @@ async function buildPlatform(abyss, cx, cz, floorY) {
     } catch (e) {}
   });
 
+  // Immediately cap the spawn shrine with a wide, solid low cavern roof BEFORE teleporting
+  // so players NEVER see open sky or the sun on frame 1 (even before background chunk gen finishes).
+  await buildSpawnCanopy(abyss, cx, cz, py);
+
   requestSkySeal(cx, cz);
   builtPlatforms.add(key);
   persistPlatforms();
+}
+
+async function buildSpawnCanopy(abyss, cx, cz, floorY) {
+  const roofY = floorY + 23;
+  const radii = [28, 16];
+  for (const r of radii) {
+    const areaId = "meridian_canopy_" + (++areaCounter);
+    const from = { x: Math.floor(cx) - r, y: 0, z: Math.floor(cz) - r };
+    const to = { x: Math.floor(cx) + r, y: 0, z: Math.floor(cz) + r };
+    let created = false;
+    try {
+      await world.tickingAreaManager.createTickingArea(areaId, { dimension: abyss, from, to });
+      created = true;
+      // Underside petrified roots + thick fractured slate mass overhead (blocks sun & skylight completely)
+      fill(abyss, { x: cx - r, y: roofY, z: cz - r }, { x: cx + r, y: roofY, z: cz + r }, "meridian:petrified_gloom_roots");
+      fill(abyss, { x: cx - r, y: roofY + 1, z: cz - r }, { x: cx + r, y: roofY + 4, z: cz + r }, "meridian:fractured_slate");
+      // Atmospheric hanging root stalactites around the shrine rim (clear of the portal center)
+      for (const [ox, oz, len] of [
+        [-10, -8, 5], [10, -8, 4], [-11, 6, 6], [11, 7, 5],
+        [-5, -13, 4], [6, -12, 6], [-6, 12, 5], [5, 13, 4],
+      ]) {
+        fill(abyss, { x: cx + ox, y: roofY - len, z: cz + oz }, { x: cx + ox, y: roofY - 1, z: cz + oz }, "meridian:petrified_gloom_roots");
+      }
+      return;
+    } catch (error) {
+      console.warn("[meridian] Spawn canopy radius " + r + " deferred: " + error);
+    } finally {
+      if (created) {
+        try {
+          world.tickingAreaManager.removeTickingArea(areaId);
+        } catch (e) {}
+      }
+    }
+  }
 }
 
 function readReturnPoint(player) {
@@ -307,6 +345,12 @@ export async function enterAbyss(player) {
 
     registerProtectedCenter(cx, cz);
     await buildPlatform(abyss, cx, cz, floorY);
+    // If re-entering an older saved world whose spawn shrine pre-dated the low canopy, stamp it once.
+    const canopyKey = "meridian:canopy_v3_" + cx + "_" + cz;
+    if (world.getDynamicProperty(canopyKey) !== true) {
+      await buildSpawnCanopy(abyss, cx, cz, floorY);
+      world.setDynamicProperty(canopyKey, true);
+    }
 
     player.setDynamicProperty(
       RETURN_PROPERTY,

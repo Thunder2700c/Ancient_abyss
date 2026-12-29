@@ -48,7 +48,7 @@ export const ABYSS_ID = "meridian:ancient_abyss";
 export const COORDINATE_SCALE = 16;
 export const ABYSS_MIN_Y = -64;
 export const ABYSS_MAX_Y = 320;
-export const ABYSS_CEILING_Y = 144;
+export const ABYSS_CEILING_Y = 58;
 export const ABYSS_ENTRY_Y = 32;
 export const OVERWORLD_RETURN_Y = -50;
 
@@ -59,7 +59,7 @@ const SEAL_MARGIN = 16;
 const SEAL_LOOKAHEAD = 24;
 const SEAL_CHECK_INTERVAL_TICKS = 40;
 const SEAL_MAX_FAILURES = 3;
-const SEALED_PROPERTY = "meridian:sealed_cells_low_roof_v2";
+const SEALED_PROPERTY = "meridian:sealed_cells_low_roof_v3";
 
 const sealedCells = new Set();
 const pendingCells = new Set();

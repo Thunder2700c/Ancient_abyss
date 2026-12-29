@@ -6,9 +6,9 @@
     },
     "distance": {
       "air": {
-        "fog_start": 10,
-        "fog_end": 40,
-        "fog_color": "#090616",
+        "fog_start": 8,
+        "fog_end": 34,
+        "fog_color": "#070412",
         "render_distance_type": "fixed"
       },
       "water": {
@@ -18,9 +18,9 @@
         "render_distance_type": "fixed"
       },
       "weather": {
-        "fog_start": 8,
-        "fog_end": 34,
-        "fog_color": "#090616",
+        "fog_start": 6,
+        "fog_end": 30,
+        "fog_color": "#070412",
         "render_distance_type": "fixed"
       },
       "lava": {
@@ -39,9 +39,9 @@
     "volumetric": {
       "density": {
         "air": {
-          "max_density": 0.12,
+          "max_density": 0.45,
           "zero_density_height": 320.0,
-          "max_density_height": 160.0
+          "max_density_height": 120.0
         },
         "water": {
           "max_density": 0.35,
@@ -50,11 +50,11 @@
       },
       "media_coefficients": {
         "air": {
-          "scattering": [0.016, 0.012, 0.036],
-          "absorption": [0.088, 0.09, 0.072]
+          "scattering": [0.0, 0.0, 0.0],
+          "absorption": [0.085, 0.085, 0.085]
         },
         "water": {
-          "scattering": [0.012, 0.01, 0.03],
+          "scattering": [0.001, 0.002, 0.008],
           "absorption": [0.22, 0.14, 0.09]
         }
       }

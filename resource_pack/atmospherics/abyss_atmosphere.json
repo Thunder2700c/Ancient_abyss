@@ -1,5 +1,5 @@
 {
-  "format_version": "1.21.40",
+  "format_version": "1.26.20",
   "minecraft:atmosphere_settings": {
     "description": {
       "identifier": "meridian:abyss_atmosphere"
@@ -12,9 +12,9 @@
     },
     "rayleigh_strength": 0.0,
     "sun_mie_strength": 0.0,
-    "moon_mie_strength": 0.04,
+    "moon_mie_strength": 0.0,
     "sun_glare_shape": 16.0,
-    "sky_zenith_color": [1, 2, 8],
-    "sky_horizon_color": [2, 5, 16]
+    "sky_zenith_color": "#010208",
+    "sky_horizon_color": "#020510"
   }
 }

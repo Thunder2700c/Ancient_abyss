@@ -115,6 +115,25 @@ export function initFog() {
     world.afterEvents.playerSpawn.subscribe((event) => {
       if (event.initialSpawn) {
         clearFog(event.player);
+        // Immediately push Abyss fog on initial spawn inside the Abyss rather than waiting 20 ticks.
+        system.run(() => {
+          try {
+            if (isInAbyss(event.player)) {
+              const loc = event.player.location;
+              const biome = getTerrainBiomeAt(loc.x, loc.z);
+              pushFog(event.player, FOG_BY_BIOME[biome] ?? FOG_BY_BIOME.shattered_shelf);
+            }
+          } catch (e) {}
+        });
+      }
+    });
+    world.afterEvents.playerDimensionChange.subscribe((event) => {
+      if (event.toDimension.id === "meridian:ancient_abyss") {
+        const loc = event.toLocation ?? event.player.location;
+        const biome = getTerrainBiomeAt(loc.x, loc.z);
+        pushFog(event.player, FOG_BY_BIOME[biome] ?? FOG_BY_BIOME.shattered_shelf);
+      } else {
+        clearFog(event.player);
       }
     });
     system.runInterval(syncFog, SYNC_INTERVAL_TICKS);

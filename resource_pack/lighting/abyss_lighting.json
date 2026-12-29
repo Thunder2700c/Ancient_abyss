@@ -7,18 +7,24 @@
     "directional_lights": {
       "orbital": {
         "sun": {
-          "illuminance": 0.0,
-          "color": [0.0, 0.0, 0.0]
+          "illuminance": {
+            "0.0": 0.0,
+            "1.0": 0.0
+          },
+          "color": "#000000"
         },
         "moon": {
-          "illuminance": 0.28,
-          "color": [56.0, 82.0, 168.0]
+          "illuminance": {
+            "0.0": 0.25,
+            "1.0": 0.25
+          },
+          "color": "#3852a8"
         }
       }
     },
     "ambient": {
-      "illuminance": 0.035,
-      "color": "#12213d"
+      "illuminance": 0.03,
+      "color": "#0e1a32"
     },
     "emissive": {
       "desaturation": 0.04
