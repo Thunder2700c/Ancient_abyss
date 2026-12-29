@@ -1,26 +1,55 @@
-// Dedicated terrain generator: SulfuricCaldera.
-// All world/noise/block operations are injected by strata.js to keep behavior deterministic.
+// behavior_pack/scripts/terrain/generators/sulfuric_caldera.js
+// v2.1.0 — Volcanic Basalt Wastes:
+// Smooth 1x1 sulfuric basalt / blackstone / magma fissure terrain +
+// Giant's Causeway stepped basalt columns, obsidian boulders & glowing vents!
+
 export function* generateSulfuricCalderaFloor(dimension, chunkX, chunkZ, ctx) {
-  const { beginFloorChunk, TILE_SIZE, TILES_PER_CHUNK, floorTopAtForBiome, put, HADAL_MIN_Y, hash01, isProtected } = ctx;
-  yield* beginFloorChunk(dimension, chunkX, chunkZ);
+  const { hash01, fractalNoise, ridgeNoise, isProtected, buildBlendedBaseChunk, surfaceYAt, put } = ctx;
   const ox = chunkX * 16;
   const oz = chunkZ * 16;
-  for (let tx = 0; tx < TILES_PER_CHUNK; tx++) {
-    for (let tz = 0; tz < TILES_PER_CHUNK; tz++) {
-      const x = ox + tx * TILE_SIZE;
-      const z = oz + tz * TILE_SIZE;
-      const sx = x + TILE_SIZE / 2;
-      const sz = z + TILE_SIZE / 2;
-      const surfaceY = floorTopAtForBiome(sx, sz, "sulfuric_caldera");
-      put(dimension, x, HADAL_MIN_Y, z, x + 1, surfaceY - 3, z + 1, "meridian:fractured_slate");
-      yield;
-      put(dimension, x, surfaceY - 2, z, x + 1, surfaceY, z + 1, "meridian:sulfuric_basalt");
-      yield;
-      if (!isProtected(sx, sz) && hash01(sx, sz, 231) < 0.045) {
-        put(dimension, x, surfaceY + 1, z, x + 1, surfaceY + 2, z + 1, "meridian:raw_abyssal_silt_ore");
-        yield;
+
+  yield* buildBlendedBaseChunk(dimension, chunkX, chunkZ, "sulfuric_caldera", (sx, sz) => {
+    const heat = fractalNoise(sx, sz, 24, 230, 3);
+    const fissure = ridgeNoise(sx, sz, 32, 231);
+    const n = hash01(sx, sz, 232);
+    if (fissure > 0.88 && heat > 0.45) return n < 0.35 ? "meridian:gloomstone" : "minecraft:magma";
+    if (heat > 0.68) return "minecraft:blackstone";
+    if (n < 0.14) return "minecraft:basalt";
+    if (n > 0.90) return "minecraft:obsidian";
+    return "meridian:sulfuric_basalt";
+  });
+
+  // Stepped Hex-Column Basalt Clusters (Giant's Causeway silhouette!)
+  if (hash01(chunkX, chunkZ, 233) < 0.48) {
+    const cx = ox + 4 + Math.floor(hash01(chunkX, chunkZ, 234) * 8);
+    const cz = oz + 4 + Math.floor(hash01(chunkX, chunkZ, 235) * 8);
+    if (!isProtected(cx, cz)) {
+      const sy = surfaceYAt(cx - ox, cz - oz);
+      for (const [dx, dz, hAdd] of [[0, 0, 7], [1, 0, 5], [-1, 0, 4], [0, 1, 6], [0, -1, 3], [1, 1, 2]]) {
+        const px = cx + dx;
+        const pz = cz + dz;
+        if (px < ox + 1 || px > ox + 14 || pz < oz + 1 || pz > oz + 14) continue;
+        const h = hAdd + Math.floor(hash01(px, pz, 236) * 3);
+        put(dimension, px, sy, pz, px, sy + h, pz, (dx + dz) % 2 === 0 ? "minecraft:polished_basalt" : "meridian:sulfuric_basalt");
+        if (dx === 0 && dz === 0 && hash01(px, pz, 237) < 0.55) {
+          put(dimension, px, sy + h + 1, pz, px, sy + h + 1, pz, "meridian:gloomstone");
+        }
       }
       yield;
     }
   }
+
+  // Surface obsidian boulders & raw Abyssal Silt ore outcrops!
+  for (let i = 0; i < 3; i++) {
+    const bx = ox + 2 + Math.floor(hash01(chunkX, chunkZ, 238 + i) * 12);
+    const bz = oz + 2 + Math.floor(hash01(chunkX, chunkZ, 241 + i) * 12);
+    if (isProtected(bx, bz)) continue;
+    const sy = surfaceYAt(bx - ox, bz - oz);
+    if (hash01(bx, bz, 244 + i) < 0.35) {
+      put(dimension, bx, sy + 1, bz, bx + 1, sy + 2, bz, "meridian:raw_abyssal_silt_ore");
+    } else if (hash01(bx, bz, 247 + i) < 0.45) {
+      put(dimension, bx, sy + 1, bz, bx, sy + 2, bz, "minecraft:obsidian");
+    }
+  }
+  yield;
 }

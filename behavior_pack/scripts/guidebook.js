@@ -27,7 +27,7 @@ function showPage(player, title, body, back = true) {
 export function openGuideMenu(player) {
   if (!player?.isValid) return;
   const form = new ActionFormData()
-    .title("§5§lANCIENT ABYSS CODEX §8v2.0.0")
+    .title("§5§lANCIENT ABYSS CODEX §8v2.1.0")
     .body("§7Your field guide to opening the gate, surviving the depths, and facing §4Him§7.")
     .button("§b1. Opening the Portal\n§8Ready-made shrine & manual layout", "textures/blocks/sculk_altar_top")
     .button("§d2. Keys & Abyssalite Gear\n§8Dragon Egg, Null Cores & forging", "textures/items/null_core")
@@ -103,7 +103,7 @@ export function openGuideMenu(player) {
 
 function giveCodexOnce(player) {
   try {
-    player.sendMessage(`§8[Ancient Abyss v2.0.0 active] §7Codex: §f/meridian:guide`);
+    player.sendMessage(`§8[Ancient Abyss v2.1.0 active] §7Codex: §f/meridian:guide`);
     if (player.getDynamicProperty(CODEX_GIVEN_PROP) === true) return;
     player.setDynamicProperty(CODEX_GIVEN_PROP, true);
     const inv = player.getComponent(EntityComponentTypes.Inventory)?.container;

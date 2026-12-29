@@ -1,18 +1,25 @@
-// The Ancient Abyss — Phase 21 world-generation rework.
+// The Ancient Abyss — v2.1.0 Overworld-tier world-generation overhaul.
 //
 // IMPORTANT ENGINE LIMITATION:
 // A Bedrock custom dimension currently has a void generator and one default biome.
-// This module creates deterministic, player-proximal terrain across four large
-// scripted biome regions. It is an approximation, not four native Bedrock biome generators.
+// This module creates deterministic, player-proximal 1x1 terrain with smooth biome blending,
+// multi-layer stone strata, giant custom trees, lush/dripstone caves, amethyst geodes,
+// collapsed mineshafts, Overworld-relic micro-structures, and sealed stone-basin rivers.
 
 import { world, system, BlockVolume, ItemStack } from "@minecraft/server";
 import { getAbyss, isInAbyss } from "./dimension.js";
 import { sanctuarySteps } from "./sanctuary.js";
-import { biomeForChunk } from "./terrain/biome_selector.js";
+import { biomeForChunk, sampleBiomeBlend } from "./terrain/biome_selector.js";
 import { generateAbyssalGardenFloor } from "./terrain/generators/abyssal_garden.js";
 import { generateShatteredShelfFloor } from "./terrain/generators/shattered_shelf.js";
 import { generateSulfuricCalderaFloor } from "./terrain/generators/sulfuric_caldera.js";
 import { generatePetrifiedNecropolisFloor } from "./terrain/generators/petrified_necropolis.js";
+import {
+  generateAmethystGeode,
+  dressLushOrDripstoneCave,
+  generateMineshaftCorridor,
+  generateOverworldRelics,
+} from "./terrain/overworld_features.js";
 
 const WORLD_MIN_Y = -64;
 const WORLD_MAX_Y = 319;
@@ -21,7 +28,7 @@ const HADAL_MAX_Y = 24;
 const CAVE_MIN_Y = -59;
 const CAVE_SURFACE_MARGIN = 5;
 const CEILING_MIN_CLEARANCE = 22;
-const CEILING_MAX_CLEARANCE = 30;
+const CEILING_MAX_CLEARANCE = 32;
 const CEILING_ROOF_Y = 58;
 const PROTECT_RADIUS = 36;
 const PROTECTED_PROPERTY = "meridian:protected_centers";
@@ -101,10 +108,10 @@ export function getWorldSeedHash() {
 // Deterministic per-seed Abyss height & ceiling lookup for structures and grounded spawn.
 export function getSurfaceInfo(x, z) {
   if (worldSeed === 0) loadWorldSeed();
-  const biome = getTerrainBiomeAt(x, z);
-  const floorY = floorTopAtForBiome(x, z, biome);
-  const ceilingY = ceilingBottomAt(x, z, biome);
-  return { biome, floorY, ceilingY };
+  const { primary } = sampleBiomeBlend(x, z, hash01);
+  const floorY = floorTopAtBlended(x, z);
+  const ceilingY = ceilingBottomAt(x, z, primary);
+  return { biome: primary, floorY, ceilingY };
 }
 
 // Deterministic per-seed offset so each new world spawns at a fresh Abyss location.
@@ -171,7 +178,17 @@ function floorTopAt(x, z) {
 }
 
 
-function floorTopAtForBiome(x, z, biome) {
+function floorTopAtBlended(x, z) {
+  const { weights } = sampleBiomeBlend(x, z, hash01);
+  let blended = 0;
+  for (const b of ["abyssal_garden", "shattered_shelf", "sulfuric_caldera", "petrified_necropolis"]) {
+    const w = weights[b];
+    if (w > 0.001) blended += floorTopAtRaw(x, z, b) * w;
+  }
+  return Math.floor(clamp(blended, -60, 20));
+}
+
+function floorTopAtRaw(x, z, biome) {
   if (biome === "abyssal_garden") return floorTopAt(x, z);
 
   const continental = fractalNoise(x, z, 192, 211, 3);
@@ -196,15 +213,18 @@ function floorTopAtForBiome(x, z, biome) {
   return Math.floor(clamp(height, -52, 16));
 }
 
+function floorTopAtForBiome(x, z) {
+  return floorTopAtBlended(x, z);
+}
+
 function ceilingBottomAt(x, z, biome) {
-  // The visible underside follows the local terrain, like a Nether roofline.
-  // Every point keeps a deterministic 40–60 block vertical gap above the floor.
+  // Vaulted Nether-like cavern roofline with 22–32 block vertical clearance (zero sky leaks).
   const broad = fractalNoise(x, z, 176, 31, 4);
   const detail = fractalNoise(x, z, 58, 32, 3);
   const blend = clamp(broad * 0.65 + detail * 0.35, 0, 0.999999);
   const clearance = CEILING_MIN_CLEARANCE
     + Math.floor(blend * (CEILING_MAX_CLEARANCE - CEILING_MIN_CLEARANCE + 1));
-  return floorTopAtForBiome(x, z, biome) + clearance;
+  return floorTopAtBlended(x, z) + clearance;
 }
 
 function block(id) {
@@ -278,11 +298,115 @@ function* beginFloorChunk(dimension, chunkX, chunkZ) {
   yield;
 }
 
+const BIOME_BORDER_MAT = {
+  abyssal_garden: "minecraft:moss_block",
+  shattered_shelf: "minecraft:packed_ice",
+  sulfuric_caldera: "meridian:sulfuric_basalt",
+  petrified_necropolis: "meridian:polished_slate",
+};
+
+function makeChunkContext(heights) {
+  return {
+    beginFloorChunk,
+    TILE_SIZE,
+    TILES_PER_CHUNK,
+    floorTopAtForBiome,
+    ceilingBottomAt,
+    ridgeNoise,
+    fractalNoise,
+    hash01,
+    put,
+    HADAL_MIN_Y,
+    isProtected,
+    surfaceYAt: (lx, lz) => heights[clamp(Math.floor(lx), 0, 15) * 16 + clamp(Math.floor(lz), 0, 15)],
+    buildBlendedBaseChunk: function* (dimension, chunkX, chunkZ, primaryBiome, surfaceMatFn) {
+      yield* beginFloorChunk(dimension, chunkX, chunkZ);
+      const ox = chunkX * 16;
+      const oz = chunkZ * 16;
+
+      // Compute crisp 1x1 blended heightmap once for the whole chunk
+      let minH = 999;
+      for (let lx = 0; lx < 16; lx++) {
+        for (let lz = 0; lz < 16; lz++) {
+          const h = floorTopAtBlended(ox + lx, oz + lz);
+          heights[lx * 16 + lz] = h;
+          if (h < minH) minH = h;
+        }
+      }
+
+      // Fast batched geological stone strata underneath the entire chunk (Overworld-style layering!)
+      const solidTop = Math.max(HADAL_MIN_Y, minH - 3);
+      const deepTop = Math.min(solidTop, -48);
+      if (deepTop >= HADAL_MIN_Y) {
+        put(dimension, ox, HADAL_MIN_Y, oz, ox + 15, deepTop, oz + 15, "minecraft:deepslate");
+        yield;
+      }
+      const tuffBot = deepTop + 1;
+      const tuffTop = Math.min(solidTop, -35);
+      if (tuffTop >= tuffBot) {
+        put(dimension, ox, tuffBot, oz, ox + 15, tuffTop, oz + 15, "minecraft:tuff");
+        yield;
+      }
+      const slateBot = Math.max(HADAL_MIN_Y, tuffTop + 1);
+      if (solidTop >= slateBot) {
+        put(dimension, ox, slateBot, oz, ox + 15, solidTop, oz + 15, "meridian:fractured_slate");
+        yield;
+      }
+
+      // Emit crisp 1x1 terrain surface with Z run-length span batching + border biome dithering!
+      const underBase = Math.max(HADAL_MIN_Y, minH - 2);
+      for (let lx = 0; lx < 16; lx++) {
+        const wx = ox + lx;
+        let lz = 0;
+        while (lz < 16) {
+          const wz = oz + lz;
+          const sy = heights[lx * 16 + lz];
+          let mat = surfaceMatFn(wx, wz, sy);
+
+          // Soft organic biome-border surface dither so transitions never show a straight line
+          const blend = sampleBiomeBlend(wx, wz, hash01);
+          if (blend.weights[primaryBiome] < 0.85) {
+            const pick = hash01(wx, wz, 290);
+            let acc = 0;
+            for (const bId of ["abyssal_garden", "shattered_shelf", "sulfuric_caldera", "petrified_necropolis"]) {
+              acc += blend.weights[bId];
+              if (pick <= acc) {
+                if (bId !== primaryBiome) mat = BIOME_BORDER_MAT[bId];
+                break;
+              }
+            }
+          }
+
+          let endZ = lz;
+          while (endZ + 1 < 16) {
+            const ny = heights[lx * 16 + endZ + 1];
+            if (ny !== sy) break;
+            const nBlend = sampleBiomeBlend(wx, oz + endZ + 1, hash01);
+            if (nBlend.weights[primaryBiome] < 0.85) break;
+            if (surfaceMatFn(wx, oz + endZ + 1, ny) !== mat) break;
+            endZ += 1;
+          }
+
+          const zStart = oz + lz;
+          const zEnd = oz + endZ;
+          if (sy - 3 >= underBase) {
+            put(dimension, wx, underBase, zStart, wx, sy - 3, zEnd, "meridian:fractured_slate");
+          }
+          put(dimension, wx, Math.max(HADAL_MIN_Y, sy - 2), zStart, wx, sy, zEnd, mat);
+          lz = endZ + 1;
+        }
+        if (lx % 2 === 1) yield;
+      }
+    },
+  };
+}
+
 const GENERATOR_CONTEXT = {
   beginFloorChunk,
   TILE_SIZE,
   TILES_PER_CHUNK,
   floorTopAtForBiome,
+  ceilingBottomAt,
   ridgeNoise,
   fractalNoise,
   hash01,
@@ -583,6 +707,9 @@ function* generateUndergroundCaves(dimension, chunkX, chunkZ, biome) {
     }
   }
 
+  // Overworld-style cave pockets: Lush Moss Caves & Dripstone Grottoes!
+  yield* dressLushOrDripstoneCave(dimension, centerX, upperY, centerZ, ox, oz, biome, GENERATOR_CONTEXT);
+
   // Cave dressing: glowing polyps, stalactite teeth, and deep water/lava pools.
   if (hash01(chunkX, chunkZ, 340) < 0.68) {
     try {
@@ -640,42 +767,50 @@ function* generateRiversAndWaterfalls(dimension, chunkX, chunkZ, biome) {
   const originX = chunkX * 16;
   const originZ = chunkZ * 16;
   const basinWall = biome === "sulfuric_caldera" ? "meridian:sulfuric_basalt" : "meridian:fractured_slate";
+  const bankMat = biome === "sulfuric_caldera" ? "minecraft:blackstone"
+    : biome === "shattered_shelf" ? "minecraft:packed_ice"
+    : biome === "petrified_necropolis" ? "minecraft:mossy_stone_bricks"
+    : "minecraft:moss_block";
 
-  // Keep a strict 2-block dry rim on every chunk edge & seal floor+sides so water
-  // NEVER spills into ungenerated chunks or drops players into the void!
-  for (let tx = 1; tx < TILES_PER_CHUNK - 1; tx++) {
-    for (let tz = 1; tz < TILES_PER_CHUNK - 1; tz++) {
-      const x = originX + tx * TILE_SIZE;
-      const z = originZ + tz * TILE_SIZE;
-      const sx = x + 1;
-      const sz = z + 1;
-      if (isProtected(sx, sz)) {
-        yield;
-        continue;
-      }
+  // Smooth 1x1 sealed stone-basin rivers & pools with strict 2-block dry chunk rim (ZERO void leaks!)
+  for (let lx = 2; lx <= 13; lx++) {
+    for (let lz = 2; lz <= 13; lz++) {
+      const sx = originX + lx;
+      const sz = originZ + lz;
+      if (isProtected(sx, sz)) continue;
       const field = riverFieldAt(sx, sz);
       if (field < RIVER_CHANNEL_THRESHOLD) {
-        const surfaceY = floorTopAtForBiome(sx, sz, biome);
+        const surfaceY = floorTopAtBlended(sx, sz);
         if (surfaceY < WORLD_MIN_Y + 8) continue;
         const waterY = surfaceY + RIVER_WATER_LEVEL_OFFSET;
         const bedY = Math.max(WORLD_MIN_Y + 5, waterY - 2);
         const liquid = biome === "sulfuric_caldera" ? "minecraft:lava" : "minecraft:water";
-        // Sealed solid stone basin underneath & walls around the liquid tile
-        put(dimension, x - 1, bedY - 2, z - 1, x + 2, bedY, z + 2, basinWall);
-        put(dimension, x, bedY + 1, z, x + 1, waterY, z + 1, liquid);
-        put(dimension, x, waterY + 1, z, x + 1, Math.max(waterY + 1, surfaceY + 2), z + 1, "minecraft:air");
-        yield;
-      } else if (field < RIVER_CHANNEL_THRESHOLD * 2.2) {
+        // Solid sealed basin floor & retaining walls around every liquid cell
+        put(dimension, sx - 1, bedY - 2, sz - 1, sx + 1, bedY, sz + 1, basinWall);
+        put(dimension, sx, bedY + 1, sz, sx, waterY, sz, liquid);
+        put(dimension, sx, waterY + 1, sz, sx, Math.max(waterY + 1, surfaceY + 2), sz, "minecraft:air");
+        // Subtle submerged glowing bedstone for clear underwater beauty
+        if (hash01(sx, sz, 615) < 0.08) {
+          put(dimension, sx, bedY, sz, sx, bedY, sz, "meridian:gloomstone");
+        }
+      } else if (field < RIVER_CHANNEL_THRESHOLD * 2.4) {
+        const sy = floorTopAtBlended(sx, sz);
+        if (hash01(sx, sz, 610) < 0.36) {
+          put(dimension, sx, sy, sz, sx, sy, sz, bankMat);
+        }
         if (hash01(sx, sz, 611) < 0.14) {
-          const sy = floorTopAtForBiome(sx, sz, biome);
           const prop = biome === "petrified_necropolis" ? "meridian:void_lantern"
             : biome === "sulfuric_caldera" ? "meridian:gloomstone"
-            : hash01(sx, sz, 612) < 0.5 ? "meridian:glow_polyps" : "meridian:tendril_coral";
-          put(dimension, sx, sy + 1, sz, sx, sy + 1, sz, prop);
-          yield;
+            : hash01(sx, sz, 612) < 0.45 ? "meridian:glow_polyps"
+            : hash01(sx, sz, 613) < 0.72 ? "meridian:tendril_coral" : "minecraft:big_dripleaf";
+          try {
+            const b = dimension.getBlock({ x: sx, y: sy + 1, z: sz });
+            if (b?.isAir) b.setType(prop);
+          } catch (e) {}
         }
       }
     }
+    if (lx % 2 === 0) yield;
   }
 }
 
@@ -777,18 +912,21 @@ const ABYSSALITE_ORE_BY_BIOME = {
 
 function* generateOreVeins(dimension, chunkX, chunkZ, biome) {
   const ox = chunkX * 16, oz = chunkZ * 16;
-  const hosts = ORE_HOSTS[biome] ?? ORE_HOSTS.abyssal_garden;
-  for (let vein = 0; vein < 5; vein++) {
+  const hosts = [...(ORE_HOSTS[biome] ?? ORE_HOSTS.abyssal_garden), "minecraft:deepslate", "minecraft:tuff"];
+  for (let vein = 0; vein < 8; vein++) {
     const x = ox + 2 + Math.floor(hash01(chunkX, chunkZ, 400 + vein) * 12);
     const z = oz + 2 + Math.floor(hash01(chunkX, chunkZ, 410 + vein) * 12);
     if (isProtected(x, z)) { yield; continue; }
-    const surface = floorTopAtForBiome(x, z, biome);
-    const y = clamp(-56 + Math.floor(hash01(chunkX, chunkZ, 420 + vein) * Math.max(2, surface + 52)), -59, surface - 4);
+    const surface = floorTopAtBlended(x, z);
+    const y = clamp(-58 + Math.floor(hash01(chunkX, chunkZ, 420 + vein) * Math.max(2, surface + 54)), -59, surface - 4);
     const roll = hash01(chunkX, chunkZ, 430 + vein);
-    const ore = roll < 0.43 ? IRON_ORE_BY_BIOME[biome]
-      : roll < 0.72 ? GOLD_ORE_BY_BIOME[biome]
-      : ABYSSALITE_ORE_BY_BIOME[biome];
-    const count = 3 + Math.floor(hash01(chunkX, chunkZ, 440 + vein) * 3);
+    const ore = roll < 0.34 ? IRON_ORE_BY_BIOME[biome]
+      : roll < 0.58 ? GOLD_ORE_BY_BIOME[biome]
+      : roll < 0.80 ? ABYSSALITE_ORE_BY_BIOME[biome]
+      : roll < 0.88 ? "minecraft:deepslate_diamond_ore"
+      : roll < 0.94 ? "minecraft:deepslate_lapis_ore"
+      : "minecraft:deepslate_redstone_ore";
+    const count = 3 + Math.floor(hash01(chunkX, chunkZ, 440 + vein) * 4);
     for (let i = 0; i < count; i++) {
       const bx = clamp(x + (i % 3) - 1, ox + 1, ox + 14);
       const bz = clamp(z + Math.floor(i / 3), oz + 1, oz + 14);
@@ -814,23 +952,39 @@ function* generateInvertedCeiling(dimension, chunkX, chunkZ, biome) {
       const undersideY = ceilingBottomAt(sx, sz, biome);
       put(dimension, x, undersideY, z, x + 1, undersideY + 2, z + 1, "meridian:petrified_gloom_roots");
       yield;
-      // A thick, continuous low roof right inside draw distance hides sky & sun.
+      // Continuous thick low cavern roof hides sky & sun completely!
       const roofTopY = Math.max(undersideY + 5, CEILING_ROOF_Y);
       put(dimension, x, undersideY + 3, z, x + 1, roofTopY, z + 1, "meridian:fractured_slate");
       yield;
 
-      // Embed natural bioluminescent ceiling nodes so every cavern stays readable without torches!
+      // Biome-themed ceiling dressing for unmistakable subterranean character!
       const glowRoll = hash01(sx, sz, 85);
       if (glowRoll < 0.08) {
         put(dimension, sx, undersideY, sz, sx, undersideY, sz, "meridian:gloomstone");
-      } else if (glowRoll < 0.105) {
-        put(dimension, sx, undersideY - 1, sz, sx, undersideY - 1, sz, "meridian:void_lantern");
+      } else if (glowRoll < 0.11) {
+        try {
+          if (biome === "abyssal_garden") {
+            put(dimension, sx, undersideY, sz, sx, undersideY, sz, "minecraft:moss_block");
+            const len = 1 + Math.floor(hash01(sx, sz, 86) * 4);
+            const mat = hash01(sx, sz, 87) < 0.25 ? "minecraft:spore_blossom" : "minecraft:cave_vines";
+            put(dimension, sx, undersideY - len, sz, sx, undersideY - 1, sz, mat);
+          } else if (biome === "shattered_shelf") {
+            const len = 1 + Math.floor(hash01(sx, sz, 86) * 4);
+            put(dimension, sx, undersideY - len, sz, sx, undersideY - 1, sz, "minecraft:packed_ice");
+            put(dimension, sx, undersideY - len, sz, sx, undersideY - len, sz, "minecraft:blue_ice");
+          } else if (biome === "sulfuric_caldera") {
+            put(dimension, sx, undersideY - 1, sz, sx, undersideY - 1, sz, "minecraft:pointed_dripstone");
+          } else {
+            const len = 1 + Math.floor(hash01(sx, sz, 86) * 3);
+            put(dimension, sx, undersideY - len, sz, sx, undersideY - 1, sz, "meridian:obsidian_chain");
+            put(dimension, sx, undersideY - len - 1, sz, sx, undersideY - len - 1, sz, "meridian:void_lantern");
+          }
+        } catch (e) {}
       }
 
-      if (!isProtected(sx, sz) && hash01(sx, sz, 81) < 0.08) {
-        const floorY = floorTopAtForBiome(sx, sz, biome);
-        const gap = Math.floor(hash01(sx, sz, 82) * 4);
-        // Root tip sits at floorY + 1..4: ground contact or at most three air blocks.
+      if (!isProtected(sx, sz) && hash01(sx, sz, 81) < 0.07) {
+        const floorY = floorTopAtBlended(sx, sz);
+        const gap = Math.floor(hash01(sx, sz, 82) * 3);
         const bottomY = Math.min(undersideY - 4, floorY + 1 + gap);
         const width = hash01(sx, sz, 83) > 0.90 ? 1 : 0;
         put(dimension, sx - width, bottomY, sz - width, sx + width, undersideY - 1, sz + width, "meridian:petrified_gloom_roots");
@@ -898,23 +1052,31 @@ function* generateChunkJob(dimension, chunkX, chunkZ, complete) {
   const originZ = chunkZ * 16;
   try {
     const biome = biomeForChunk(chunkX, chunkZ, hash01);
-    if (biome === "abyssal_garden") {
-      yield* generateAbyssalGardenFloor(dimension, chunkX, chunkZ, GENERATOR_CONTEXT);
-    } else if (biome === "shattered_shelf") {
-      yield* generateShatteredShelfFloor(dimension, chunkX, chunkZ, GENERATOR_CONTEXT);
-    } else if (biome === "sulfuric_caldera") {
-      yield* generateSulfuricCalderaFloor(dimension, chunkX, chunkZ, GENERATOR_CONTEXT);
-      yield* generateBlackSmoker(dimension, chunkX, chunkZ, biome);
-    } else {
-      yield* generatePetrifiedNecropolisFloor(dimension, chunkX, chunkZ, GENERATOR_CONTEXT);
-    }
-    // Build the solid sun-blocking ceiling FIRST so open sky never flashes overhead!
+    const heights = new Int16Array(256);
+    const chunkCtx = makeChunkContext(heights);
+
+    // Build the solid sun-blocking vaulted ceiling FIRST so open sky never flashes overhead!
     yield* generateInvertedCeiling(dimension, chunkX, chunkZ, biome);
-    yield* generateFissureWalls(dimension, chunkX, chunkZ, biome);
+
+    if (biome === "abyssal_garden") {
+      yield* generateAbyssalGardenFloor(dimension, chunkX, chunkZ, chunkCtx);
+    } else if (biome === "shattered_shelf") {
+      yield* generateShatteredShelfFloor(dimension, chunkX, chunkZ, chunkCtx);
+    } else if (biome === "sulfuric_caldera") {
+      yield* generateSulfuricCalderaFloor(dimension, chunkX, chunkZ, chunkCtx);
+      yield* generateBlackSmoker(dimension, chunkX, chunkZ, biome);
+      yield* generateFissureWalls(dimension, chunkX, chunkZ, biome);
+    } else {
+      yield* generatePetrifiedNecropolisFloor(dimension, chunkX, chunkZ, chunkCtx);
+    }
+
     yield* generateUndergroundCaves(dimension, chunkX, chunkZ, biome);
+    yield* generateAmethystGeode(dimension, chunkX, chunkZ, biome, chunkCtx);
+    yield* generateMineshaftCorridor(dimension, chunkX, chunkZ, biome, chunkCtx);
     yield* generateRiversAndWaterfalls(dimension, chunkX, chunkZ, biome);
     yield* generateOreVeins(dimension, chunkX, chunkZ, biome);
     yield* generateMiniLandmarks(dimension, chunkX, chunkZ, biome);
+    yield* generateOverworldRelics(dimension, chunkX, chunkZ, biome, chunkCtx);
 
     const cathedralChance = biome === "petrified_necropolis" ? 0.075 : 0.012;
     yield* buildInvertedCathedral(dimension, chunkX, chunkZ, biome);
@@ -1149,6 +1311,6 @@ export function initStrata() {
     loadWorldSeed();
     loadProtected();
     system.runInterval(scanPlayers, SCAN_INTERVAL_TICKS);
-    console.info("[meridian] Phase 21 scripted strata generator ready. World seed hash: " + worldSeed);
+    console.info("[meridian] v2.1.0 Living Depths terrain generator ready. World seed hash: " + worldSeed);
   });
 }
