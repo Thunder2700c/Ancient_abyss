@@ -228,10 +228,10 @@ function openSurrenderMenu(player, survivor) {
     const form = new ActionFormData()
       .title("§c§lTHE BROKEN SURVIVOR §r" + CENSORED_NAME)
       .body("He kneels among the soot, shield lowered, chest heaving.\n\n" + opening)
-      .button("§e\"Who are you? What happened to your name?\"\n§8Learn the First Expedition's story")
-      .button("§b\"How do I survive Herobrine?\"\n§8Hear his combat warnings")
-      .button("§aWalk Away Alive\n§8Spare him & leave the threshold")
-      .button("§5Enter the Archway\n§8Cross the void tear to face Herobrine");
+      .button("§e\"Who are you? What happened to your name?\"\n§8Learn the First Expedition's story", "textures/items/heart_of_herobrine")
+      .button("§b\"How do I survive Herobrine?\"\n§8Hear his combat warnings", "textures/items/abyssalite_sword")
+      .button("§aWalk Away Alive\n§8Spare him & leave the threshold", "textures/items/padded_treads")
+      .button("§5Enter the Archway\n§8Cross the void tear to face Herobrine", "textures/items/inverted_recall_sigil");
 
     form.show(player).then((res) => {
       if (res.canceled) return;

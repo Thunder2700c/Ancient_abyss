@@ -1,12 +1,20 @@
-# The Ancient Abyss — Install & Test Checklist (`v1.2.0`)
+# The Ancient Abyss — Install & Test Checklist (`v1.4.0`)
 
 ## Installation (Minecraft Bedrock)
 1. **Remove any older version** of `Ancient Abyss BP` / `Ancient Abyss RP` from your world and Storage → Behavior/Resource Packs if reinstalling cleanly.
-2. Open **`ancient_abyss_complete.mcaddon`** with Minecraft Bedrock to import both packs (`1.2.0`).
+2. Open **`ancient_abyss_complete.mcaddon`** with Minecraft Bedrock to import both packs (`1.4.0`).
 3. Create a **new disposable test world** (recommended for the V2 terrain + structures generator) and enable:
-   - **Behavior Pack:** `Ancient Abyss BP` (`1.2.0`)
-   - **Resource Pack:** `Ancient Abyss RP` (`1.2.0`)
+   - **Behavior Pack:** `Ancient Abyss BP` (`1.4.0`)
+   - **Resource Pack:** `Ancient Abyss RP` (`1.4.0`)
    - **Experiments → Beta APIs: ON** (required for `@minecraft/server` `beta` and custom dimension script systems).
+
+### UI, Loading Screen & Mechanics Overhaul (`v1.4.0`)
+- [ ] **Custom Abyss Loading Screen**: custom widescreen chasm artwork, `THE ANCIENT ABYSS` header, glowing cyan→violet progress bar (`progress_screen.json`), custom loading tips (`loading_messages.json`), and custom main menu splashes (`splashes.json`).
+- [ ] **Live Boss HUD Bar**: approaching any custom boss displays a color-coded live HP bar on the action bar (with Totem count on Broken Survivor & `[Glitch Barrier]` status on Herobrine).
+- [ ] **Harmonic Barter UI**: trust gauge bar, tier badges, item icons on every button, "How to Earn Trust" sub-screen, and amethyst particle bursts on Pylon donations.
+- [ ] **Echo Shard Portal Fix**: Echo Shard fallback transit now works on the real **vanilla `22×8` Ancient City gate** (as well as `30×30`).
+- [ ] **Cryo & Void Duo Rewrite**: clean solo Frostbitten Warden beam fallback, proper Map cleanup, multi-particle beams/vortex ring, and live Sigil cooldown timer.
+- [ ] **Resonance Cocoon & Hollow Receptacle**: fixed `mob.warden.sonic_boom` sound ID + visual charge meter `[■■■□]`.
 
 ### World Generation & Custom Bases (`v1.2.0`)
 - [ ] **Grounded Random Spawn Shrine**: entering the Abyss lands directly on the real terrain floor (no floating slab at `Y=32`), seeded uniquely per world, with 4 slate/Void-Lantern pillars, return gate, and starter chest.

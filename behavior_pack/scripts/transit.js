@@ -539,73 +539,55 @@ function consumeHeldItem(player, typeId, amount, slotIndex) {
 }
 
 function isOnCompleteRitualFrame(dimension, location) {
-  const FRAME_SIDE = 30;
-  for (const axis of ["x", "z"]) {
-    const a = Math.floor(axis === "x" ? location.x : location.z);
-    const fixed = Math.floor(axis === "x" ? location.z : location.x);
-    const y = Math.floor(location.y);
-    for (let a0 = a - FRAME_SIDE + 1; a0 <= a; a0++) {
-      for (let y0 = y - FRAME_SIDE + 1; y0 <= y; y0++) {
-        const onPerimeter = a === a0 || a === a0 + FRAME_SIDE - 1 ||
-          y === y0 || y === y0 + FRAME_SIDE - 1;
-        if (!onPerimeter) {
-          continue;
-        }
-        let complete = true;
-        for (let i = 0; i < FRAME_SIDE && complete; i++) {
-          const low = axis === "x"
-            ? { x: a0 + i, y: y0, z: fixed }
-            : { x: fixed, y: y0, z: a0 + i };
-          const high = axis === "x"
-            ? { x: a0 + i, y: y0 + FRAME_SIDE - 1, z: fixed }
-            : { x: fixed, y: y0 + FRAME_SIDE - 1, z: a0 + i };
-          try {
-            if (dimension.getBlock(low)?.typeId !== FRAME_BLOCK_ID ||
-                dimension.getBlock(high)?.typeId !== FRAME_BLOCK_ID) {
-              complete = false;
-            }
-          } catch (error) {
-            complete = false;
+  // Check exact vanilla Ancient City frame (22x8) AND legacy 30x30 square frame.
+  const SIZES = [[22, 8], [30, 30]];
+  for (const [FW, FH] of SIZES) {
+    for (const axis of ["x", "z"]) {
+      const a = Math.floor(axis === "x" ? location.x : location.z);
+      const fixed = Math.floor(axis === "x" ? location.z : location.x);
+      const y = Math.floor(location.y);
+      for (let a0 = a - FW + 1; a0 <= a; a0++) {
+        for (let y0 = y - FH + 1; y0 <= y; y0++) {
+          const onPerimeter = a === a0 || a === a0 + FW - 1 || y === y0 || y === y0 + FH - 1;
+          if (!onPerimeter) continue;
+          let complete = true;
+          for (let i = 0; i < FW && complete; i++) {
+            const low = axis === "x" ? { x: a0 + i, y: y0, z: fixed } : { x: fixed, y: y0, z: a0 + i };
+            const high = axis === "x" ? { x: a0 + i, y: y0 + FH - 1, z: fixed } : { x: fixed, y: y0 + FH - 1, z: a0 + i };
+            try {
+              if (dimension.getBlock(low)?.typeId !== FRAME_BLOCK_ID ||
+                  dimension.getBlock(high)?.typeId !== FRAME_BLOCK_ID) complete = false;
+            } catch (error) { complete = false; }
           }
-        }
-        for (let j = 0; j < FRAME_SIDE && complete; j++) {
-          const left = axis === "x"
-            ? { x: a0, y: y0 + j, z: fixed }
-            : { x: fixed, y: y0 + j, z: a0 };
-          const right = axis === "x"
-            ? { x: a0 + FRAME_SIDE - 1, y: y0 + j, z: fixed }
-            : { x: fixed, y: y0 + j, z: a0 + FRAME_SIDE - 1 };
-          try {
-            if (dimension.getBlock(left)?.typeId !== FRAME_BLOCK_ID ||
-                dimension.getBlock(right)?.typeId !== FRAME_BLOCK_ID) {
-              complete = false;
-            }
-          } catch (error) {
-            complete = false;
+          for (let j = 0; j < FH && complete; j++) {
+            const left = axis === "x" ? { x: a0, y: y0 + j, z: fixed } : { x: fixed, y: y0 + j, z: a0 };
+            const right = axis === "x" ? { x: a0 + FW - 1, y: y0 + j, z: fixed } : { x: fixed, y: y0 + j, z: a0 + FW - 1 };
+            try {
+              if (dimension.getBlock(left)?.typeId !== FRAME_BLOCK_ID ||
+                  dimension.getBlock(right)?.typeId !== FRAME_BLOCK_ID) complete = false;
+            } catch (error) { complete = false; }
           }
-        }
-        if (complete) {
-          let interiorClear = true;
-          for (let innerA = 1; innerA < FRAME_SIDE - 1 && interiorClear; innerA++) {
-            for (let innerY = 1; innerY < FRAME_SIDE - 1; innerY++) {
-              const interior = axis === "x"
-                ? { x: a0 + innerA, y: y0 + innerY, z: fixed }
-                : { x: fixed, y: y0 + innerY, z: a0 + innerA };
-              try {
-                const block = dimension.getBlock(interior);
-                if (!block || (!block.isAir && block.typeId !== PORTAL_BLOCK_ID &&
-                    block.typeId !== "minecraft:sculk_vein")) {
+          if (complete) {
+            let interiorClear = true;
+            for (let innerA = 1; innerA < FW - 1 && interiorClear; innerA++) {
+              for (let innerY = 1; innerY < FH - 1; innerY++) {
+                const interior = axis === "x"
+                  ? { x: a0 + innerA, y: y0 + innerY, z: fixed }
+                  : { x: fixed, y: y0 + innerY, z: a0 + innerA };
+                try {
+                  const block = dimension.getBlock(interior);
+                  if (!block || (!block.isAir && block.typeId !== PORTAL_BLOCK_ID &&
+                      block.typeId !== "minecraft:sculk_vein")) {
+                    interiorClear = false;
+                    break;
+                  }
+                } catch (error) {
                   interiorClear = false;
                   break;
                 }
-              } catch (error) {
-                interiorClear = false;
-                break;
               }
             }
-          }
-          if (interiorClear) {
-            return true;
+            if (interiorClear) return true;
           }
         }
       }
@@ -682,7 +664,7 @@ export function initTransit() {
         return;
       }
       if (!isOnCompleteRitualFrame(event.block.dimension, event.block.location)) {
-        event.player.sendMessage("§c[Abyss] The Echo Shard only responds to a complete 30×30 Reinforced Deepslate gate.");
+        event.player.sendMessage("§c[Abyss] The Echo Shard only responds to a complete Ancient City (22×8) or 30×30 Reinforced Deepslate gate.");
         return;
       }
       event.cancel = true;

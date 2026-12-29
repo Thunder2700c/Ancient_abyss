@@ -1,0 +1,119 @@
+{
+  "namespace": "progress",
+
+  "abyss_loading_background": {
+    "type": "image",
+    "texture": "textures/ui/abyss_loading_bg",
+    "size": [ "100%", "100%" ],
+    "fill": true,
+    "keep_ratio": false,
+    "layer": -10
+  },
+
+  "abyss_title_banner": {
+    "type": "label",
+    "text": "§3§lTHE ANCIENT ABYSS",
+    "font_scale_factor": 1.6,
+    "shadow": true,
+    "anchor_from": "top_middle",
+    "anchor_to": "top_middle",
+    "offset": [ 0, 26 ],
+    "layer": 6
+  },
+
+  "abyss_subtitle_banner": {
+    "type": "label",
+    "text": "§7\"The Dragon Egg was never the end.\"",
+    "font_scale_factor": 0.9,
+    "shadow": true,
+    "anchor_from": "top_middle",
+    "anchor_to": "top_middle",
+    "offset": [ 0, 46 ],
+    "layer": 6
+  },
+
+  "abyss_card_frame": {
+    "type": "image",
+    "texture": "textures/ui/abyss_card",
+    "size": [ 260, 118 ],
+    "anchor_from": "center",
+    "anchor_to": "center",
+    "layer": 1
+  },
+
+  "progress_bar_background": {
+    "type": "image",
+    "texture": "textures/ui/abyss_bar_bg",
+    "size": [ 182, 10 ],
+    "anchor_from": "center",
+    "anchor_to": "center",
+    "layer": 3
+  },
+
+  "progress_bar_nub": {
+    "type": "image",
+    "texture": "textures/ui/abyss_bar_fill",
+    "size": [ 182, 10 ],
+    "clip_direction": "left",
+    "clip_pixelperfect": true,
+    "anchor_from": "left_middle",
+    "anchor_to": "left_middle",
+    "layer": 4,
+    "bindings": [
+      {
+        "binding_name": "#loading_bar_percentage",
+        "binding_name_override": "#clip_ratio"
+      }
+    ]
+  },
+
+  "world_loading_progress_screen": {
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "insert_front",
+        "value": { "abyss_bg@progress.abyss_loading_background": {} }
+      },
+      {
+        "array_name": "controls",
+        "operation": "insert_back",
+        "value": { "abyss_title@progress.abyss_title_banner": {} }
+      },
+      {
+        "array_name": "controls",
+        "operation": "insert_back",
+        "value": { "abyss_subtitle@progress.abyss_subtitle_banner": {} }
+      }
+    ]
+  },
+
+  "dimension_loading_progress_screen": {
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "insert_front",
+        "value": { "abyss_bg@progress.abyss_loading_background": {} }
+      },
+      {
+        "array_name": "controls",
+        "operation": "insert_back",
+        "value": { "abyss_title@progress.abyss_title_banner": {} }
+      },
+      {
+        "array_name": "controls",
+        "operation": "insert_back",
+        "value": { "abyss_subtitle@progress.abyss_subtitle_banner": {} }
+      }
+    ]
+  },
+
+  "modal_progress_screen": {
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "insert_front",
+        "value": { "abyss_bg@progress.abyss_loading_background": {} }
+      }
+    ]
+  }
+}

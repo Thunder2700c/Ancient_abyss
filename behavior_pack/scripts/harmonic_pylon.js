@@ -52,7 +52,19 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
       return;
     }
     const trust = addTrust(player, value);
+    const filled = Math.max(0, Math.min(10, Math.round(trust / 10)));
+    const bar = "§b" + "█".repeat(filled) + "§8" + "░".repeat(10 - filled);
     chime(player.dimension, location, 1.35);
-    player.onScreenDisplay.setActionBar("§b♪ The Pylon resonates. Trust +" + value + " (total " + trust + ")");
+    try {
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        player.dimension.spawnParticle("minecraft:totem_particle", {
+          x: location.x + Math.cos(a) * 0.9,
+          y: location.y + 0.6,
+          z: location.z + Math.sin(a) * 0.9,
+        });
+      }
+    } catch (e) {}
+    player.onScreenDisplay.setActionBar(`§b♪ Pylon resonates  +${value} trust  ${bar} §f${trust}/100`);
   });
 });

@@ -1,9 +1,196 @@
-import { world, system } from "@minecraft/server";
-const M="meridian:frost_siphon_mage",W="meridian:frostbitten_warden",D=["minecraft:overworld","minecraft:nether","minecraft:the_end","meridian:ancient_abyss"];let t=0;const mc=new Map(),wc=new Map();
-function d2(a,b){const x=a.x-b.x,y=a.y-b.y,z=a.z-b.z;return x*x+y*y+z*z;}
-function near(e,r){try{let q,b=r*r;for(const p of e.dimension.getPlayers({location:e.location,maxDistance:r})){const d=d2(p.location,e.location);if(d<b){q=p;b=d;}}return q;}catch(e){return undefined;}}
-function pair(m,ws){try{if(m.getTags().some(x=>x.startsWith("meridian:cryo_pair:")))return;let q,b=1024;for(const w of ws){if(w.getTags().some(x=>x.startsWith("meridian:cryo_pair:")))continue;const d=d2(m.location,w.location);if(d<b){q=w;b=d;}}if(q){const tag="meridian:cryo_pair:"+m.id;m.addTag(tag);q.addTag(tag);}}catch(e){}}
-function blizzard(m,p){const dim=m.dimension,c=p.location,placed=[];try{dim.playSound("weather.rain",c,{volume:1.2,pitch:0.55});dim.spawnParticle("minecraft:snowflake_particle",{x:c.x,y:c.y+1,z:c.z});p.onScreenDisplay.setActionBar("§bA blinding blizzard is closing in!");p.addEffect("blindness",35,{amplifier:0,showParticles:true});p.addEffect("slowness",50,{amplifier:3,showParticles:true});}catch(e){}for(let i=0;i<8;i++){const a=i*Math.PI/4,l={x:Math.floor(c.x+Math.cos(a)*2),y:Math.floor(c.y),z:Math.floor(c.z+Math.sin(a)*2)};try{const b=dim.getBlock(l);if(b?.isAir){b.setType("minecraft:snow_layer");placed.push(l);}}catch(e){}}system.runTimeout(()=>{for(const l of placed){try{const b=dim.getBlock(l);if(b?.typeId==="minecraft:snow_layer")b.setType("minecraft:air");}catch(e){}}},100);}
-function beam(w,p){const a=w.location,b=p.location,dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;try{for(let i=1;i<=12;i++){const f=i/12;w.dimension.spawnParticle("minecraft:snowflake_particle",{x:a.x+dx*f,y:a.y+1.5+dy*f,z:a.z+dz*f});}w.dimension.playSound("mob.warden.sonic_boom",a,{volume:1.4,pitch:1.65});p.addEffect("slowness",65,{amplifier:4,showParticles:true});p.addEffect("mining_fatigue",45,{amplifier:1,showParticles:true});if(d2(a,b)<324)p.applyDamage(5);p.onScreenDisplay.setActionBar("§bA freezing sonic beam locks your movement!");}catch(e){}}
-function tick(){t+=10;const am=new Set(),aw=new Set();for(const id of D){let d;try{d=world.getDimension(id);}catch(e){continue;}let ms=[],ws=[];try{ms=d.getEntities({type:M});ws=d.getEntities({type:W});}catch(e){continue;}for(const m of ms){am.add(m.id);pair(m,ws);if(t>=(mc.get(m.id)??40)){const p=near(m,26);if(p){blizzard(m,p);mc.set(m.id,t+180);}}}for(const w of ws){aw.add(w.id);if(t>=(wc.get(w.id)??80)){if(!w.getTags().some(x=>x.startsWith("meridian:cryo_pair:")))continue;const p=near(w,26);if(p){beam(w,p);wc.set(w.id,t+150);}}}}for(const k of mc.keys())if(!am.has(k))mc.delete(k);for(const k of wc.keys())if(!aw.has(k))wc.delete(k);}
-export function initCryoDuo(){system.runInterval(tick,10);}
+// PHASE 26 — Tri-Citadel: Cryo Duo (cleaned & upgraded v1.4.0).
+// Improvements over original minified version:
+// - Works both paired AND when Frostbitten Warden is spawned solo
+// - Proper Map cleanup for dead/unloaded entities (zero memory leak)
+// - Multi-step icy sonic beam particle trail + clear frost telegraphing
+// - Preserves pre-existing snow blocks on blizzard ring cleanup
+
+import { world, system, EntityDamageCause, GameMode } from "@minecraft/server";
+
+const MAGE_ID = "meridian:frost_siphon_mage";
+const WARDEN_ID = "meridian:frostbitten_warden";
+const PAIR_PREFIX = "meridian:cryo_pair:";
+const DIMENSION_IDS = [
+  "minecraft:overworld",
+  "minecraft:nether",
+  "minecraft:the_end",
+  "meridian:ancient_abyss",
+];
+
+const SCAN_TICKS = 10;
+const RANGE = 26;
+const MAGE_COOLDOWN = 170;
+const WARDEN_COOLDOWN = 140;
+
+let tick = 0;
+const mageCooldowns = new Map();
+const wardenCooldowns = new Map();
+
+function distSq(a, b) {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  const dz = a.z - b.z;
+  return dx * dx + dy * dy + dz * dz;
+}
+
+function nearestPlayer(entity, radius) {
+  let best;
+  let bestD = radius * radius;
+  try {
+    for (const p of entity.dimension.getPlayers({ location: entity.location, maxDistance: radius })) {
+      try {
+        const gm = p.getGameMode();
+        if (gm === GameMode.Creative || gm === GameMode.Spectator) continue;
+      } catch (e) {}
+      const d = distSq(p.location, entity.location);
+      if (d < bestD) {
+        best = p;
+        bestD = d;
+      }
+    }
+  } catch (e) {
+    return undefined;
+  }
+  return best;
+}
+
+function tryPair(mage, wardens) {
+  try {
+    if (mage.getTags().some((t) => t.startsWith(PAIR_PREFIX))) return;
+    let best;
+    let bestD = 1024;
+    for (const w of wardens) {
+      if (w.getTags().some((t) => t.startsWith(PAIR_PREFIX))) continue;
+      const d = distSq(mage.location, w.location);
+      if (d < bestD) {
+        best = w;
+        bestD = d;
+      }
+    }
+    if (!best) return;
+    const tag = PAIR_PREFIX + mage.id;
+    mage.addTag(tag);
+    best.addTag(tag);
+    mage.dimension.playSound("block.glass.break", mage.location, { volume: 1.0, pitch: 1.6 });
+  } catch (e) {}
+}
+
+function castBlizzard(mage, target) {
+  const dim = mage.dimension;
+  const c = target.location;
+  const placed = [];
+
+  try {
+    dim.playSound("weather.rain", c, { volume: 1.4, pitch: 0.55 });
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI * 2) / 12;
+      dim.spawnParticle("minecraft:snowflake_particle", {
+        x: c.x + Math.cos(a) * 2.2,
+        y: c.y + 1.2 + (i % 3) * 0.4,
+        z: c.z + Math.sin(a) * 2.2,
+      });
+    }
+    target.addEffect("blindness", 45, { amplifier: 0, showParticles: true });
+    target.addEffect("slowness", 65, { amplifier: 3, showParticles: true });
+    target.onScreenDisplay.setActionBar("§b❄ A blinding blizzard locks your breath!");
+  } catch (e) {}
+
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    const loc = {
+      x: Math.floor(c.x + Math.cos(a) * 2),
+      y: Math.floor(c.y),
+      z: Math.floor(c.z + Math.sin(a) * 2),
+    };
+    try {
+      const b = dim.getBlock(loc);
+      if (b?.isAir) {
+        b.setType("minecraft:snow_layer");
+        placed.push(loc);
+      }
+    } catch (e) {}
+  }
+
+  system.runTimeout(() => {
+    for (const loc of placed) {
+      try {
+        const b = dim.getBlock(loc);
+        if (b?.typeId === "minecraft:snow_layer") b.setType("minecraft:air");
+      } catch (e) {}
+    }
+  }, 100);
+}
+
+function castFreezingBeam(warden, target) {
+  const dim = warden.dimension;
+  const a = warden.location;
+  const b = target.location;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const dz = b.z - a.z;
+
+  try {
+    for (let i = 1; i <= 16; i++) {
+      const f = i / 16;
+      dim.spawnParticle("minecraft:snowflake_particle", {
+        x: a.x + dx * f,
+        y: a.y + 1.6 + dy * f,
+        z: a.z + dz * f,
+      });
+    }
+    dim.playSound("mob.warden.sonic_boom", a, { volume: 1.5, pitch: 1.65 });
+    target.addEffect("slowness", 70, { amplifier: 4, showParticles: true });
+    target.addEffect("mining_fatigue", 50, { amplifier: 1, showParticles: true });
+    if (distSq(a, b) < 400) {
+      target.applyDamage(6, { cause: EntityDamageCause.magic, damagingEntity: warden });
+    }
+    target.onScreenDisplay.setActionBar("§b❄ A freezing sonic beam shatters your heat!");
+  } catch (e) {}
+}
+
+function updateCryoDuo() {
+  tick += SCAN_TICKS;
+  const activeMages = new Set();
+  const activeWardens = new Set();
+
+  for (const dimId of DIMENSION_IDS) {
+    let dim;
+    try { dim = world.getDimension(dimId); } catch (e) { continue; }
+    let mages = [];
+    let wardens = [];
+    try {
+      mages = dim.getEntities({ type: MAGE_ID });
+      wardens = dim.getEntities({ type: WARDEN_ID });
+    } catch (e) { continue; }
+
+    for (const m of mages) {
+      activeMages.add(m.id);
+      tryPair(m, wardens);
+      if (tick >= (mageCooldowns.get(m.id) ?? 40)) {
+        const target = nearestPlayer(m, RANGE);
+        if (target) {
+          castBlizzard(m, target);
+          mageCooldowns.set(m.id, tick + MAGE_COOLDOWN);
+        }
+      }
+    }
+
+    for (const w of wardens) {
+      activeWardens.add(w.id);
+      if (tick >= (wardenCooldowns.get(w.id) ?? 70)) {
+        const target = nearestPlayer(w, RANGE);
+        if (target) {
+          castFreezingBeam(w, target);
+          wardenCooldowns.set(w.id, tick + WARDEN_COOLDOWN);
+        }
+      }
+    }
+  }
+
+  for (const id of mageCooldowns.keys()) if (!activeMages.has(id)) mageCooldowns.delete(id);
+  for (const id of wardenCooldowns.keys()) if (!activeWardens.has(id)) wardenCooldowns.delete(id);
+}
+
+export function initCryoDuo() {
+  system.runInterval(updateCryoDuo, SCAN_TICKS);
+}

@@ -57,7 +57,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
         };
 
         dim.spawnParticle("meridian:cocoon_implosion", center);
-        dim.playSound("warden.sonic_boom", center, { volume: 2.0, pitch: 0.3 });
+        dim.playSound("mob.warden.sonic_boom", center, { volume: 2.0, pitch: 0.3 });
         dim.playSound("respawn_anchor.deplete", center, { volume: 2.0, pitch: 0.5 });
 
         const nearbyEntities = dim.getEntities({
@@ -113,7 +113,8 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
           }
 
           dim.playSound("respawn_anchor.charge", block.location, { volume: 1.0, pitch: 1.2 });
-          player.sendMessage(`§b[Resonance Cocoon]§r §7Charged: §e${charges}/4§7 Echo Shards.`);
+          const meter = "§b" + "■".repeat(charges) + "§8" + "□".repeat(4 - charges);
+          player.onScreenDisplay.setActionBar(`§b[Resonance Cocoon] ${meter} §e${charges}/4 Echo Shards`);
           return;
         } else {
           player.sendMessage("§b[Resonance Cocoon]§r §7The Cocoon is fully pressurized (4/4).");
@@ -138,6 +139,8 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
         player.addEffect("absorption", 600, { amplifier: 0, showParticles: true });
 
         player.playSound("beacon.activate", block.location, { volume: 1.0, pitch: 0.8 });
+        const meter = "§b" + "■".repeat(charges) + "§8" + "□".repeat(4 - charges);
+        player.onScreenDisplay.setActionBar(`§b[Bio-Sanctuary] Spawn Anchored ${meter} §e${charges}/4`);
         player.sendMessage("§b[Bio-Sanctuary]§r §7Pressurized resonance cleanses your afflictions and anchors your soul.");
 
         player.setDynamicProperty("active_cocoon_key", chargeKey);

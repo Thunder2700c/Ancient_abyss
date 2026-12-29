@@ -56,7 +56,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
     // Audio-visual reality tear
     dim.spawnParticle("meridian:hollow_receptacle_tear", center);
     dim.playSound("ambient.cave", center, { volume: 2.0, pitch: 0.1 });
-    dim.playSound("warden.sonic_boom", center, { volume: 2.0, pitch: 0.4 });
+    dim.playSound("mob.warden.sonic_boom", center, { volume: 2.0, pitch: 0.4 });
 
     try {
       dim.spawnEntity("minecraft:lightning_bolt", center);

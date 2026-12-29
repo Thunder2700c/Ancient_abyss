@@ -1,9 +1,228 @@
-import { world, system, ItemStack } from "@minecraft/server";
-const M="meridian:rift_arcanist_mage",W="meridian:singularity_warden",S="meridian:inverted_recall_sigil",D=["minecraft:overworld","minecraft:nether","minecraft:the_end","meridian:ancient_abyss"];let t=0;const mc=new Map(),wc=new Map(),sc=new Map();
-function d2(a,b){const x=a.x-b.x,y=a.y-b.y,z=a.z-b.z;return x*x+y*y+z*z;}
-function near(e,r){try{let q,b=r*r;for(const p of e.dimension.getPlayers({location:e.location,maxDistance:r})){const d=d2(p.location,e.location);if(d<b){q=p;b=d;}}return q;}catch(e){return undefined;}}
-function blink(m,p){const a=m.location,b=p.location,dx=a.x-b.x,dz=a.z-b.z,n=Math.hypot(dx,dz)||1,to={x:b.x+dx/n*5,y:b.y,z:b.z+dz/n*5};try{m.dimension.spawnParticle("minecraft:portal",{x:a.x,y:a.y+1,z:a.z});m.teleport(to,{dimension:m.dimension,checkForBlocks:true});m.dimension.spawnParticle("minecraft:portal",{x:to.x,y:to.y+1,z:to.z});m.dimension.playSound("mob.endermen.portal",to,{volume:1.4,pitch:0.7});}catch(e){}}
-function singularity(m,p){const d=m.dimension,c=p.location;try{p.onScreenDisplay.setActionBar("§5A micro-singularity is pulling you inward!");d.playSound("mob.endermen.stare",c,{volume:1.4,pitch:0.6});for(let i=0;i<16;i++){const a=i*Math.PI/8;d.spawnParticle("minecraft:portal",{x:c.x+Math.cos(a)*2.5,y:c.y+1,z:c.z+Math.sin(a)*2.5});}for(const q of d.getPlayers({location:c,maxDistance:7})){const dx=c.x-q.location.x,dz=c.z-q.location.z,n=Math.hypot(dx,dz)||1;q.applyKnockback({x:dx/n,z:dz/n},0.42);q.addEffect("slowness",35,{amplifier:1,showParticles:false});}}catch(e){}}
-function update(){t+=10;for(const id of D){let d;try{d=world.getDimension(id);}catch(e){continue;}let ms=[],ws=[];try{ms=d.getEntities({type:M});ws=d.getEntities({type:W});}catch(e){continue;}for(const m of ms){if(t<(mc.get(m.id)??0))continue;const p=near(m,30);if(!p)continue;if(Math.random()<0.55)blink(m,p);else singularity(m,p);mc.set(m.id,t+200);}for(const w of ws){if(t<(wc.get(w.id)??0))continue;const p=near(w,20);if(!p)continue;const c=w.location;try{d.spawnParticle("minecraft:sonic_explosion",{x:c.x,y:c.y+1.6,z:c.z});d.playSound("mob.warden.sonic_boom",c,{volume:2.1,pitch:0.55});for(const q of d.getPlayers({location:c,maxDistance:20})){const dx=c.x-q.location.x,dz=c.z-q.location.z,n=Math.hypot(dx,dz)||1;q.applyKnockback({x:dx/n,z:dz/n},0.85);q.addEffect("slowness",50,{amplifier:2,showParticles:true});}}catch(e){}wc.set(w.id,t+220);}}}
-function useSigil(p){if(!p||p.typeId!=="minecraft:player")return;const last=sc.get(p.id)??-9999;if(t-last<1200){p.sendMessage("§5[Inverted Recall]§r The sigil is still recharging.");return;}let found;for(const id of D){try{const d=world.getDimension(id);for(const m of d.getEntities({type:M})){const dist=d2(m.location,p.location);if(!found||dist<found.dist)found={m,d,dist};}}catch(e){}}if(!found){p.sendMessage("§5[Inverted Recall]§r No Rift Arcanist answers the sigil.");return;}try{const l=found.m.location;p.teleport({x:l.x+2,y:l.y,z:l.z+2},{dimension:found.d,checkForBlocks:true});found.d.spawnParticle("minecraft:portal",{x:l.x,y:l.y+1,z:l.z});found.d.playSound("mob.endermen.portal",l,{volume:1.8,pitch:0.5});sc.set(p.id,t);}catch(e){p.sendMessage("§c[Inverted Recall]§r The tether failed; try again near a loaded area.");}}
-export function initVoidDuo(){system.runInterval(update,10);world.afterEvents.itemUse.subscribe(e=>{if(e.itemStack?.typeId===S)useSigil(e.source);});world.afterEvents.entityDie.subscribe(e=>{if(e.deadEntity?.typeId!==W)return;try{e.deadEntity.dimension.spawnItem(new ItemStack(S,1),e.deadEntity.location);}catch(err){}});}
+// PHASE 27 — Tri-Citadel: Void Duo + Inverted Recall Sigil (cleaned & upgraded v1.4.0).
+// Improvements over original minified version:
+// - Proper Map cleanup for dead entities (zero memory leak)
+// - Live cooldown countdown display when using Inverted Recall Sigil
+// - Expanding vortex particle ring on Singularity Warden pull roar
+// - Safe portal-blink particle trail + damage/Slowness tuning
+
+import { world, system, ItemStack, EntityDamageCause, GameMode } from "@minecraft/server";
+
+const MAGE_ID = "meridian:rift_arcanist_mage";
+const WARDEN_ID = "meridian:singularity_warden";
+const SIGIL_ID = "meridian:inverted_recall_sigil";
+const DIMENSION_IDS = [
+  "minecraft:overworld",
+  "minecraft:nether",
+  "minecraft:the_end",
+  "meridian:ancient_abyss",
+];
+
+const SCAN_TICKS = 10;
+const MAGE_COOLDOWN = 190;
+const WARDEN_COOLDOWN = 210;
+const SIGIL_COOLDOWN_MS = 60000;
+
+let tick = 0;
+const mageCooldowns = new Map();
+const wardenCooldowns = new Map();
+const sigilReadyAt = new Map();
+
+function distSq(a, b) {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  const dz = a.z - b.z;
+  return dx * dx + dy * dy + dz * dz;
+}
+
+function nearestPlayer(entity, radius) {
+  let best;
+  let bestD = radius * radius;
+  try {
+    for (const p of entity.dimension.getPlayers({ location: entity.location, maxDistance: radius })) {
+      try {
+        const gm = p.getGameMode();
+        if (gm === GameMode.Creative || gm === GameMode.Spectator) continue;
+      } catch (e) {}
+      const d = distSq(p.location, entity.location);
+      if (d < bestD) {
+        best = p;
+        bestD = d;
+      }
+    }
+  } catch (e) {
+    return undefined;
+  }
+  return best;
+}
+
+function blinkMage(mage, target) {
+  const a = mage.location;
+  const b = target.location;
+  const dx = a.x - b.x;
+  const dz = a.z - b.z;
+  const n = Math.hypot(dx, dz) || 1;
+  const to = { x: b.x + (dx / n) * 5.5, y: b.y, z: b.z + (dz / n) * 5.5 };
+  try {
+    for (let i = 0; i < 6; i++) {
+      mage.dimension.spawnParticle("minecraft:portal", { x: a.x, y: a.y + i * 0.3, z: a.z });
+    }
+    mage.teleport(to, { dimension: mage.dimension, checkForBlocks: true });
+    for (let i = 0; i < 6; i++) {
+      mage.dimension.spawnParticle("minecraft:portal", { x: to.x, y: to.y + i * 0.3, z: to.z });
+    }
+    mage.dimension.playSound("mob.endermen.portal", to, { volume: 1.4, pitch: 0.7 });
+  } catch (e) {}
+}
+
+function castSingularity(mage, target) {
+  const dim = mage.dimension;
+  const c = target.location;
+  try {
+    target.onScreenDisplay.setActionBar("§5✦ A micro-singularity drags you inward!");
+    dim.playSound("mob.endermen.stare", c, { volume: 1.4, pitch: 0.6 });
+    for (let i = 0; i < 16; i++) {
+      const a = (i * Math.PI) / 8;
+      dim.spawnParticle("minecraft:portal", {
+        x: c.x + Math.cos(a) * 2.6,
+        y: c.y + 1.0,
+        z: c.z + Math.sin(a) * 2.6,
+      });
+    }
+    for (const q of dim.getPlayers({ location: c, maxDistance: 8 })) {
+      try {
+        if (q.getGameMode() === GameMode.Creative || q.getGameMode() === GameMode.Spectator) continue;
+      } catch (e) {}
+      const dx = c.x - q.location.x;
+      const dz = c.z - q.location.z;
+      const n = Math.hypot(dx, dz) || 1;
+      q.applyKnockback({ x: dx / n, z: dz / n }, 0.48);
+      q.addEffect("slowness", 45, { amplifier: 1, showParticles: false });
+    }
+  } catch (e) {}
+}
+
+function castGravityRoar(warden) {
+  const dim = warden.dimension;
+  const c = warden.location;
+  try {
+    dim.spawnParticle("minecraft:sonic_explosion", { x: c.x, y: c.y + 1.8, z: c.z });
+    dim.playSound("mob.warden.sonic_boom", c, { volume: 2.0, pitch: 0.52 });
+    for (let i = 0; i < 20; i++) {
+      const a = (i * Math.PI * 2) / 20;
+      dim.spawnParticle("minecraft:portal", {
+        x: c.x + Math.cos(a) * 4.5,
+        y: c.y + 1.4,
+        z: c.z + Math.sin(a) * 4.5,
+      });
+    }
+    for (const q of dim.getPlayers({ location: c, maxDistance: 20 })) {
+      try {
+        if (q.getGameMode() === GameMode.Creative || q.getGameMode() === GameMode.Spectator) continue;
+      } catch (e) {}
+      const dx = c.x - q.location.x;
+      const dz = c.z - q.location.z;
+      const n = Math.hypot(dx, dz) || 1;
+      q.applyKnockback({ x: dx / n, z: dz / n }, 0.9);
+      q.addEffect("slowness", 55, { amplifier: 2, showParticles: true });
+      q.applyDamage(4, { cause: EntityDamageCause.magic, damagingEntity: warden });
+      q.onScreenDisplay.setActionBar("§5✦ Singularity roar pulls you toward the core!");
+    }
+  } catch (e) {}
+}
+
+function useSigil(player) {
+  if (!player || player.typeId !== "minecraft:player") return;
+  const now = Date.now();
+  const ready = sigilReadyAt.get(player.id) ?? 0;
+  if (now < ready) {
+    const secs = Math.ceil((ready - now) / 1000);
+    player.onScreenDisplay.setActionBar(`§5[Inverted Recall] §7Recharging — §f${secs}s§7 left`);
+    return;
+  }
+
+  let found;
+  for (const id of DIMENSION_IDS) {
+    try {
+      const d = world.getDimension(id);
+      for (const m of d.getEntities({ type: MAGE_ID })) {
+        const dist = distSq(m.location, player.location);
+        if (!found || dist < found.dist) found = { m, d, dist };
+      }
+    } catch (e) {}
+  }
+
+  if (!found) {
+    player.sendMessage("§5[Inverted Recall]§r §7No Rift Arcanist answers the sigil (none loaded).");
+    return;
+  }
+
+  try {
+    const l = found.m.location;
+    player.teleport({ x: l.x + 2, y: l.y, z: l.z + 2 }, { dimension: found.d, checkForBlocks: true });
+    found.d.spawnParticle("minecraft:portal", { x: l.x, y: l.y + 1, z: l.z });
+    found.d.playSound("mob.endermen.portal", l, { volume: 1.8, pitch: 0.5 });
+    sigilReadyAt.set(player.id, now + SIGIL_COOLDOWN_MS);
+    player.onScreenDisplay.setActionBar("§5✦ The sigil tears you to the Rift Arcanist's threshold!");
+  } catch (e) {
+    player.sendMessage("§c[Inverted Recall]§r §7The tether failed; try again near a loaded area.");
+  }
+}
+
+function updateVoidDuo() {
+  tick += SCAN_TICKS;
+  const activeMages = new Set();
+  const activeWardens = new Set();
+
+  for (const id of DIMENSION_IDS) {
+    let dim;
+    try { dim = world.getDimension(id); } catch (e) { continue; }
+    let mages = [];
+    let wardens = [];
+    try {
+      mages = dim.getEntities({ type: MAGE_ID });
+      wardens = dim.getEntities({ type: WARDEN_ID });
+    } catch (e) { continue; }
+
+    for (const m of mages) {
+      activeMages.add(m.id);
+      if (tick >= (mageCooldowns.get(m.id) ?? 50)) {
+        const target = nearestPlayer(m, 30);
+        if (target) {
+          if (Math.random() < 0.52) blinkMage(m, target);
+          else castSingularity(m, target);
+          mageCooldowns.set(m.id, tick + MAGE_COOLDOWN);
+        }
+      }
+    }
+
+    for (const w of wardens) {
+      activeWardens.add(w.id);
+      if (tick >= (wardenCooldowns.get(w.id) ?? 80)) {
+        const target = nearestPlayer(w, 20);
+        if (target) {
+          castGravityRoar(w);
+          wardenCooldowns.set(w.id, tick + WARDEN_COOLDOWN);
+        }
+      }
+    }
+  }
+
+  for (const id of mageCooldowns.keys()) if (!activeMages.has(id)) mageCooldowns.delete(id);
+  for (const id of wardenCooldowns.keys()) if (!activeWardens.has(id)) wardenCooldowns.delete(id);
+}
+
+export function initVoidDuo() {
+  system.runInterval(updateVoidDuo, SCAN_TICKS);
+  world.afterEvents.itemUse.subscribe((e) => {
+    if (e.itemStack?.typeId === SIGIL_ID) useSigil(e.source);
+  });
+  world.afterEvents.entityDie.subscribe((e) => {
+    if (e.deadEntity?.typeId !== WARDEN_ID) return;
+    try {
+      e.deadEntity.dimension.spawnItem(new ItemStack(SIGIL_ID, 1), e.deadEntity.location);
+    } catch (err) {}
+  });
+  world.afterEvents.playerLeave.subscribe((e) => {
+    sigilReadyAt.delete(e.playerId);
+  });
+}

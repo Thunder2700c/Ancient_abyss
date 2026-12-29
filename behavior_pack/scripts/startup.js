@@ -21,6 +21,7 @@ import { initBrokenSurvivor } from "./broken_survivor.js";
 import { initHerobrine, registerHerobrineCommands } from "./herobrine.js";
 import { initAbyssStructures, registerStructureCommands } from "./structures/abyss_structures.js";
 import { initStoryDirector, registerStoryCommands } from "./story_director.js";
+import { initBossHud } from "./boss_hud.js";
 import { initPaddedTreads } from "./padded_treads.js";
 
 // These modules register block/item event handlers or scheduled gameplay systems on import.
@@ -61,3 +62,4 @@ initBrokenSurvivor();
 initHerobrine();
 initAbyssStructures();
 initStoryDirector();
+initBossHud();
