@@ -33,6 +33,10 @@
       "light_color": [92, 218, 255],
       "light_type": "point_light"
     },
+    "meridian:null_core_block": {
+      "light_color": [118, 176, 255],
+      "light_type": "point_light"
+    },
     "meridian:glow_polyps": {
       "light_color": [64, 236, 216],
       "light_type": "static_light"

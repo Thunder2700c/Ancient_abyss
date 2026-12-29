@@ -30,6 +30,7 @@ tile.meridian:gloom_door.name=Petrified Gloom Door
 tile.meridian:glow_polyps.name=Glow-Polyps
 tile.meridian:tendril_coral.name=Tendril Coral
 tile.meridian:void_lantern.name=Void Lantern
+tile.meridian:null_core_block.name=Slotted Null Core
 tile.meridian:resonance_ward.name=Resonance Ward
 tile.meridian:resonance_cocoon.name=Resonance Cocoon
 tile.meridian:harmonic_pylon.name=Resonant Village Pylon

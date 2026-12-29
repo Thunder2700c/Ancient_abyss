@@ -64,6 +64,9 @@
     "void_lantern": {
       "textures": "textures/blocks/void_lantern"
     },
+    "null_core_block": {
+      "textures": "textures/blocks/null_core_block"
+    },
     "resonance_ward_top": {
       "textures": "textures/blocks/resonance_ward_top"
     },

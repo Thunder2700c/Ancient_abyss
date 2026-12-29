@@ -67,6 +67,9 @@
   "meridian:void_lantern": {
     "sound": "glass"
   },
+  "meridian:null_core_block": {
+    "sound": "amethyst_block"
+  },
   "meridian:resonance_ward": {
     "sound": "deepslate"
   },

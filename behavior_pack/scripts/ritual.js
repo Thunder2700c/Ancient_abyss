@@ -2,8 +2,8 @@
 // PHASE 8 - Portal ritual ignition.
 //
 // HOW IT WORKS (engineering decisions, the PRD leaves the mechanics open)
-// - Slot a Null Core: use meridian:null_core on a minecraft:chiseled_deepslate pedestal. The core is shown as an
-//   amethyst cluster on top of the pedestal and recorded in a world dynamic property (validated again at ignition).
+// - Slot a Null Core: use meridian:null_core on a minecraft:chiseled_deepslate pedestal. The core is shown as a
+//   custom glowing meridian:null_core_block on top of the pedestal and recorded in a world dynamic property.
 // - Place a minecraft:dragon_egg on top of meridian:sculk_altar (or right-click the altar/egg, or slot the last core).
 // - Ignition needs: egg on the altar, 4 slotted pedestals within 12 blocks of the altar, and a Reinforced Deepslate
 //   gate within 40 blocks: the Ancient City reinforced-deepslate frame, exactly 22 blocks wide x 8 blocks tall
@@ -38,7 +38,7 @@ import { portalPermutation } from "./transit.js";
 const ALTAR_ID = "meridian:sculk_altar";
 const PEDESTAL_ID = "minecraft:chiseled_deepslate";
 const CORE_ITEM = "meridian:null_core";
-const CORE_MARKER = "minecraft:amethyst_cluster";
+const CORE_MARKER = "meridian:null_core_block";
 const EGG_ID = "minecraft:dragon_egg";
 const FRAME_ID = "minecraft:reinforced_deepslate";
 const PORTAL_ID = "meridian:abyssal_portal";

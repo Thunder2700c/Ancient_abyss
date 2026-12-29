@@ -7,12 +7,16 @@
    - **Behavior Pack:** `Ancient Abyss BP` (`1.4.0`)
    - **Resource Pack:** `Ancient Abyss RP` (`1.4.0`)
    - **Experiments → Beta APIs: ON** (required for `@minecraft/server` `beta` and custom dimension script systems).
+   - **Video → Graphics Mode → Vibrant Visuals** (recommended — activates `64×64` PBR normal/MERS maps, ACES tone mapping, soft shadows, water caustics, and colored local lights).
 
-### UI, Loading Screen & Mechanics Overhaul (`v1.4.0`)
-- [ ] **Custom Abyss Loading Screen**: custom widescreen chasm artwork, `THE ANCIENT ABYSS` header, glowing cyan→violet progress bar (`progress_screen.json`), custom loading tips (`loading_messages.json`), and custom main menu splashes (`splashes.json`).
-- [ ] **Live Boss HUD Bar**: approaching any custom boss displays a color-coded live HP bar on the action bar (with Totem count on Broken Survivor & `[Glitch Barrier]` status on Herobrine).
-- [ ] **Harmonic Barter UI**: trust gauge bar, tier badges, item icons on every button, "How to Earn Trust" sub-screen, and amethyst particle bursts on Pylon donations.
-- [ ] **Echo Shard Portal Fix**: Echo Shard fallback transit now works on the real **vanilla `22×8` Ancient City gate** (as well as `30×30`).
+### Final `v1.4.0` Release Highlights
+- [ ] **`64×64` AI PBR Block Overhaul + True-PNG Pack Icon**: 41 AI-sourced `64×64` block textures (`40` terrain/shrine/door/lantern/coral/ore blocks + new custom **`meridian:null_core_block`**) + untouched `16×512` `abyssal_portal.png` flipbook, all with `*.texture_set.json`, Sobel `_normal.png`, and 4-channel `_mers.png`. Crisp `64×64` `null_core.png` item icon and `256×256` true-PNG `pack_icon.png`.
+- [ ] **Vibrant Visuals (Prizma Visuals 2.0–inspired Shading)**: `"capabilities": ["pbr"]`, global + Abyss `lighting/`, `atmospherics/`, `color_grading/` (ACES), `shadows/global.json` (`soft_shadows`), `water/` (caustics), and `local_lighting/local_lighting.json` colored point lights wired via `ancient_abyss_biome.client_biome.json`.
+- [ ] **Ready-Made Ancient City Ritual Shrine & `Ancient Abyss Codex` Guidebook**: approaching an untouched Overworld `22×8` Ancient City gate automatically generates `1× meridian:sculk_altar` + `4× minecraft:chiseled_deepslate` pedestals (`±4, ±4`) in front of it; slotting a `meridian:null_core` now places the glowing **`meridian:null_core_block`** (replacing the amethyst cluster placeholder). New players receive the interactive **`Ancient Abyss Codex`** book (or run `/meridian:guide` anytime).
+- [ ] **Custom Abyss Loading Screen**: custom widescreen chasm artwork, `THE ANCIENT ABYSS` header, glowing cyan→violet progress bar (`progress_screen.json`), custom loading tips (`loading_messages.json`), and 28 custom main menu splashes (`splashes.json`).
+- [ ] **Live Boss HUD Bar**: approaching any custom boss displays a color-coded live HP bar on the action bar (with Totem count + `[Axe]`/`[Sword]` on Broken Survivor & `[Glitch Barrier]` status on Herobrine).
+- [ ] **Harmonic Barter UI**: trust gauge bar, tier badges, item icons on every button, "How to Earn Trust" sub-screen, and particle bursts on Pylon donations.
+- [ ] **Echo Shard Portal Fix**: Echo Shard fallback transit works on the real **vanilla `22×8` Ancient City gate** (as well as `30×30`).
 - [ ] **Cryo & Void Duo Rewrite**: clean solo Frostbitten Warden beam fallback, proper Map cleanup, multi-particle beams/vortex ring, and live Sigil cooldown timer.
 - [ ] **Resonance Cocoon & Hollow Receptacle**: fixed `mob.warden.sonic_boom` sound ID + visual charge meter `[■■■□]`.
 
@@ -28,7 +32,7 @@
 
 ### Core Dimension & Progression (Phases 1–21)
 - [ ] Pack imports cleanly with zero manifest or JSON warnings in Content Log.
-- [ ] Portal ritual (4 Null Cores + Dragon Egg on Sculk Altar inside 30×30 Reinforced Deepslate frame) opens `meridian:abyssal_portal` — or right-click Reinforced Deepslate with an Echo Shard to test fallback transit.
+- [ ] Portal ritual (4 Null Cores slotted into `meridian:null_core_block` on the 4 Chiseled Deepslate pedestals + Dragon Egg on Sculk Altar inside the vanilla `22×8` Ancient City Reinforced Deepslate frame) opens `meridian:abyssal_portal` — or right-click Reinforced Deepslate with an Echo Shard to test fallback transit.
 - [ ] Landing platform generates at `Y=32` in `meridian:ancient_abyss`; ceiling stays enclosed with fractured slate/gloom roots and strata transition smoothly.
 - [ ] Abyssal Silt slows walking without Depth Strider / Abyssalite boots; Sulfuric Basalt damages players not sneaking.
 - [ ] Resonance Cocoon sets spawn in the Abyss with Echo Shard charges and implodes outside the Abyss.
@@ -42,8 +46,8 @@
 - [ ] **Void Duo** (`rift_arcanist_mage` + `singularity_warden`): floating void-shard warden with event-horizon core + rift orb staff mage; blink/pull attacks and `meridian:inverted_recall_sigil` drop.
 
 ### Endgame Boss Gauntlet & Loop (Phases 28–30)
-- [ ] **Broken Survivor** (`meridian:broken_survivor`): scarred armored model with battleaxe, shield & crimson cloak; pops 2 Totems (3 lives), raises shield in parry pose, uses axe crit / pearl flank / splash potion / temp cobweb / temp lava, kneels at `<10%` HP on final life and shows ultimatum menu (**Walk Away Alive** vs **Enter the Archway**).
-- [ ] **Herobrine** (`meridian:herobrine`): classic Steve silhouette with stark glowing white eyes; passive on spawn, immune to TNT/fire/lava/fall, tracks Spectator/Adventure players and grants **Specter's Clarity** after 10s quiet observation.
+- [ ] **Broken Survivor** (`meridian:broken_survivor`): custom `128×64` survivor skin with 3D `hat` hair/bandage wrap, switches live between **`meridian:abyssalite_axe`** (heavy shield-break cleave) and **`meridian:abyssalite_sword`** (rapid 2-hit combo), carries an offhand **`minecraft:shield`**, pops **3 Totems of Undying** (4 lives total), parries, uses pearl flank / splash potion / temp cobweb / temp lava, kneels at `<10%` HP on final life and shows branching lore + ultimatum menu (**Walk Away Alive** vs **Enter the Archway**).
+- [ ] **Herobrine** (`meridian:herobrine`): OG transparent `64×32` Steve skin with stark glowing white eyes + Actions & Stuff–inspired fluid `idle`, banked `glide`, combat twitch `look`, and arms-skyward `cast` pose; passive on spawn, immune to TNT/fire/lava/fall, tracks Spectator/Adventure players and grants **Specter's Clarity** after 10s quiet observation.
 - [ ] **Survival Fight**: rigid zero-leg-swing glide, stutter teleports, 80% Glitch Barrier (verify Abyssalite sword/tools bypass it!), redstone torch ring lightning, temp 3×3 cobble cages, 3 phantom clones below 30% HP.
 - [ ] **Creative Godbreaker**: hitting Herobrine in Creative freezes the attacker mid-air, forces Survival, deals 500 void damage, and locks Creative for **that player only** for 48 real-world hours.
 - [ ] **Anti-Cheat Firewall Test Commands**: during combat, test `/meridian:test_kill`, `/meridian:test_tp`, `/meridian:test_give` (and chat `!kill`/`!tp`/`!give`).
