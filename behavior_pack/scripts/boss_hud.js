@@ -70,7 +70,7 @@ function updateBossHud() {
         const sealed = closest.getDynamicProperty("meridian:survivor_sealed") === true ? " §e[SEALED]" : "";
         suffix = (totems > 0 ? ` §e(${totems} Totem${totems === 1 ? "" : "s"})` : " §7(Final Life)") + weapon + sealed;
       } else if (closest.typeId === "meridian:herobrine") {
-        const inCombat = world.getDynamicProperty("herobrine_in_combat") === true;
+        const inCombat = closest.getDynamicProperty("meridian:hb_in_combat") === true;
         if (!inCombat) {
           suffix = " §7[Watching]";
         } else {

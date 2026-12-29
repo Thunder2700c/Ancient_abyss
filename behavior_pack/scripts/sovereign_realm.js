@@ -120,7 +120,9 @@ export async function ensureSovereignOriginBuilt(dim) {
       world.setDynamicProperty("herobrine_alive", true);
       world.setDynamicProperty("herobrine_in_combat", false);
       const hb = dim.spawnEntity("meridian:herobrine", { x: 0.5, y: 1, z: 0.5 });
+      try { hb.triggerEvent("meridian:set_real_boss"); } catch (e) {}
       try { hb.triggerEvent("meridian:set_neutral"); } catch (e) {}
+      try { hb.setDynamicProperty("meridian:hb_in_combat", false); } catch (e) {}
     }
     daisReady = true;
   } finally {

@@ -132,7 +132,23 @@ function setBossProps(boss, st) {
     boss.setDynamicProperty("meridian:hb_phase", st.phase);
     boss.setDynamicProperty("meridian:hb_flying", st.flying);
     boss.setDynamicProperty("meridian:hb_sealed", st.sealedUntil > tick);
+    boss.setDynamicProperty("meridian:hb_in_combat", st.inCombat);
   } catch (e) {}
+}
+
+// Per-player proximity check eliminates multiplayer world-global combat flag races!
+export function isPlayerInHerobrineCombat(player) {
+  if (!player?.isValid) return false;
+  try {
+    const bosses = player.dimension.getEntities({
+      type: HEROBRINE_ID,
+      location: player.location,
+      maxDistance: 96,
+    });
+    return bosses.some((b) => !isClone(b) && b.getDynamicProperty("meridian:hb_in_combat") === true);
+  } catch (e) {
+    return false;
+  }
 }
 
 function activateVoidSeal(boss, st, durationTicks, msg) {
@@ -577,7 +593,7 @@ function updateBoss(boss) {
     st.clonesSpawned = false;
     cleanupClones(boss);
     setFlightMode(boss, st, false);
-    world.setDynamicProperty("herobrine_in_combat", false);
+    setBossProps(boss, st);
     triggerEventSafe(boss, "meridian:set_neutral");
     return;
   }
@@ -772,7 +788,7 @@ export function registerHerobrineCommands(customCommandRegistry) {
     },
     (origin) => {
       const p = origin.sourceEntity;
-      if (p?.typeId === "minecraft:player" && world.getDynamicProperty("herobrine_in_combat") === true) {
+      if (p?.typeId === "minecraft:player" && isPlayerInHerobrineCombat(p)) {
         system.run(() => punishTp(p));
       }
       return { status: CustomCommandStatus.Success, message: "Teleport checked." };
@@ -787,7 +803,7 @@ export function registerHerobrineCommands(customCommandRegistry) {
     },
     (origin) => {
       const p = origin.sourceEntity;
-      if (p?.typeId === "minecraft:player" && world.getDynamicProperty("herobrine_in_combat") === true) {
+      if (p?.typeId === "minecraft:player" && isPlayerInHerobrineCombat(p)) {
         system.run(() => punishGive(p));
       }
       return { status: CustomCommandStatus.Success, message: "Give checked." };
@@ -849,7 +865,6 @@ export function initHerobrine() {
       if (!st.inCombat) {
         st.inCombat = true;
         st.nextSeal = tick + 140;
-        world.setDynamicProperty("herobrine_in_combat", true);
         setBossProps(hurt, st);
         system.run(() => {
           if (hurt.isValid) {
@@ -925,7 +940,7 @@ export function initHerobrine() {
       world.beforeEvents.chatSend.subscribe((event) => {
         const msg = event.message.trim().toLowerCase();
         const player = event.sender;
-        const inCombat = world.getDynamicProperty("herobrine_in_combat") === true;
+        const inCombat = isPlayerInHerobrineCombat(player);
         if (!inCombat && !isCheatLocked(player)) return;
         if (msg.startsWith("!kill") || msg.startsWith("/kill")) {
           event.cancel = true;
@@ -948,8 +963,8 @@ export function initHerobrine() {
       const loc = dead.location;
       cleanupClones(dead);
       bossState.delete(dead.id);
+      try { dead.setDynamicProperty("meridian:hb_in_combat", false); } catch (e) {}
       world.setDynamicProperty("herobrine_alive", false);
-      world.setDynamicProperty("herobrine_in_combat", false);
       setAbyssConquered(true);
       try {
         dim.spawnParticle("minecraft:sonic_explosion", { x: loc.x, y: loc.y + 1, z: loc.z });

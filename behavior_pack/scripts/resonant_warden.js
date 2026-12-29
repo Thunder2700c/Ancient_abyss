@@ -247,12 +247,13 @@ function followOwner(warden, owner) {
   }
 
   if (horizontalDistance > FOLLOW_START_DISTANCE) {
-    const strength = Math.min(0.45, 0.12 + (horizontalDistance - FOLLOW_START_DISTANCE) * 0.018);
+    const speed = Math.min(0.32, 0.14 + (horizontalDistance - FOLLOW_START_DISTANCE) * 0.012);
     try {
-      warden.applyKnockback(
-        { x: dx / horizontalDistance, z: dz / horizontalDistance },
-        strength
-      );
+      warden.applyImpulse({
+        x: (dx / horizontalDistance) * speed,
+        y: 0.0,
+        z: (dz / horizontalDistance) * speed
+      });
     } catch (error) {
       // The navigation system can reject a push while the entity is changing state.
     }
@@ -279,8 +280,8 @@ function pulse(warden, hostiles) {
       const dz = target.z - origin.z;
       const distance = Math.hypot(dx, dz) || 1;
       hostile.applyKnockback(
-        { x: dx / distance, z: dz / distance },
-        1.35
+        { x: (dx / distance) * 1.1, z: (dz / distance) * 1.1 },
+        0.32
       );
       hostile.applyDamage(10, { cause: EntityDamageCause.magic, damagingEntity: warden });
       hostile.addEffect("slowness", 60, { amplifier: 1, showParticles: false });

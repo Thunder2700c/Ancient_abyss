@@ -363,6 +363,7 @@ function enterYieldState(survivor, attacker) {
   if (st.yielding) return;
   st.yielding = true;
   st.parryUntil = 0;
+  try { survivor.setDynamicProperty("meridian:survivor_mode", "yield"); } catch (e) {}
   setMode(survivor, "meridian:set_yield");
   world.setDynamicProperty("survivor_yielded", true);
   world.setDynamicProperty("meridian:survivor_waiting", false);
@@ -425,6 +426,7 @@ function openPreFightMenu(player, survivor) {
         player.sendMessage(`${CENSORED_NAME}§r: §7"Take your time. Tap that §bResonance Cocoon§7 first... if you fall, it pulls you back right here."`);
       } else if (res.selection === 3) {
         world.setDynamicProperty("meridian:survivor_waiting", false);
+        try { survivor.setDynamicProperty("meridian:survivor_mode", "combat"); } catch (e) {}
         const st = getState(survivor);
         st.yielding = false;
         setMode(survivor, "meridian:set_combat");
@@ -522,7 +524,9 @@ async function crossArchwayToHerobrine(player, survivor) {
       world.setDynamicProperty("herobrine_alive", true);
       world.setDynamicProperty("herobrine_in_combat", false);
       const hb = dim.spawnEntity(HEROBRINE_ID, bossPos);
+      try { hb.triggerEvent("meridian:set_real_boss"); } catch (err) {}
       hb.triggerEvent("meridian:set_neutral");
+      try { hb.setDynamicProperty("meridian:hb_in_combat", false); } catch (err) {}
     }
   } catch (e) {
     console.warn("[Ancient Abyss] Could not spawn Herobrine past archway: " + e);
@@ -807,8 +811,30 @@ function updateSurvivor(survivor) {
   const st = getState(survivor);
   const health = survivor.getComponent(EntityComponentTypes.Health);
 
+  // Sync amnesiac loop resets via atomic meridian:loop_generation (prevents multiplayer flag races!)
+  const loopGen = Number(world.getDynamicProperty("meridian:loop_generation")) || 0;
+  const seenGen = Number(survivor.getDynamicProperty("meridian:survivor_reset_gen")) || 0;
+  if (seenGen !== loopGen) {
+    try { survivor.setDynamicProperty("meridian:survivor_reset_gen", loopGen); } catch (e) {}
+    st.yielding = false;
+    st.gapsLeft = MAX_GAPS_PER_LIFE;
+    st.threatMap.clear();
+    st.squadWarned = false;
+    survivor.setDynamicProperty(LIVES_PROP, MAX_TOTEMS);
+    try { survivor.setDynamicProperty("meridian:survivor_mode", "waiting"); } catch (e) {}
+    if (health) health.setCurrentValue(health.effectiveMax);
+    setMode(survivor, "meridian:set_yield");
+    greetedPlayers.clear();
+  }
+
+  let localMode = survivor.getDynamicProperty("meridian:survivor_mode");
+  if (typeof localMode !== "string") {
+    localMode = world.getDynamicProperty("meridian:survivor_waiting") === true ? "waiting" : (st.yielding ? "yield" : "combat");
+    try { survivor.setDynamicProperty("meridian:survivor_mode", localMode); } catch (e) {}
+  }
+
   // Passive-first camp guard mode: he waits peacefully by the campfire & charged Resonance Cocoon!
-  const waitingForChallenge = world.getDynamicProperty("meridian:survivor_waiting") === true && !st.yielding;
+  const waitingForChallenge = localMode === "waiting" && !st.yielding;
   if (waitingForChallenge) {
     setMode(survivor, "meridian:set_yield");
     const target = nearestTarget(survivor, SCAN_RADIUS);
@@ -830,17 +856,8 @@ function updateSurvivor(survivor) {
     return;
   }
 
-  // Sync amnesiac loop reset from Hollow Receptacle
-  const globalYielded = world.getDynamicProperty("survivor_yielded") === true;
-  if (!globalYielded && st.yielding) {
-    st.yielding = false;
-    survivor.setDynamicProperty(LIVES_PROP, MAX_TOTEMS);
-    if (health) health.setCurrentValue(health.effectiveMax);
-    setMode(survivor, "meridian:set_combat");
-    greetedPlayers.clear();
-  }
-
-  if (st.yielding) {
+  if (st.yielding || localMode === "yield") {
+    st.yielding = true;
     setMode(survivor, "meridian:set_yield");
     return;
   }
@@ -1038,7 +1055,8 @@ export function initBrokenSurvivor() {
       const attacker = event.damageSource.damagingEntity;
 
       // If waiting passively at camp and player attacks first, immediately start the duel!
-      if (world.getDynamicProperty("meridian:survivor_waiting") === true && attacker?.typeId === "minecraft:player") {
+      if (hurt.getDynamicProperty("meridian:survivor_mode") === "waiting" && attacker?.typeId === "minecraft:player") {
+        try { hurt.setDynamicProperty("meridian:survivor_mode", "combat"); } catch (e) {}
         world.setDynamicProperty("meridian:survivor_waiting", false);
         setMode(hurt, "meridian:set_combat");
         try {
@@ -1158,7 +1176,7 @@ export function initBrokenSurvivor() {
     world.beforeEvents.playerInteractWithEntity.subscribe((event) => {
       if (event.target.typeId !== SURVIVOR_ID) return;
       const st = getState(event.target);
-      const waiting = world.getDynamicProperty("meridian:survivor_waiting") === true;
+      const waiting = event.target.getDynamicProperty("meridian:survivor_mode") === "waiting";
       if (!st.yielding && !waiting) return;
       event.cancel = true;
       const player = event.player;
