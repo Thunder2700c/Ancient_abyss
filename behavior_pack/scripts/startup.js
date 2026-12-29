@@ -28,6 +28,7 @@ import { registerGloomDoorComponent } from "./gloom_door.js";
 import { initConvergence } from "./convergence.js";
 import { initLivingAbyss } from "./living_abyss.js";
 import { initCutscenes } from "./cutscenes.js";
+import { initSovereignRealm } from "./sovereign_realm.js";
 
 // These modules register block/item event handlers or scheduled gameplay systems on import.
 import "./abyssal_silt.js";
@@ -73,3 +74,4 @@ initGuidebook();
 initConvergence();
 initLivingAbyss();
 initCutscenes();
+initSovereignRealm();

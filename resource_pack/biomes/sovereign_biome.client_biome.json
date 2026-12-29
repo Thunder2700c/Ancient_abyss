@@ -1,0 +1,31 @@
+{
+  "format_version": "1.21.130",
+  "minecraft:client_biome": {
+    "description": {
+      "identifier": "meridian:sovereign_biome"
+    },
+    "components": {
+      "minecraft:sky_color": {
+        "sky_color": "#161006"
+      },
+      "minecraft:fog_appearance": {
+        "fog_identifier": "meridian:sovereign_fog"
+      },
+      "minecraft:water_appearance": {
+        "surface_color": "#261b08"
+      },
+      "minecraft:atmosphere_identifier": {
+        "atmosphere_identifier": "meridian:sovereign_atmosphere"
+      },
+      "minecraft:lighting_identifier": {
+        "lighting_identifier": "meridian:sovereign_lighting"
+      },
+      "minecraft:water_identifier": {
+        "water_identifier": "meridian:abyss_water"
+      },
+      "minecraft:color_grading_identifier": {
+        "color_grading_identifier": "meridian:sovereign_color_grading"
+      }
+    }
+  }
+}

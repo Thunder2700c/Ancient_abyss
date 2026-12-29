@@ -357,15 +357,15 @@ function scanStoryProgress() {
             });
           } else if (lm.kind === "herobrine") {
             playStorySequence(player, {
-              title: "§4§l. . .",
-              subtitle: "§8\"He does not blink. Do not strike first.\"",
+              title: "§6§lTHE GOLDEN FOLD",
+              subtitle: "§8\"He conquered the Abyss to keep the surface safe.\"",
               sound: "ambient.cave",
               pitch: 0.25,
               stay: 90,
               lines: [
-                [0, "§4§l━━━━━━━━━━ FINAL ACT: THE HOLLOW THRONE ━━━━━━━━━━"],
-                [45, "§7Observe quietly in Adventure/Spectator for §bSpecter's Clarity§7. Strike in Survival only with §bAbyssalite§7 in hand."],
-                [115, "§4§oNever test Him in Creative... and never cheat inside His hall."],
+                [0, "§6§l━━━━━━━━━━ FINAL ACT: THE SOVEREIGN SANCTUM ━━━━━━━━━━"],
+                [45, "§7This isn't another world — it is the same Abyss, folded behind gold. He sealed its gates from the Overworld & Nether and now rests ahead."],
+                [115, "§7Observe quietly in Adventure/Spectator for §bSpecter's Clarity§7. Strike in Survival only with §bAbyssalite§7 in hand."],
               ],
             });
           }

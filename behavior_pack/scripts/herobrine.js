@@ -57,6 +57,7 @@ const DIMENSION_IDS = [
   "minecraft:nether",
   "minecraft:the_end",
   "meridian:ancient_abyss",
+  "meridian:sovereign_realm",
 ];
 
 const IMMUNE_CAUSES = new Set([
@@ -351,7 +352,11 @@ function punishTp(player) {
   try {
     const dest = bosses.length > 0 && Math.random() < 0.65
       ? { x: bosses[0].location.x + 1.5, y: bosses[0].location.y, z: bosses[0].location.z + 1.5 }
-      : { x: player.location.x, y: dim.id === "meridian:ancient_abyss" ? -62 : player.location.y - 24, z: player.location.z };
+      : {
+          x: player.location.x,
+          y: dim.id === "meridian:ancient_abyss" ? -62 : (dim.id === "meridian:sovereign_realm" ? -24 : player.location.y - 24),
+          z: player.location.z,
+        };
     player.teleport(dest, { dimension: dim, checkForBlocks: false });
     dim.playSound("mob.endermen.portal", dest, { volume: 1.6, pitch: 0.3 });
     player.sendMessage("§4[Firewall]§r §cCoordinates inverted.");

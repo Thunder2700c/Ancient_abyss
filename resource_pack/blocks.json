@@ -132,5 +132,11 @@
   },
   "meridian:herobrine_trophy": {
     "sound": "deepslate"
+  },
+  "meridian:sovereign_frame": {
+    "sound": "deepslate"
+  },
+  "meridian:sovereign_portal": {
+    "sound": "glass"
   }
 }

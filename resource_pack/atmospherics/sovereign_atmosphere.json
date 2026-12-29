@@ -1,0 +1,20 @@
+{
+  "format_version": "1.26.20",
+  "minecraft:atmosphere_settings": {
+    "description": {
+      "identifier": "meridian:sovereign_atmosphere"
+    },
+    "horizon_blend_stops": {
+      "min": 0.0,
+      "start": 0.1,
+      "mie_start": 0.0,
+      "max": 0.6
+    },
+    "rayleigh_strength": 0.0,
+    "sun_mie_strength": 0.0,
+    "moon_mie_strength": 0.0,
+    "sun_glare_shape": 16.0,
+    "sky_zenith_color": "#120d05",
+    "sky_horizon_color": "#261a0a"
+  }
+}

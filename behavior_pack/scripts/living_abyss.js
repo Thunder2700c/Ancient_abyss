@@ -1,9 +1,9 @@
 // behavior_pack/scripts/living_abyss.js
-// v1.6.0 Living Abyss Ecology & Strict Safe-Zone Enforcement:
+// v2.0.0 Living Abyss Ecology & Strict Safe-Zone Enforcement:
 // - Echo Dwellers live EXCLUSIVELY inside safe, monster-free medieval villages (no wild spawns!).
 // - Strict monster-free sanctuary aura evicts ANY hostile Warden/Mage/monster that wanders
-//   inside an Echo Dweller Village (44m), the 60x60 Iron Survivor Arena (64m), or the
-//   200x200 Unreachable Herobrine Sanctuary (135m).
+//   inside an Echo Dweller Village (44m) or the 60x60 Iron Survivor Arena (64m).
+//   (Herobrine's folded Sanctum is isolated & swept by sovereign_realm.js.)
 // - STRICT Anti-Swarm Rule: MAX 1 hostile Warden + MAX 1 hostile Mage within 120m of any player,
 //   spawned SEPARATELY (28–42 blocks apart — NEVER stacked in the same spot!).
 // - Ambient spores & distant echoes keep exploration alive without flooding FPS or mobs.
@@ -15,7 +15,6 @@ import {
   getCoreLandmarks,
   getBuiltVillageCenters,
   SURVIVOR_ARENA_CENTER,
-  HEROBRINE_DOMAIN_CENTER,
 } from "./structures/abyss_structures.js";
 
 const SPAWN_INTERVAL_TICKS = 180;
@@ -44,9 +43,7 @@ const MOB_BY_BIOME = {
 function isInsideNoHostileZone(x, z, extraBuffer = 0) {
   // 1. 60x60 Iron Survivor Arena
   if (Math.hypot(x - SURVIVOR_ARENA_CENTER.x, z - SURVIVOR_ARENA_CENTER.z) < 64 + extraBuffer) return true;
-  // 2. 200x200 Unreachable Herobrine Sanctuary
-  if (Math.hypot(x - HEROBRINE_DOMAIN_CENTER.x, z - HEROBRINE_DOMAIN_CENTER.z) < 140 + extraBuffer) return true;
-  // 3. Spawn Shrine safe zone (first village/arrival comfort)
+  // 2. Spawn Shrine safe zone (first village/arrival comfort)
   const core = getCoreLandmarks();
   for (const lm of core) {
     if (lm.kind === "village" && Math.hypot(x - lm.x, z - lm.z) < 46 + extraBuffer) return true;
@@ -99,7 +96,6 @@ function enforceSanctuaryZones() {
 
   const zones = [
     { x: SURVIVOR_ARENA_CENTER.x, y: SURVIVOR_ARENA_CENTER.y, z: SURVIVOR_ARENA_CENTER.z, r: 62 },
-    { x: HEROBRINE_DOMAIN_CENTER.x, y: HEROBRINE_DOMAIN_CENTER.y, z: HEROBRINE_DOMAIN_CENTER.z, r: 135 },
   ];
   for (const vc of getBuiltVillageCenters()) {
     const info = getSurfaceInfo(vc.x, vc.z);

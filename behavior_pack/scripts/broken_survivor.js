@@ -25,12 +25,11 @@ import {
 } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 import {
-  getHollowThroneLocation,
-  ensureHollowThroneBuilt,
   unsealHerobrineGate,
   SURVIVOR_ARENA_CENTER,
 } from "./structures/abyss_structures.js";
-import { playGateUnsealCutscene, playHerobrineDomainCutscene } from "./cutscenes.js";
+import { playGateUnsealCutscene } from "./cutscenes.js";
+import { enterSovereignRealm } from "./sovereign_realm.js";
 
 export const SURVIVOR_ID = "meridian:broken_survivor";
 const HEROBRINE_ID = "meridian:herobrine";
@@ -300,8 +299,8 @@ function openPreFightMenu(player, survivor) {
     const form = new ActionFormData()
       .title("§c§lTHE BROKEN SURVIVOR §r" + CENSORED_NAME)
       .body(
-        "He kneels calmly beside the campfire, shield resting in the soot. Behind him, iron bars seal the glowing Void Tear to §4Herobrine§r.\n\n" +
-        "\"I won't strike first. Use the §bResonance Cocoon (4/4)§r right there to anchor your soul before you decide.\""
+        "He kneels calmly beside the campfire, shield resting in the soot. Behind him, unbreakable Sealstone bars hold back a folded sheet of gold where §4Herobrine§r rests.\n\n" +
+        "\"I won't strike first. Use the §bResonance Cocoon (4/4)§r right there to anchor your soul — if you fall inside the fold, it pulls you right back here.\""
       )
       .button("§e\"Who are you? What happened?\"\n§8Learn the First Expedition's story", "textures/items/heart_of_herobrine")
       .button("§b\"How do I survive Herobrine?\"\n§8Combat warnings & Void Seal tips", "textures/items/abyssalite_sword")
@@ -339,9 +338,9 @@ function showLoreBranch(player, survivor, topic) {
   } else if (topic === "herobrine") {
     body =
       "He lowers his voice to a terrified whisper.\n\n" +
-      "\"If you step through that archway, §lDO NOT STRIKE FIRST§r. Stand still in Adventure or Spectator and He may grant you §bSpecter's Clarity§r.\n\n" +
-      "When you fight Him: normal blades bounce off His §8Glitch Barrier§r — only §bAbyssalite§r cuts clean through.\n\n" +
-      "Watch for redstone torches summoning lightning, cobblestone cages, and §ffour floating phantoms§r below 30% HP. And §cNEVER§r challenge Him in Creative or try to cheat His hall.\"";
+      "\"What waits behind that §6golden gate§r isn't another world... it's the §lsame Abyss, folded behind gold§r. §4He conquered the Abyss§r and severed its gates from the Overworld and Nether to keep the rot down here. Then He carved that quiet flat sanctum to rest.\n\n" +
+      "\"If you step through, §lDO NOT STRIKE FIRST§r. Stand still in Adventure or Spectator and He may grant you §bSpecter's Clarity§r.\n\n" +
+      "When you fight Him: normal blades bounce off His §8Glitch Barrier§r — only §bAbyssalite§r cuts clean through. Watch for redstone torches summoning lightning, stone cages, and §ffour floating phantoms§r below 30% HP. And §cNEVER§r test Him in Creative or try to cheat His hall.\"";
   }
   const form = new ActionFormData()
     .title(title)
@@ -358,14 +357,14 @@ function openSurrenderMenu(player, survivor) {
     const isAmnesiac = world.getDynamicProperty("survivor_amnesiac_seen") === true;
     const opening = isAmnesiac
       ? "\"Wait... have we fought before? My shield broke in the exact same place...\""
-      : "\"Turn back while you still remember your own name. Beyond that void tear waits the thing that broke us all.\"";
+      : "\"Turn back while you still remember your own name. Behind that golden fold waits the Conqueror who sealed the Abyss away from the surface.\"";
     const form = new ActionFormData()
       .title("§c§lTHE BROKEN SURVIVOR §r" + CENSORED_NAME)
       .body("He kneels among the soot, shield lowered, chest heaving.\n\n" + opening)
       .button("§e\"Who are you? What happened to your name?\"\n§8Learn the First Expedition's story", "textures/items/heart_of_herobrine")
       .button("§b\"How do I survive Herobrine?\"\n§8Hear his combat warnings", "textures/items/abyssalite_sword")
       .button("§aWalk Away Alive\n§8Spare him & leave the threshold", "textures/items/padded_treads")
-      .button("§5Enter the Archway\n§8Cross the void tear to face Herobrine", "textures/items/inverted_recall_sigil");
+      .button("§6Step Through the Golden Fold\n§8Enter Herobrine's hidden resting sanctum", "textures/items/inverted_recall_sigil");
 
     form.show(player).then((res) => {
       if (res.canceled) return;
@@ -390,31 +389,21 @@ function openSurrenderMenu(player, survivor) {
 
 async function crossArchwayToHerobrine(player, survivor) {
   const dim = player.dimension;
-  const base = survivor?.isValid ? survivor.location : player.location;
-  let dest;
-  let bossPos;
   if (dim.id === "meridian:ancient_abyss") {
-    try {
-      await ensureHollowThroneBuilt(dim);
-    } catch (e) {}
-    const throne = getHollowThroneLocation();
-    dest = { x: throne.x, y: throne.y, z: throne.z + 56 };
-    bossPos = { x: throne.x, y: throne.y, z: throne.z - 2 };
-    system.runTimeout(() => {
-      try { if (player.isValid) playHerobrineDomainCutscene(player, throne); } catch (e) {}
-    }, 10);
-  } else {
-    const yaw = survivor?.isValid ? (survivor.getRotation().y * Math.PI) / 180 : 0;
-    dest = { x: base.x + Math.sin(-yaw) * 14, y: base.y, z: base.z + Math.cos(-yaw) * 14 };
-    bossPos = { x: dest.x + Math.sin(-yaw) * 10, y: dest.y, z: dest.z + Math.cos(-yaw) * 10 };
+    await enterSovereignRealm(player);
+    return;
   }
+  const base = survivor?.isValid ? survivor.location : player.location;
+  const yaw = survivor?.isValid ? (survivor.getRotation().y * Math.PI) / 180 : 0;
+  const dest = { x: base.x + Math.sin(-yaw) * 14, y: base.y, z: base.z + Math.cos(-yaw) * 14 };
+  const bossPos = { x: dest.x + Math.sin(-yaw) * 10, y: dest.y, z: dest.z + Math.cos(-yaw) * 10 };
 
   try {
     dim.spawnParticle("minecraft:portal", { x: player.location.x, y: player.location.y + 1, z: player.location.z });
     dim.playSound("mob.endermen.portal", dest, { volume: 1.5, pitch: 0.55 });
     player.addEffect("darkness", 60, { amplifier: 0, showParticles: false });
     player.teleport(dest, { dimension: dim, checkForBlocks: true });
-    player.sendMessage("§5[The Shattered Threshold]§r §7Silence swallows the footsteps behind you. He is watching.");
+    player.sendMessage("§6[The Folded Sanctum]§r §7Silence swallows the footsteps behind you. He is watching.");
   } catch (e) {}
 
   try {

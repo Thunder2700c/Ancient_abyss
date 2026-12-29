@@ -138,6 +138,12 @@
     },
     "herobrine_trophy": {
       "textures": "textures/blocks/herobrine_trophy"
+    },
+    "sovereign_frame": {
+      "textures": "textures/blocks/sovereign_frame"
+    },
+    "sovereign_portal": {
+      "textures": "textures/blocks/sovereign_portal"
     }
   }
 }

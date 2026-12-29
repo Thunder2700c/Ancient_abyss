@@ -1,13 +1,14 @@
 // behavior_pack/scripts/structures/abyss_structures.js
-// v1.6.0 — The Sovereign Abyss Structures & Isolated Boss Domains:
+// v2.0.0 — The Sovereign Sanctum Structures & Isolated Boss Domains:
 // - Full YouTuber-style Medieval Echo Dweller Villages (49x49 walled towns made from
 //   weathered Overworld masonry + Abyss slate, Inn, 2 cozy Dweller Houses with beds,
 //   Blacksmith Forge, Farm, 4 wool stalls, Bell Sanctuary, 2 friendly Resonant Wardens!)
 // - Separated Citadel Duos (1 Warden + 1 Mage spaced ~24m apart on opposite arena ends)
 // - Isolated 60x60 IRON-BLOCK Broken Survivor Arena at (6000, 10, 6000) — zero wooden planks,
-//   zero wandering mobs, pre-charged Resonance Cocoon (4/4), wide 7x6 sealed Blast Gate!
-// - Unreachable 200x200 Herobrine Sovereign Domain at (10000, 16, 10000) — impossible to
-//   reach without breaking the Survivor Gate!
+//   zero wandering mobs, pre-charged Resonance Cocoon (4/4), wide 7x6 sealed Blast Gate
+//   framed in indestructible Sovereign Sealstone opening a Golden Fold Portal!
+// - Herobrine's resting sanctum now lives in the hidden infinite flat fold (sovereign_realm.js)
+//   — truly unreachable by any mortal coordinate without breaking The Broken Survivor's Gate!
 
 import {
   world,
@@ -21,10 +22,14 @@ import { getAbyss, isInAbyss } from "../dimension.js";
 import { getSurfaceInfo, getWorldSeedHash, registerProtectedCenter, ensureTerrainAround } from "../strata.js";
 import { registerVoidLantern } from "../void_lantern.js";
 import { setDwellerRole } from "../echo_dweller.js";
-import { portalPermutation } from "../transit.js";
+import {
+  SOVEREIGN_FRAME_ID,
+  sovereignPortalPerm,
+  getSovereignRealm,
+  ensureSovereignOriginBuilt,
+} from "../sovereign_realm.js";
 
 export const SURVIVOR_ARENA_CENTER = { x: 6000, y: 10, z: 6000 };
-export const HEROBRINE_DOMAIN_CENTER = { x: 10000, y: 16, z: 10000 };
 
 const BUILT_PROP = "meridian:built_structures_v3";
 const VILLAGE_LIST_PROP = "meridian:village_centers_v3";
@@ -140,18 +145,17 @@ export function getCoreLandmarks() {
     },
     {
       id: "hollow_throne",
-      label: "The Hollow Domain (200×200)",
+      label: "The Sovereign Sanctum",
       kind: "herobrine",
-      x: HEROBRINE_DOMAIN_CENTER.x,
-      z: HEROBRINE_DOMAIN_CENTER.z,
-      titleColor: "§4",
+      x: SURVIVOR_ARENA_CENTER.x,
+      z: SURVIVOR_ARENA_CENTER.z - 29,
+      titleColor: "§6",
     },
   ];
 }
 
 function getNearestVillageSite(x, z) {
   if (Math.hypot(x - SURVIVOR_ARENA_CENTER.x, z - SURVIVOR_ARENA_CENTER.z) < 300) return undefined;
-  if (Math.hypot(x - HEROBRINE_DOMAIN_CENTER.x, z - HEROBRINE_DOMAIN_CENTER.z) < 400) return undefined;
   const gx = Math.floor(x / VILLAGE_REGION);
   const gz = Math.floor(z / VILLAGE_REGION);
   let best;
@@ -178,7 +182,7 @@ export function getShatteredThresholdLocation() {
 }
 
 export function getHollowThroneLocation() {
-  return { x: HEROBRINE_DOMAIN_CENTER.x + 0.5, y: HEROBRINE_DOMAIN_CENTER.y + 1, z: HEROBRINE_DOMAIN_CENTER.z + 0.5 };
+  return { x: 0.5, y: 1, z: 0.5 };
 }
 
 function fillSafe(dim, x1, y1, z1, x2, y2, z2, id) {
@@ -585,10 +589,19 @@ export async function ensureThresholdBuilt(dim) {
         ["minecraft:echo_shard", 4],
       ]);
 
-      // Wide 7x6 SEALED Blast Gate at the north wall (cz - 29) leading to Herobrine's 200x200 Domain!
-      fillSafe(dim, cx - 5, y + 1, cz - 29, cx + 5, y + 8, cz - 29, "minecraft:obsidian");
+      // Wide 7x6 SEALED Blast Gate at the north wall (cz - 29) framed in unbreakable Sovereign Sealstone!
+      fillSafe(dim, cx - 5, y, cz - 29, cx + 5, y + 8, cz - 29, SOVEREIGN_FRAME_ID);
       const isSealed = world.getDynamicProperty("meridian:herobrine_gate_sealed") !== false;
-      fillSafe(dim, cx - 3, y + 1, cz - 29, cx + 3, y + 6, cz - 29, isSealed ? "minecraft:iron_bars" : "minecraft:air");
+      fillSafe(
+        dim,
+        cx - 3,
+        y + 1,
+        cz - 29,
+        cx + 3,
+        y + 6,
+        cz - 29,
+        isSealed ? "minecraft:iron_bars" : sovereignPortalPerm("x")
+      );
       setSingle(dim, cx - 4, y + 3, cz - 28, "minecraft:redstone_torch");
       setSingle(dim, cx + 4, y + 3, cz - 28, "minecraft:redstone_torch");
 
@@ -609,77 +622,25 @@ export function unsealHerobrineGate(dim) {
   world.setDynamicProperty("meridian:herobrine_gate_sealed", false);
   try {
     const { x: cx, y, z: cz } = SURVIVOR_ARENA_CENTER;
-    // Open the WIDE 7x6 gate and fill it with glowing Abyssal Portal frames!
+    // Keep the outer arch unbreakable Sealstone & ignite the WIDE 7x6 Golden Fold Portal!
+    fillSafe(dim, cx - 5, y, cz - 29, cx + 5, y + 8, cz - 29, SOVEREIGN_FRAME_ID);
     fillSafe(dim, cx - 3, y + 1, cz - 29, cx + 3, y + 6, cz - 29, "minecraft:air");
     try {
-      fillSafe(dim, cx - 3, y + 1, cz - 29, cx + 3, y + 6, cz - 29, portalPermutation("x"));
+      fillSafe(dim, cx - 3, y + 1, cz - 29, cx + 3, y + 6, cz - 29, sovereignPortalPerm("x"));
     } catch (e) {}
     dim.spawnParticle("minecraft:sonic_explosion", { x: cx + 0.5, y: y + 4, z: cz - 28.5 });
     dim.playSound("mob.warden.sonic_boom", { x: cx + 0.5, y: y + 4, z: cz - 28.5 }, { volume: 1.8, pitch: 0.6 });
     dim.playSound("random.anvil_break", { x: cx + 0.5, y: y + 4, z: cz - 28.5 }, { volume: 1.5, pitch: 0.5 });
-    world.sendMessage("§5[THE SEAL BREAKS]§r §dThe 7×6 Blast Gate opens! Walk through the glowing doorway to enter §4Herobrine's 200×200 Sovereign Domain§d!");
+    world.sendMessage("§6[THE SEAL BREAKS]§r §eA golden fold tears open inside the 7×6 Sealstone Gate! Step through the gold to enter §4His Sanctum§e — deeper within this same Abyss.");
   } catch (e) {}
 }
 
-// ---------------- 4. Unreachable 200x200 Herobrine Sovereign Domain ----------------
+// ---------------- 4. Folded Sovereign Sanctum (delegated to sovereign_realm.js) ----------------
 
-export async function ensureHollowThroneBuilt(dim) {
-  loadBuilt();
-  const id = "hollow_throne";
-  if (builtIds.has(id) || buildingIds.has(id)) return;
-  buildingIds.add(id);
-  const { x: cx, y, z: cz } = HEROBRINE_DOMAIN_CENTER;
-  try {
-    // Build in safe 40x40 chunk slices across the full 200x200 expanse (radius 100)!
-    for (let ox = -100; ox <= 60; ox += 40) {
-      for (let oz = -100; oz <= 60; oz += 40) {
-        const subX = cx + ox + 20;
-        const subZ = cz + oz + 20;
-        await withArea(dim, subX, subZ, 22, async () => {
-          const x1 = cx + ox, x2 = cx + ox + 39;
-          const z1 = cz + oz, z2 = cz + oz + 39;
-          // Floor slab (obsidian core with chiseled brick & iron trim)
-          fillSafe(dim, x1, y - 1, z1, x2, y, z2, "minecraft:obsidian");
-          fillSafe(dim, x1, y + 1, z1, x2, y + 26, z2, "minecraft:air");
-          // Solid overhead dark ceiling enclosing the whole 200x200 realm
-          fillSafe(dim, x1, y + 27, z1, x2, y + 28, z2, "minecraft:obsidian");
-          // Perimeter walls on the outermost ring
-          if (ox === -100) fillSafe(dim, x1, y + 1, z1, x1 + 1, y + 26, z2, "minecraft:obsidian");
-          if (ox === 60) fillSafe(dim, x2 - 1, y + 1, z1, x2, y + 26, z2, "minecraft:obsidian");
-          if (oz === -100) fillSafe(dim, x1, y + 1, z1, x2, y + 26, z1 + 1, "minecraft:obsidian");
-          if (oz === 60) fillSafe(dim, x1, y + 1, z2 - 1, x2, y + 26, z2, "minecraft:obsidian");
-          // Subtle moody rim illumination across the arena floor so combat is crisp & visible!
-          setSingle(dim, subX, y, subZ, "minecraft:sea_lantern");
-          setSingle(dim, subX, y + 26, subZ, "minecraft:redstone_lamp");
-          setSingle(dim, subX, y + 27, subZ, "minecraft:redstone_block");
-        });
-      }
-    }
-
-    // Centerpiece Causeway & Hollow Throne Dais + Herobrine!
-    await withArea(dim, cx, cz, 26, async () => {
-      fillSafe(dim, cx - 18, y, cz - 18, cx + 18, y, cz + 65, "meridian:chiseled_abyssal_bricks");
-      fillSafe(dim, cx - 4, y, cz - 12, cx + 4, y, cz + 65, "minecraft:iron_block");
-      // Grand colonnade lined with redstone torches & beacon strips
-      for (let dz = -10; dz <= 60; dz += 10) {
-        for (const dx of [-12, 12]) {
-          fillSafe(dim, cx + dx, y + 1, cz + dz, cx + dx, y + 22, cz + dz, "minecraft:obsidian");
-          setSingle(dim, cx + (dx < 0 ? dx + 1 : dx - 1), y + 4, cz + dz, "minecraft:redstone_torch");
-          setSingle(dim, cx + (dx < 0 ? dx + 1 : dx - 1), y + 12, cz + dz, "minecraft:soul_lantern");
-        }
-      }
-      // Raised obsidian throne dais + Hollow Receptacle
-      fillSafe(dim, cx - 5, y + 1, cz - 14, cx + 5, y + 2, cz - 8, "minecraft:obsidian");
-      fillSafe(dim, cx - 3, y + 3, cz - 14, cx + 3, y + 9, cz - 12, "minecraft:crying_obsidian");
-      setSingle(dim, cx, y + 6, cz - 11, "meridian:hollow_receptacle");
-      setSingle(dim, cx - 4, y + 3, cz - 9, "minecraft:redstone_torch");
-      setSingle(dim, cx + 4, y + 3, cz - 9, "minecraft:redstone_torch");
-      spawnSafe(dim, "meridian:herobrine", cx, y + 1, cz - 2, "meridian:set_neutral");
-    });
-
-    markBuilt(id);
-  } finally {
-    buildingIds.delete(id);
+export async function ensureHollowThroneBuilt() {
+  const sov = getSovereignRealm();
+  if (sov) {
+    await ensureSovereignOriginBuilt(sov);
   }
 }
 
@@ -722,18 +683,6 @@ function scanStructures() {
       if (!isInAbyss(player)) continue;
       const loc = player.location;
 
-      // Enforce unreachable Herobrine 200x200 domain if gate is still sealed!
-      if (
-        world.getDynamicProperty("meridian:herobrine_gate_sealed") !== false &&
-        Math.hypot(loc.x - HEROBRINE_DOMAIN_CENTER.x, loc.z - HEROBRINE_DOMAIN_CENTER.z) < 130
-      ) {
-        const anchor = getAbyssSpawnAnchor();
-        const sInfo = getSurfaceInfo(anchor.x, anchor.z);
-        player.teleport({ x: anchor.x + 0.5, y: sInfo.floorY + 1, z: anchor.z + 0.5 }, { dimension: abyss });
-        player.sendMessage("§4[SEALED DOMAIN]§r §cYou cannot enter Herobrine's 200×200 Domain without breaking The Broken Survivor's Gate!");
-        continue;
-      }
-
       const nearestV = getNearestVillageSite(loc.x, loc.z);
       const candidates = nearestV ? [...core, nearestV] : core;
       for (const lm of candidates) {
@@ -763,7 +712,7 @@ export function registerStructureCommands(customCommandRegistry) {
         const px = player.location.x;
         const pz = player.location.z;
         const anchor = getAbyssSpawnAnchor();
-        player.sendMessage("§3=== Ancient Abyss Landmarks (v1.6.0 · Spawn: " + anchor.x + ", " + anchor.z + ") ===");
+        player.sendMessage("§3=== Ancient Abyss Landmarks (v2.0.0 · Spawn: " + anchor.x + ", " + anchor.z + ") ===");
         const nearestV = getNearestVillageSite(px, pz);
         const list = nearestV ? [...getCoreLandmarks(), nearestV] : getCoreLandmarks();
         for (const lm of list) {
@@ -773,7 +722,7 @@ export function registerStructureCommands(customCommandRegistry) {
           }
           if (lm.kind === "herobrine") {
             const sealed = world.getDynamicProperty("meridian:herobrine_gate_sealed") !== false;
-            player.sendMessage(`${lm.titleColor}${lm.label}§r ${sealed ? "§4[SEALED — Defeat Broken Survivor]" : "§a[UNSEALED]"}`);
+            player.sendMessage(`${lm.titleColor}${lm.label}§r ${sealed ? "§4[SEALED — Defeat Broken Survivor]" : "§6[Beyond the Golden Gate]"}`);
             continue;
           }
           const info = getSurfaceInfo(lm.x, lm.z);

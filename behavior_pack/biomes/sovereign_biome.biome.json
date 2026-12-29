@@ -1,0 +1,19 @@
+{
+  "format_version": "1.26.0",
+  "minecraft:biome": {
+    "description": {
+      "identifier": "meridian:sovereign_biome"
+    },
+    "components": {
+      "minecraft:climate": {
+        "temperature": 0.2,
+        "downfall": 0.0
+      },
+      "minecraft:tags": {
+        "tags": [
+          "meridian:sovereign_realm"
+        ]
+      }
+    }
+  }
+}

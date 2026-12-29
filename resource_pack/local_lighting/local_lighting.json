@@ -144,6 +144,22 @@
         62
       ],
       "light_type": "point_light"
+    },
+    "meridian:sovereign_portal": {
+      "light_color": [
+        255,
+        204,
+        72
+      ],
+      "light_type": "static_light"
+    },
+    "meridian:sovereign_frame": {
+      "light_color": [
+        224,
+        168,
+        52
+      ],
+      "light_type": "static_light"
     }
   }
 }

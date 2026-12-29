@@ -1060,10 +1060,10 @@ function startQueueWorkers(dimension) {
 }
 
 function enqueue(dimension, chunkX, chunkZ) {
-  // Never overwrite the isolated 60x60 Iron Survivor Arena (6000,6000) or 200x200 Herobrine Domain (10000,10000)!
+  // Never overwrite the isolated 60x60 Iron Survivor Arena (6000,6000)!
   const cx = chunkX * 16 + 8;
   const cz = chunkZ * 16 + 8;
-  if (Math.hypot(cx - 6000, cz - 6000) < 120 || Math.hypot(cx - 10000, cz - 10000) < 220) {
+  if (Math.hypot(cx - 6000, cz - 6000) < 120) {
     return Promise.resolve();
   }
   const key = getChunkKey(chunkX, chunkZ);

@@ -1,7 +1,10 @@
 // NOT POSSIBLE IN BEDROCK: Native Trial Vault components cannot be configured via custom block JSON to filter arbitrary custom key items or trigger scripted multi-entity dimensional ejections.
 // Closest workaround: Server script intercepts item interaction on meridian:hollow_receptacle with meridian:heart_of_herobrine, initiates reality-tearing lightning, resurrects Herobrine, triggers the Survivor's amnesiac loop, and ejects all players back to their spawn point.
 
-import { world, system, EquipmentSlot, GameMode } from "@minecraft/server";
+import { world, system, EquipmentSlot, GameMode, BlockVolume } from "@minecraft/server";
+import { SOVEREIGN_ID } from "./sovereign_realm.js";
+import { getAbyss } from "./dimension.js";
+import { SURVIVOR_ARENA_CENTER } from "./structures/abyss_structures.js";
 
 function getDefaultOverworldSpawn(overworld) {
   const spawn = world.getDefaultSpawnLocation();
@@ -71,20 +74,30 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
     world.setDynamicProperty("herobrine_in_combat", false);
 
     try {
-      dim.spawnEntity("meridian:herobrine", {
-        x: center.x,
-        y: center.y + 1.0,
-        z: center.z
-      });
+      const spawnPos = dim.id === SOVEREIGN_ID
+        ? { x: 0.5, y: 1, z: 0.5 }
+        : { x: center.x, y: center.y + 1.0, z: center.z };
+      const hb = dim.spawnEntity("meridian:herobrine", spawnPos);
+      try { hb.triggerEvent("meridian:set_neutral"); } catch (err) {}
     } catch (e) {
       // Entity spawn safety fallback
     }
 
-    // Reset Survivor Amnesiac Loop & re-seal Herobrine's gate
+    // Reset Survivor Amnesiac Loop & re-seal Herobrine's Golden Fold Gate
     world.setDynamicProperty("survivor_defeated", false);
     world.setDynamicProperty("survivor_yielded", false);
     world.setDynamicProperty("meridian:survivor_waiting", true);
     world.setDynamicProperty("meridian:herobrine_gate_sealed", true);
+    try {
+      const abyss = getAbyss();
+      if (abyss) {
+        const { x: cx, y, z: cz } = SURVIVOR_ARENA_CENTER;
+        abyss.fillBlocks(
+          new BlockVolume({ x: cx - 3, y: y + 1, z: cz - 29 }, { x: cx + 3, y: y + 6, z: cz - 29 }),
+          "minecraft:iron_bars"
+        );
+      }
+    } catch (e) {}
 
     // Eject all players in the Ancient Abyss back to their spawn point after 30 ticks
     system.runTimeout(() => {
