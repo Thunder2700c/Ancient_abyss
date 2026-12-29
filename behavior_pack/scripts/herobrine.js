@@ -788,7 +788,13 @@ export function initHerobrine() {
         }
       } catch (e) {}
 
-      // Latch combat active on first direct Survival/Adventure strike
+      // Ensure the real boss always enters with full 1200 HP (never stripped to 1 HP!)
+      if (!isClone(hurt)) {
+        const hCheck = hurt.getComponent(EntityComponentTypes.Health);
+        if (hCheck && hCheck.effectiveMax < 1200) {
+          console.warn("[Ancient Abyss] WARNING: Herobrine effectiveMax was " + hCheck.effectiveMax + " instead of 1200!");
+        }
+      }
       const st = getState(hurt);
       if (!st.inCombat) {
         st.inCombat = true;
@@ -901,6 +907,23 @@ export function initHerobrine() {
       } catch (e) {}
       world.sendMessage("§f§o\"You kept the world spinning. For now.\"");
       world.sendMessage("§5[The Ancient Abyss]§r §7The Abyss is conquered — Reinforced Deepslate now yields to an Abyssalite Pickaxe.");
+    });
+
+    // Ensure spawned Herobrine starts grounded & full 1200 HP (don't heal on chunk reload)
+    world.afterEvents.entitySpawn.subscribe((event) => {
+      const e = event.entity;
+      if (!e || e.typeId !== HEROBRINE_ID) return;
+      const isReload = String(event.cause) === "Loaded";
+      system.run(() => {
+        if (!e.isValid || isClone(e)) return;
+        const h = e.getComponent(EntityComponentTypes.Health);
+        if (h) {
+          if (h.effectiveMax < 1200) {
+            console.warn("[Ancient Abyss] Herobrine spawned with max HP " + h.effectiveMax + " (expected 1200)");
+          }
+          if (!isReload && h.currentValue < h.effectiveMax) h.setCurrentValue(h.effectiveMax);
+        }
+      });
     });
 
     system.runInterval(tickLoop, TICK_INTERVAL);

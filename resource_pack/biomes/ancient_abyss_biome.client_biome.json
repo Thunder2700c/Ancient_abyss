@@ -6,7 +6,7 @@
     },
     "components": {
       "minecraft:sky_color": {
-        "sky_color": "#02040d"
+        "sky_color": "#01030a"
       },
       "minecraft:fog_appearance": {
         "fog_identifier": "meridian:abyss_fog"
@@ -14,10 +14,18 @@
       "minecraft:water_appearance": {
         "surface_color": "#05192e"
       },
-      "minecraft:atmosphere_identifier": "meridian:abyss_atmosphere",
-      "minecraft:lighting_identifier": "meridian:abyss_lighting",
-      "minecraft:water_identifier": "meridian:abyss_water",
-      "minecraft:color_grading_identifier": "meridian:abyss_color_grading"
+      "minecraft:atmosphere_identifier": {
+        "atmosphere_identifier": "meridian:abyss_atmosphere"
+      },
+      "minecraft:lighting_identifier": {
+        "lighting_identifier": "meridian:abyss_lighting"
+      },
+      "minecraft:water_identifier": {
+        "water_identifier": "meridian:abyss_water"
+      },
+      "minecraft:color_grading_identifier": {
+        "color_grading_identifier": "meridian:abyss_color_grading"
+      }
     }
   }
 }

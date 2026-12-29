@@ -6,15 +6,15 @@
     },
     "horizon_blend_stops": {
       "min": 0.0,
-      "start": 0.18,
-      "mie_start": 0.05,
-      "max": 0.82
+      "start": 0.05,
+      "mie_start": 0.0,
+      "max": 0.45
     },
-    "rayleigh_strength": 0.55,
-    "sun_mie_strength": 0.45,
-    "moon_mie_strength": 1.4,
-    "sun_glare_shape": 5.0,
-    "sky_zenith_color": [2, 6, 18],
-    "sky_horizon_color": [12, 38, 64]
+    "rayleigh_strength": 0.0,
+    "sun_mie_strength": 0.0,
+    "moon_mie_strength": 0.04,
+    "sun_glare_shape": 16.0,
+    "sky_zenith_color": [1, 2, 8],
+    "sky_horizon_color": [2, 5, 16]
   }
 }
