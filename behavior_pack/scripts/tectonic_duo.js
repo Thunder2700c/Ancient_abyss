@@ -1,5 +1,5 @@
 // PHASE 25 — Tri-Citadel: Earth duo.
-import { BlockPermutation, world, system } from "@minecraft/server";
+import { BlockPermutation, world, system, GameMode } from "@minecraft/server";
 
 const MAGE_ID = "meridian:tectonic_weft_mage";
 const COLOSSUS_ID = "meridian:tectonic_colossus_warden";
@@ -250,7 +250,7 @@ function raiseBedrockBarrier(mage, target) {
 
   if (placed > 0) {
     playMageCast(mage.dimension, { x: centerX, y: baseY, z: centerZ }, 0.75);
-    target.onScreenDisplay.setActionBar("§6The Tectonic Mage raises a stone barrier!");
+    if (target.typeId === "minecraft:player") target.onScreenDisplay.setActionBar("§6The Tectonic Mage raises a stone barrier!");
   }
 }
 
@@ -306,7 +306,7 @@ function callStalactites(mage, target) {
   }
 
   playMageCast(dimension, targetLocation, 1.35);
-  target.onScreenDisplay.setActionBar("§6The Tectonic Mage calls down stone stalactites!");
+  if (target.typeId === "minecraft:player") target.onScreenDisplay.setActionBar("§6The Tectonic Mage calls down stone stalactites!");
 
   system.runTimeout(() => {
     if (!target.isValid || target.dimension.id !== dimension.id) return;
@@ -353,19 +353,28 @@ function updateMage(mage) {
 }
 
 function nearestPlayer(dimension, location, maxDistance) {
-  let players;
+  const candidates = [];
   try {
-    players = dimension.getPlayers({ location, maxDistance });
+    for (const p of dimension.getPlayers({ location, maxDistance })) {
+      try {
+        const gm = p.getGameMode();
+        if (gm === GameMode.Creative || gm === GameMode.Spectator) continue;
+      } catch (e) {}
+      candidates.push(p);
+    }
+    for (const t of ["meridian:resonant_warden", "meridian:echo_dweller", "minecraft:villager_v2", "minecraft:villager"]) {
+      try { candidates.push(...dimension.getEntities({ type: t, location, maxDistance })); } catch (e) {}
+    }
   } catch (error) {
     return undefined;
   }
 
   let nearest;
   let nearestDistance = maxDistance * maxDistance;
-  for (const player of players) {
-    const distance = distanceSquared(location, player.location);
+  for (const cand of candidates) {
+    const distance = distanceSquared(location, cand.location);
     if (distance < nearestDistance) {
-      nearest = player;
+      nearest = cand;
       nearestDistance = distance;
     }
   }
@@ -393,7 +402,7 @@ function startRam(colossus, target) {
       z: origin.z
     });
     colossus.dimension.playSound("mob.ravager.roar", origin, { volume: 2.2, pitch: 0.75 });
-    target.onScreenDisplay.setActionBar("§6The Tectonic Colossus charges like a battering ram!");
+    if (target.typeId === "minecraft:player") target.onScreenDisplay.setActionBar("§6The Tectonic Colossus charges like a battering ram!");
     ramStates.set(colossus.id, {
       targetId: target.id,
       untilTick: tick + 40,
@@ -484,7 +493,10 @@ function updateEarthDuo() {
     try {
       mages = dimension.getEntities({ type: MAGE_ID });
       colossi = dimension.getEntities({ type: COLOSSUS_ID });
-      players = dimension.getPlayers();
+      players = [...dimension.getPlayers()];
+      for (const t of ["meridian:resonant_warden", "meridian:echo_dweller", "minecraft:villager_v2", "minecraft:villager"]) {
+        try { players.push(...dimension.getEntities({ type: t })); } catch (e) {}
+      }
     } catch (error) {
       continue;
     }

@@ -30,7 +30,12 @@
       "minecraft:movement.basic": {},
       "minecraft:jump.static": {},
       "minecraft:type_family": {
-        "family": ["monster", "tectonic_colossus_warden", "meridian_earth_duo"]
+        "family": [
+          "monster",
+          "tectonic_colossus_warden",
+          "meridian_earth_duo",
+          "meridian_invader"
+        ]
       },
       "minecraft:behavior.float": {
         "priority": 0
@@ -52,7 +57,65 @@
         "is_pushable_by_piston": false
       },
       "minecraft:persistent": {},
-      "minecraft:nameable": {}
+      "minecraft:nameable": {},
+      "minecraft:attack": {
+        "damage": 12
+      },
+      "minecraft:behavior.hurt_by_target": {
+        "priority": 1,
+        "entity_types": {
+          "filters": {
+            "all_of": [
+              {
+                "test": "is_family",
+                "subject": "other",
+                "operator": "!=",
+                "value": "meridian_invader"
+              }
+            ]
+          }
+        }
+      },
+      "minecraft:behavior.nearest_attackable_target": {
+        "priority": 2,
+        "must_see": false,
+        "reselect_targets": true,
+        "within_radius": 28.0,
+        "entity_types": [
+          {
+            "filters": {
+              "any_of": [
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "value": "player"
+                },
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "value": "villager"
+                },
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "value": "echo_dweller"
+                },
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "value": "resonant_warden"
+                }
+              ]
+            },
+            "max_dist": 28.0
+          }
+        ]
+      },
+      "minecraft:behavior.melee_attack": {
+        "priority": 2,
+        "speed_multiplier": 1.25,
+        "track_target": true
+      }
     }
   }
 }

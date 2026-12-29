@@ -9,6 +9,7 @@ import {
   world,
   system,
   EntityComponentTypes,
+  EntityDamageCause,
   GameMode
 } from "@minecraft/server";
 import { addTrust } from "./echo_dweller.js";
@@ -281,6 +282,7 @@ function pulse(warden, hostiles) {
         { x: dx / distance, z: dz / distance },
         1.35
       );
+      hostile.applyDamage(10, { cause: EntityDamageCause.magic, damagingEntity: warden });
       hostile.addEffect("slowness", 60, { amplifier: 1, showParticles: false });
       hostile.addEffect("weakness", 60, { amplifier: 0, showParticles: false });
     } catch (error) {
@@ -322,20 +324,31 @@ function updateWardens() {
 
       let hostiles = [];
       try {
-        hostiles = dimension.getEntities({
+        const byMonster = dimension.getEntities({
           location: warden.location,
           maxDistance: PULSE_RADIUS,
           families: ["monster"]
         });
+        const byInvader = dimension.getEntities({
+          location: warden.location,
+          maxDistance: PULSE_RADIUS,
+          families: ["meridian_invader"]
+        });
+        const seen = new Set();
+        for (const e of [...byMonster, ...byInvader]) {
+          if (!seen.has(e.id)) {
+            seen.add(e.id);
+            hostiles.push(e);
+          }
+        }
       } catch (error) {
         continue;
       }
 
-      // Never pulse neutral/friendly custom entities. The family query narrows
-      // the scan to monsters; this explicit guard protects future custom allies
-      // if their entity definitions inherit the monster family.
+      // Never pulse neutral/friendly custom entities or vanilla villagers/players.
       hostiles = hostiles.filter((hostile) => {
         if (hostile.id === warden.id || hostile.typeId === WARDEN_ID) return false;
+        if (hostile.typeId === "minecraft:player" || hostile.typeId === "minecraft:villager" || hostile.typeId === "minecraft:villager_v2" || hostile.typeId === "meridian:echo_dweller") return false;
         try {
           return !hostile.matches({ families: ["meridian_neutral"] });
         } catch (error) {

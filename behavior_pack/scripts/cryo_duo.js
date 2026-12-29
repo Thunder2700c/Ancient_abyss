@@ -33,23 +33,35 @@ function distSq(a, b) {
   return dx * dx + dy * dy + dz * dz;
 }
 
-function nearestPlayer(entity, radius) {
+function nearestEnemy(entity, radius) {
   let best;
   let bestD = radius * radius;
+  const dim = entity.dimension;
+  const candidates = [];
   try {
-    for (const p of entity.dimension.getPlayers({ location: entity.location, maxDistance: radius })) {
+    for (const p of dim.getPlayers({ location: entity.location, maxDistance: radius })) {
       try {
         const gm = p.getGameMode();
         if (gm === GameMode.Creative || gm === GameMode.Spectator) continue;
       } catch (e) {}
-      const d = distSq(p.location, entity.location);
-      if (d < bestD) {
-        best = p;
-        bestD = d;
-      }
+      candidates.push(p);
+    }
+    for (const t of ["meridian:resonant_warden", "meridian:echo_dweller", "minecraft:villager_v2", "minecraft:villager"]) {
+      try {
+        for (const e of dim.getEntities({ type: t, location: entity.location, maxDistance: radius })) {
+          candidates.push(e);
+        }
+      } catch (e) {}
     }
   } catch (e) {
     return undefined;
+  }
+  for (const e of candidates) {
+    const d = distSq(e.location, entity.location);
+    if (d < bestD) {
+      best = e;
+      bestD = d;
+    }
   }
   return best;
 }
@@ -92,7 +104,7 @@ function castBlizzard(mage, target) {
     }
     target.addEffect("blindness", 45, { amplifier: 0, showParticles: true });
     target.addEffect("slowness", 65, { amplifier: 3, showParticles: true });
-    target.onScreenDisplay.setActionBar("§b❄ A blinding blizzard locks your breath!");
+    if (target.typeId === "minecraft:player") target.onScreenDisplay.setActionBar("§b❄ A blinding blizzard locks your breath!");
   } catch (e) {}
 
   for (let i = 0; i < 8; i++) {
@@ -144,7 +156,7 @@ function castFreezingBeam(warden, target) {
     if (distSq(a, b) < 400) {
       target.applyDamage(6, { cause: EntityDamageCause.magic, damagingEntity: warden });
     }
-    target.onScreenDisplay.setActionBar("§b❄ A freezing sonic beam shatters your heat!");
+    if (target.typeId === "minecraft:player") target.onScreenDisplay.setActionBar("§b❄ A freezing sonic beam shatters your heat!");
   } catch (e) {}
 }
 
@@ -167,7 +179,7 @@ function updateCryoDuo() {
       activeMages.add(m.id);
       tryPair(m, wardens);
       if (tick >= (mageCooldowns.get(m.id) ?? 40)) {
-        const target = nearestPlayer(m, RANGE);
+        const target = nearestEnemy(m, RANGE);
         if (target) {
           castBlizzard(m, target);
           mageCooldowns.set(m.id, tick + MAGE_COOLDOWN);
@@ -178,7 +190,7 @@ function updateCryoDuo() {
     for (const w of wardens) {
       activeWardens.add(w.id);
       if (tick >= (wardenCooldowns.get(w.id) ?? 70)) {
-        const target = nearestPlayer(w, RANGE);
+        const target = nearestEnemy(w, RANGE);
         if (target) {
           castFreezingBeam(w, target);
           wardenCooldowns.set(w.id, tick + WARDEN_COOLDOWN);

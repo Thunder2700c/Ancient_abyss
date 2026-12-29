@@ -34,23 +34,35 @@ function distSq(a, b) {
   return dx * dx + dy * dy + dz * dz;
 }
 
-function nearestPlayer(entity, radius) {
+function nearestEnemy(entity, radius) {
   let best;
   let bestD = radius * radius;
+  const dim = entity.dimension;
+  const candidates = [];
   try {
-    for (const p of entity.dimension.getPlayers({ location: entity.location, maxDistance: radius })) {
+    for (const p of dim.getPlayers({ location: entity.location, maxDistance: radius })) {
       try {
         const gm = p.getGameMode();
         if (gm === GameMode.Creative || gm === GameMode.Spectator) continue;
       } catch (e) {}
-      const d = distSq(p.location, entity.location);
-      if (d < bestD) {
-        best = p;
-        bestD = d;
-      }
+      candidates.push(p);
+    }
+    for (const t of ["meridian:resonant_warden", "meridian:echo_dweller", "minecraft:villager_v2", "minecraft:villager"]) {
+      try {
+        for (const e of dim.getEntities({ type: t, location: entity.location, maxDistance: radius })) {
+          candidates.push(e);
+        }
+      } catch (e) {}
     }
   } catch (e) {
     return undefined;
+  }
+  for (const e of candidates) {
+    const d = distSq(e.location, entity.location);
+    if (d < bestD) {
+      best = e;
+      bestD = d;
+    }
   }
   return best;
 }
@@ -78,7 +90,7 @@ function castSingularity(mage, target) {
   const dim = mage.dimension;
   const c = target.location;
   try {
-    target.onScreenDisplay.setActionBar("§5✦ A micro-singularity drags you inward!");
+    if (target.typeId === "minecraft:player") target.onScreenDisplay.setActionBar("§5✦ A micro-singularity drags you inward!");
     dim.playSound("mob.endermen.stare", c, { volume: 1.4, pitch: 0.6 });
     for (let i = 0; i < 16; i++) {
       const a = (i * Math.PI) / 8;
@@ -88,9 +100,13 @@ function castSingularity(mage, target) {
         z: c.z + Math.sin(a) * 2.6,
       });
     }
-    for (const q of dim.getPlayers({ location: c, maxDistance: 8 })) {
+    const victims = [...dim.getPlayers({ location: c, maxDistance: 8 })];
+    for (const t of ["meridian:resonant_warden", "meridian:echo_dweller", "minecraft:villager_v2", "minecraft:villager"]) {
+      try { victims.push(...dim.getEntities({ type: t, location: c, maxDistance: 8 })); } catch (e) {}
+    }
+    for (const q of victims) {
       try {
-        if (q.getGameMode() === GameMode.Creative || q.getGameMode() === GameMode.Spectator) continue;
+        if (q.typeId === "minecraft:player" && (q.getGameMode() === GameMode.Creative || q.getGameMode() === GameMode.Spectator)) continue;
       } catch (e) {}
       const dx = c.x - q.location.x;
       const dz = c.z - q.location.z;
@@ -115,9 +131,13 @@ function castGravityRoar(warden) {
         z: c.z + Math.sin(a) * 4.5,
       });
     }
-    for (const q of dim.getPlayers({ location: c, maxDistance: 20 })) {
+    const victims = [...dim.getPlayers({ location: c, maxDistance: 20 })];
+    for (const t of ["meridian:resonant_warden", "meridian:echo_dweller", "minecraft:villager_v2", "minecraft:villager"]) {
+      try { victims.push(...dim.getEntities({ type: t, location: c, maxDistance: 20 })); } catch (e) {}
+    }
+    for (const q of victims) {
       try {
-        if (q.getGameMode() === GameMode.Creative || q.getGameMode() === GameMode.Spectator) continue;
+        if (q.typeId === "minecraft:player" && (q.getGameMode() === GameMode.Creative || q.getGameMode() === GameMode.Spectator)) continue;
       } catch (e) {}
       const dx = c.x - q.location.x;
       const dz = c.z - q.location.z;
@@ -125,7 +145,7 @@ function castGravityRoar(warden) {
       q.applyKnockback({ x: dx / n, z: dz / n }, 0.9);
       q.addEffect("slowness", 55, { amplifier: 2, showParticles: true });
       q.applyDamage(4, { cause: EntityDamageCause.magic, damagingEntity: warden });
-      q.onScreenDisplay.setActionBar("§5✦ Singularity roar pulls you toward the core!");
+      if (q.typeId === "minecraft:player") q.onScreenDisplay.setActionBar("§5✦ Singularity roar pulls you toward the core!");
     }
   } catch (e) {}
 }
@@ -186,7 +206,7 @@ function updateVoidDuo() {
     for (const m of mages) {
       activeMages.add(m.id);
       if (tick >= (mageCooldowns.get(m.id) ?? 50)) {
-        const target = nearestPlayer(m, 30);
+        const target = nearestEnemy(m, 30);
         if (target) {
           if (Math.random() < 0.52) blinkMage(m, target);
           else castSingularity(m, target);
@@ -198,7 +218,7 @@ function updateVoidDuo() {
     for (const w of wardens) {
       activeWardens.add(w.id);
       if (tick >= (wardenCooldowns.get(w.id) ?? 80)) {
-        const target = nearestPlayer(w, 20);
+        const target = nearestEnemy(w, 20);
         if (target) {
           castGravityRoar(w);
           wardenCooldowns.set(w.id, tick + WARDEN_COOLDOWN);
