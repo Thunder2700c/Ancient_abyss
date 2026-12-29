@@ -1,5 +1,5 @@
 {
-  "format_version": "1.12.0",
+  "format_version": "1.21.60",
   "minecraft:recipe_shaped": {
     "description": {
       "identifier": "meridian:fractured_slate"
@@ -20,6 +20,11 @@
     "result": {
       "item": "meridian:fractured_slate",
       "count": 3
-    }
+    },
+    "unlock": [
+      {
+        "item": "minecraft:cobbled_deepslate"
+      }
+    ]
   }
 }

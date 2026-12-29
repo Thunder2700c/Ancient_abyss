@@ -1,1 +1,132 @@
-{}
+{
+  "entity_sounds": {
+    "entities": {
+      "meridian:tectonic_colossus_warden": {
+        "volume": 1.4,
+        "pitch": [
+          0.7,
+          0.85
+        ],
+        "events": {
+          "ambient": "mob.warden.ambient",
+          "hurt": "mob.warden.hurt",
+          "death": "mob.warden.death",
+          "step": "mob.warden.step",
+          "attack": "mob.warden.attack"
+        }
+      },
+      "meridian:frostbitten_warden": {
+        "volume": 1.35,
+        "pitch": [
+          0.85,
+          1.0
+        ],
+        "events": {
+          "ambient": "mob.warden.ambient",
+          "hurt": "mob.warden.hurt",
+          "death": "mob.warden.death",
+          "step": "mob.warden.step",
+          "attack": "mob.warden.attack"
+        }
+      },
+      "meridian:singularity_warden": {
+        "volume": 1.45,
+        "pitch": [
+          0.55,
+          0.72
+        ],
+        "events": {
+          "ambient": "mob.warden.ambient",
+          "hurt": "mob.warden.hurt",
+          "death": "mob.warden.death",
+          "step": "mob.warden.step",
+          "attack": "mob.warden.attack"
+        }
+      },
+      "meridian:resonant_warden": {
+        "volume": 1.15,
+        "pitch": [
+          1.05,
+          1.2
+        ],
+        "events": {
+          "ambient": "mob.warden.ambient",
+          "hurt": "mob.warden.hurt",
+          "death": "mob.warden.death",
+          "step": "mob.warden.step",
+          "attack": "mob.warden.attack"
+        }
+      },
+      "meridian:tectonic_weft_mage": {
+        "volume": 1.0,
+        "pitch": [
+          0.72,
+          0.88
+        ],
+        "events": {
+          "ambient": "mob.evocation_illager.ambient",
+          "hurt": "mob.evocation_illager.hurt",
+          "death": "mob.evocation_illager.death"
+        }
+      },
+      "meridian:frost_siphon_mage": {
+        "volume": 1.0,
+        "pitch": [
+          0.95,
+          1.15
+        ],
+        "events": {
+          "ambient": "mob.evocation_illager.ambient",
+          "hurt": "mob.evocation_illager.hurt",
+          "death": "mob.evocation_illager.death"
+        }
+      },
+      "meridian:rift_arcanist_mage": {
+        "volume": 1.05,
+        "pitch": [
+          0.6,
+          0.78
+        ],
+        "events": {
+          "ambient": "mob.endermen.idle",
+          "hurt": "mob.evocation_illager.hurt",
+          "death": "mob.endermen.death"
+        }
+      },
+      "meridian:echo_dweller": {
+        "volume": 0.9,
+        "pitch": [
+          0.85,
+          1.05
+        ],
+        "events": {
+          "ambient": "mob.villager.idle",
+          "hurt": "mob.villager.hit",
+          "death": "mob.villager.death"
+        }
+      },
+      "meridian:broken_survivor": {
+        "volume": 1.0,
+        "pitch": [
+          0.85,
+          0.98
+        ],
+        "events": {
+          "hurt": "game.player.hurt",
+          "death": "game.player.die"
+        }
+      },
+      "meridian:herobrine": {
+        "volume": 1.2,
+        "pitch": [
+          0.55,
+          0.7
+        ],
+        "events": {
+          "hurt": "mob.endermen.hit",
+          "death": "mob.wither.death"
+        }
+      }
+    }
+  }
+}

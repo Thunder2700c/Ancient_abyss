@@ -22,7 +22,9 @@
           "texture": "abyssalite_ore_caldera",
           "render_method": "opaque"
         }
-      }
+      },
+      "tag:stone": {},
+      "tag:minecraft:is_pickaxe_item_destructible": {}
     }
   }
 }

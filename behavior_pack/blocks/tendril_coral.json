@@ -38,7 +38,8 @@
           "ambient_occlusion": 0,
           "face_dimming": false
         }
-      }
+      },
+      "tag:plant": {}
     }
   }
 }

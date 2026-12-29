@@ -22,7 +22,10 @@
               "meridian:gloom_slab",
               "meridian:gloom_stairs",
               "meridian:gloomstone",
+              "meridian:harmonic_pylon",
               "meridian:hollow_receptacle",
+              "meridian:null_core_block",
+              "meridian:obsidian_chain",
               "meridian:polished_slate",
               "meridian:polished_slate_slab",
               "meridian:polished_slate_stairs",
@@ -44,8 +47,23 @@
               "name": "meridian:itemGroup.name.abyss_flora"
             },
             "items": [
+              "meridian:abyssal_gold_caldera",
+              "meridian:abyssal_gold_garden",
+              "meridian:abyssal_gold_necropolis",
+              "meridian:abyssal_gold_ore",
+              "meridian:abyssal_gold_shelf",
+              "meridian:abyssal_iron_caldera",
+              "meridian:abyssal_iron_garden",
+              "meridian:abyssal_iron_necropolis",
+              "meridian:abyssal_iron_ore",
+              "meridian:abyssal_iron_shelf",
+              "meridian:abyssalite_ore_caldera",
+              "meridian:abyssalite_ore_garden",
+              "meridian:abyssalite_ore_necropolis",
+              "meridian:abyssalite_ore_shelf",
               "meridian:glow_polyps",
               "meridian:petrified_gloom_roots",
+              "meridian:raw_abyssal_silt_ore",
               "meridian:tendril_coral"
             ]
           }
@@ -68,7 +86,8 @@
               "meridian:abyssalite_leggings",
               "meridian:abyssalite_pickaxe",
               "meridian:abyssalite_shovel",
-              "meridian:abyssalite_sword"
+              "meridian:abyssalite_sword",
+              "meridian:padded_treads"
             ]
           }
         ]

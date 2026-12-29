@@ -54,7 +54,9 @@
           "texture": "fractured_slate",
           "render_method": "opaque"
         }
-      }
+      },
+      "tag:stone": {},
+      "tag:minecraft:is_pickaxe_item_destructible": {}
     },
     "permutations": [
       {

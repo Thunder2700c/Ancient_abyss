@@ -19,10 +19,12 @@
       "minecraft:geometry": "minecraft:geometry.full_block",
       "minecraft:material_instances": {
         "*": {
-          "texture": "gold_ore",
+          "texture": "abyssal_gold_shelf",
           "render_method": "opaque"
         }
-      }
+      },
+      "tag:stone": {},
+      "tag:minecraft:is_pickaxe_item_destructible": {}
     }
   }
 }

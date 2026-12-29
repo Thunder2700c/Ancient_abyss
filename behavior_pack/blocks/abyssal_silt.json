@@ -22,7 +22,9 @@
           "texture": "abyssal_silt",
           "render_method": "opaque"
         }
-      }
+      },
+      "tag:sand": {},
+      "tag:minecraft:is_shovel_item_destructible": {}
     }
   }
 }

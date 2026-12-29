@@ -1,10 +1,12 @@
 {
-  "format_version": "1.12.0",
+  "format_version": "1.21.60",
   "minecraft:recipe_shapeless": {
     "description": {
       "identifier": "meridian:stonecutter_chiseled_abyssal_bricks"
     },
-    "tags": ["stonecutter"],
+    "tags": [
+      "stonecutter"
+    ],
     "ingredients": [
       {
         "item": "meridian:polished_slate"
@@ -12,6 +14,11 @@
     ],
     "result": {
       "item": "meridian:chiseled_abyssal_bricks"
-    }
+    },
+    "unlock": [
+      {
+        "item": "meridian:polished_slate"
+      }
+    ]
   }
 }

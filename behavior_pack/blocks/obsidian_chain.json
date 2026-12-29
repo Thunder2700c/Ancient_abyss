@@ -3,6 +3,10 @@
   "minecraft:block": {
     "description": {
       "identifier": "meridian:obsidian_chain",
+      "menu_category": {
+        "category": "construction",
+        "group": "meridian:itemGroup.name.abyss_blocks"
+      },
       "states": {
         "meridian:axis": ["x", "y", "z"]
       }

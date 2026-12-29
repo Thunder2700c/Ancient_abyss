@@ -1,10 +1,12 @@
 {
-  "format_version": "1.12.0",
+  "format_version": "1.21.60",
   "minecraft:recipe_shaped": {
     "description": {
       "identifier": "meridian:resonance_cocoon"
     },
-    "tags": ["crafting_table"],
+    "tags": [
+      "crafting_table"
+    ],
     "pattern": [
       "WWW",
       "CSC",
@@ -30,6 +32,11 @@
     "result": {
       "item": "meridian:resonance_cocoon",
       "count": 1
-    }
+    },
+    "unlock": [
+      {
+        "item": "meridian:raw_abyssal_silt"
+      }
+    ]
   }
 }

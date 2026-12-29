@@ -68,7 +68,9 @@
       },
       "minecraft:movable": {
         "movement_type": "immovable"
-      }
+      },
+      "tag:wood": {},
+      "tag:minecraft:is_axe_item_destructible": {}
     },
     "permutations": [
       {

@@ -64,7 +64,9 @@
           "texture": "polished_slate",
           "render_method": "opaque"
         }
-      }
+      },
+      "tag:stone": {},
+      "tag:minecraft:is_pickaxe_item_destructible": {}
     },
     "permutations": [
       {
@@ -84,9 +86,9 @@
         "components": {
           "minecraft:transformation": {
             "rotation": [
-              180,
               0,
-              0
+              0,
+              180
             ]
           }
         }
@@ -109,8 +111,8 @@
           "minecraft:transformation": {
             "rotation": [
               0,
-              270,
-              0
+              90,
+              180
             ]
           }
         }
@@ -132,9 +134,9 @@
         "components": {
           "minecraft:transformation": {
             "rotation": [
+              0,
               180,
-              180,
-              0
+              180
             ]
           }
         }
@@ -157,8 +159,8 @@
           "minecraft:transformation": {
             "rotation": [
               0,
-              90,
-              0
+              270,
+              180
             ]
           }
         }

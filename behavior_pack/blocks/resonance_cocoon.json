@@ -46,7 +46,9 @@
           "texture": "resonance_cocoon_active",
           "render_method": "blend"
         }
-      }
+      },
+      "tag:stone": {},
+      "tag:minecraft:is_pickaxe_item_destructible": {}
     }
   }
 }

@@ -22,7 +22,9 @@
           "texture": "abyssal_iron_garden",
           "render_method": "opaque"
         }
-      }
+      },
+      "tag:stone": {},
+      "tag:minecraft:is_pickaxe_item_destructible": {}
     }
   }
 }

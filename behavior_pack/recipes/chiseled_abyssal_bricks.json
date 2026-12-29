@@ -1,10 +1,12 @@
 {
-  "format_version": "1.12.0",
+  "format_version": "1.21.60",
   "minecraft:recipe_shaped": {
     "description": {
       "identifier": "meridian:chiseled_abyssal_bricks"
     },
-    "tags": ["crafting_table"],
+    "tags": [
+      "crafting_table"
+    ],
     "pattern": [
       "#",
       "#"
@@ -17,6 +19,11 @@
     "result": {
       "item": "meridian:chiseled_abyssal_bricks",
       "count": 1
-    }
+    },
+    "unlock": [
+      {
+        "item": "meridian:polished_slate_slab"
+      }
+    ]
   }
 }

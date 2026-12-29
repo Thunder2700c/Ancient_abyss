@@ -272,7 +272,7 @@ function showLoreBranch(player, survivor, topic) {
       "He lowers his voice to a terrified whisper.\n\n" +
       "\"If you step through that archway, §lDO NOT STRIKE FIRST§r. Stand still in Adventure or Spectator and He may grant you §bSpecter's Clarity§r.\n\n" +
       "When you fight Him: normal blades bounce off His §8Glitch Barrier§r — only §bAbyssalite§r cuts clean through.\n\n" +
-      "Watch for redstone torches summoning lightning, cobblestone cages, and §fthree phantom copies§r below 30% HP. And §cNEVER§r challenge Him in Creative or try to cheat His hall.\"";
+      "Watch for redstone torches summoning lightning, cobblestone cages, and §ffour floating phantoms§r below 30% HP. And §cNEVER§r challenge Him in Creative or try to cheat His hall.\"";
   }
   const form = new ActionFormData()
     .title(title)

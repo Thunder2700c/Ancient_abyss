@@ -1,10 +1,12 @@
 {
-  "format_version": "1.12.0",
+  "format_version": "1.21.60",
   "minecraft:recipe_shapeless": {
     "description": {
       "identifier": "meridian:stonecutter_fractured_slate_slab"
     },
-    "tags": ["stonecutter"],
+    "tags": [
+      "stonecutter"
+    ],
     "ingredients": [
       {
         "item": "meridian:fractured_slate"
@@ -13,6 +15,11 @@
     "result": {
       "item": "meridian:fractured_slate_slab",
       "count": 2
-    }
+    },
+    "unlock": [
+      {
+        "item": "meridian:fractured_slate"
+      }
+    ]
   }
 }

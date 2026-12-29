@@ -123,5 +123,8 @@
   },
   "meridian:abyssal_gold_necropolis": {
     "sound": "deepslate"
+  },
+  "meridian:obsidian_chain": {
+    "sound": "metal"
   }
 }

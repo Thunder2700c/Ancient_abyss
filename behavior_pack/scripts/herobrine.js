@@ -7,7 +7,7 @@
 // - Spectator & Adventure witness tracking through solid walls + Specter's Clarity buff
 //   (Night Vision 30m, True Sight ore/mob compass ping 30m, Vibration Immunity tag 15m)
 // - Survival kit: rigid glide (~1.4x sprint), stutter-frame teleports (no particles),
-//   80% Glitch Barrier (bypassed ONLY by Abyssalite tools via attackerPierces()),
+//   95% Glitch Barrier (bypassed ONLY by Abyssalite tools via attackerPierces()),
 //   white lightning via redstone torch rings, 3x3 cobble cages, 3 phantom clones <30% HP
 //
 // Phase 30:
@@ -748,7 +748,7 @@ export function registerHerobrineCommands(customCommandRegistry) {
 
 export function initHerobrine() {
   world.afterEvents.worldLoad.subscribe(() => {
-    // 1. Damage immunity, Creative Godbreaker, Aggro latch, and 80% Glitch Barrier
+    // 1. Damage immunity, Creative Godbreaker, Aggro latch, and 95% Glitch Barrier
     world.beforeEvents.entityHurt.subscribe((event) => {
       if (barrierReentry) return;
       const hurt = event.hurtEntity;
@@ -904,6 +904,9 @@ export function initHerobrine() {
       try {
         dim.spawnParticle("minecraft:sonic_explosion", { x: loc.x, y: loc.y + 1, z: loc.z });
         dim.spawnItem(new ItemStack(HEART_ID, 1), loc);
+        dim.spawnItem(new ItemStack("meridian:abyssalite_ingot", 3 + Math.floor(Math.random() * 3)), loc);
+        dim.spawnItem(new ItemStack("meridian:null_core", 1), loc);
+        dim.spawnItem(new ItemStack("minecraft:nether_star", 1), loc);
       } catch (e) {}
       world.sendMessage("§f§o\"You kept the world spinning. For now.\"");
       world.sendMessage("§5[The Ancient Abyss]§r §7The Abyss is conquered — Reinforced Deepslate now yields to an Abyssalite Pickaxe.");

@@ -1,10 +1,12 @@
 {
-  "format_version": "1.12.0",
+  "format_version": "1.21.60",
   "minecraft:recipe_shaped": {
     "description": {
       "identifier": "meridian:fractured_slate_stairs"
     },
-    "tags": ["crafting_table"],
+    "tags": [
+      "crafting_table"
+    ],
     "pattern": [
       "#  ",
       "## ",
@@ -18,6 +20,11 @@
     "result": {
       "item": "meridian:fractured_slate_stairs",
       "count": 4
-    }
+    },
+    "unlock": [
+      {
+        "item": "meridian:fractured_slate"
+      }
+    ]
   }
 }

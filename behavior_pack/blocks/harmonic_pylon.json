@@ -29,7 +29,9 @@
           "texture": "harmonic_pylon_top",
           "render_method": "opaque"
         }
-      }
+      },
+      "tag:stone": {},
+      "tag:minecraft:is_pickaxe_item_destructible": {}
     }
   }
 }

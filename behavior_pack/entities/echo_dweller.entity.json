@@ -66,6 +66,16 @@
             "sprint_speed_multiplier": 1.35
           }
         ]
+      },
+      "minecraft:follow_range": {
+        "value": 16,
+        "max": 16
+      },
+      "minecraft:experience_reward": {
+        "on_death": 5
+      },
+      "minecraft:loot": {
+        "table": "loot_tables/entities/echo_dweller.json"
       }
     }
   }

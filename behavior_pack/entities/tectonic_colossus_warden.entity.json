@@ -115,6 +115,20 @@
         "priority": 2,
         "speed_multiplier": 1.25,
         "track_target": true
+      },
+      "minecraft:knockback_resistance": {
+        "value": 0.9
+      },
+      "minecraft:follow_range": {
+        "value": 36,
+        "max": 36
+      },
+      "minecraft:experience_reward": {
+        "on_death": 65
+      },
+      "minecraft:fire_immune": {},
+      "minecraft:loot": {
+        "table": "loot_tables/entities/tectonic_colossus_warden.json"
       }
     }
   }

@@ -48,7 +48,9 @@
           "render_method": "blend",
           "ambient_occlusion": 0
         }
-      }
+      },
+      "tag:stone": {},
+      "tag:minecraft:is_pickaxe_item_destructible": {}
     }
   }
 }
