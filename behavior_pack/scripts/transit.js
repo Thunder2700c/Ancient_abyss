@@ -372,7 +372,7 @@ export async function enterAbyss(player) {
       return false;
     }
     lockTransit(player);
-    player.sendMessage("§3[The Ancient Abyss v2.1.0]§r §7Biome: §f" + info.biome.replace(/_/g, " ") + " §7· Use §f/meridian:locate_structures §7to find villages & boss citadels.");
+    player.sendMessage("§3[The Ancient Abyss v2.2.0]§r §7Biome: §f" + info.biome.replace(/_/g, " ") + " §7· Use §f/meridian:locate_structures §7to find villages & boss citadels.");
     system.runTimeout(() => {
       if (player.isValid) playAbyssArrivalCutscene(player, { x: cx + 0.5, y: entryY, z: cz + 0.5 });
     }, 15);

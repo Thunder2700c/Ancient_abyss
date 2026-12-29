@@ -46,10 +46,12 @@ const DIMENSION_IDS = [
   "meridian:ancient_abyss",
 ];
 
-const TICK_INTERVAL = 10;
-const SCAN_RADIUS = 24;
+const TICK_INTERVAL = 6;
+const SCAN_RADIUS = 28;
 const MAX_TOTEMS = 3;
+const MAX_GAPS_PER_LIFE = 2;
 const MAX_SURVIVOR_HIT = 16;
+const BURST_WINDOW_TICKS = 14;
 const DODGE_EVERY_HITS = 3;
 const YIELD_HP_RATIO = 0.1;
 
@@ -128,20 +130,126 @@ function getState(entity) {
   let s = stateMap.get(entity.id);
   if (!s) {
     s = {
-      nextMove: tick + 40,
-      nextParry: tick + 80,
-      nextSwitch: tick + 120,
+      nextMove: tick + 24,
+      nextParry: tick + 60,
+      nextSwitch: tick + 72,
+      nextSweep: tick + 54,
+      nextGap: tick + 90,
       parryUntil: 0,
+      parryHits: 0,
       yielding: false,
       weapon: "axe",
       equippedOnce: false,
       hitsTaken: 0,
+      gapsLeft: MAX_GAPS_PER_LIFE,
+      lastHitTick: -999,
+      lastAttackerId: undefined,
+      lastRangedAttackerId: undefined,
+      lastRangedTick: -999,
+      strafeDir: Math.random() < 0.5 ? 1 : -1,
+      nextStrafeFlip: tick + 42,
+      squadWarned: false,
+      threatMap: new Map(),
       menuShownFor: new Set(),
       amnesiacLoopCount: 0,
     };
     stateMap.set(entity.id, s);
   }
   return s;
+}
+
+function getArenaTargets(entity, radius) {
+  const out = [];
+  try {
+    for (const p of entity.dimension.getPlayers({ location: entity.location, maxDistance: radius })) {
+      try {
+        const gm = p.getGameMode();
+        if (gm === GameMode.Creative || gm === GameMode.Spectator) continue;
+      } catch (e) {}
+      out.push(p);
+    }
+  } catch (e) {}
+  return out;
+}
+
+function pickSmartTarget(survivor, targets, st) {
+  if (targets.length === 0) return undefined;
+  if (targets.length === 1) return targets[0];
+
+  let best = targets[0];
+  let bestScore = -Infinity;
+  for (const p of targets) {
+    const d = Math.sqrt(dist2(p.location, survivor.location));
+    let score = 20 - d * 0.65;
+    // Aggro threat read: punish whoever is dealing the heaviest damage
+    score += Math.min(24, (st.threatMap.get(p.id) ?? 0) * 0.6);
+    // Kill-confirm read: aggressively finish low-HP targets!
+    try {
+      const hp = p.getComponent(EntityComponentTypes.Health);
+      if (hp && hp.effectiveMax > 0) {
+        const ratio = hp.currentValue / hp.effectiveMax;
+        if (ratio <= 0.4) score += 22 * (1 - ratio);
+        else if (ratio <= 0.65) score += 8;
+      }
+    } catch (e) {}
+    // Sniper punish: hunt ranged attackers poking from afar
+    if (st.lastRangedAttackerId === p.id && tick - st.lastRangedTick < 80) {
+      score += 20;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = p;
+    }
+  }
+  return best;
+}
+
+function clampArenaPos(survivor, pos) {
+  // Keep pearl flanks/escapes safely inside the 60x60 Iron Arena when in the Abyss!
+  if (survivor.dimension?.id !== "meridian:ancient_abyss") return pos;
+  const cx = SURVIVOR_ARENA_CENTER.x;
+  const cz = SURVIVOR_ARENA_CENTER.z;
+  if (Math.hypot(survivor.location.x - cx, survivor.location.z - cz) > 42) return pos;
+  return {
+    x: Math.max(cx - 26, Math.min(cx + 26, pos.x)),
+    y: Math.max(SURVIVOR_ARENA_CENTER.y + 1, pos.y),
+    z: Math.max(cz - 26, Math.min(cz + 26, pos.z)),
+  };
+}
+
+function pickSafestLanding(survivor, targets, anchorTarget, preferEscape) {
+  const dim = survivor.dimension;
+  const base = preferEscape ? survivor.location : anchorTarget.location;
+  const minR = preferEscape ? 9.5 : 3.4;
+  const maxR = preferEscape ? 14.5 : 4.8;
+  let bestPos;
+  let bestScore = -Infinity;
+
+  for (let i = 0; i < 10; i++) {
+    const angle = (i / 10) * Math.PI * 2 + Math.random() * 0.4;
+    const rad = minR + Math.random() * (maxR - minR);
+    const cand = clampArenaPos(survivor, {
+      x: base.x + Math.cos(angle) * rad,
+      y: base.y,
+      z: base.z + Math.sin(angle) * rad,
+    });
+    // Prefer landing spots farthest from ALL other attackers (never blink into a 3-player blender!)
+    let minOtherDist = 999;
+    let avgDist = 0;
+    for (const p of targets) {
+      const d = Math.hypot(p.location.x - cand.x, p.location.z - cand.z);
+      avgDist += d;
+      if (!preferEscape && p.id === anchorTarget.id) continue;
+      if (d < minOtherDist) minOtherDist = d;
+    }
+    avgDist /= Math.max(1, targets.length);
+    const score = preferEscape ? minOtherDist * 1.4 + avgDist : minOtherDist;
+    if (score > bestScore) {
+      bestScore = score;
+      bestPos = cand;
+    }
+  }
+  return bestPos ?? clampArenaPos(survivor, base);
 }
 
 function setMode(entity, eventName) {
@@ -202,10 +310,12 @@ function popTotem(survivor, remaining) {
   const dim = survivor.dimension;
   try {
     setHeldItem(survivor, "slot.weapon.offhand", TOTEM_ID);
-    // Immediately seal himself behind his guard after popping a Totem so he can't be burst twice!
+    // Immediately seal himself behind his guard & refill Golden Apples after popping a Totem!
     const st = getState(survivor);
+    st.gapsLeft = MAX_GAPS_PER_LIFE;
     st.parryUntil = tick + 42;
-    st.nextParry = tick + 110;
+    st.parryHits = 0;
+    st.nextParry = tick + 90;
     try { survivor.setDynamicProperty("meridian:survivor_sealed", true); } catch (e) {}
     setMode(survivor, "meridian:set_parry");
     system.runTimeout(() => {
@@ -432,7 +542,13 @@ function flashAnim(survivor, eventName, durationTicks = 10) {
   }, durationTicks);
 }
 
-function doAxeCrit(survivor, target) {
+function scaleSquadDmg(base, count) {
+  if (count >= 3) return Math.round(base * 1.32);
+  if (count === 2) return Math.round(base * 1.18);
+  return base;
+}
+
+function doAxeCrit(survivor, target, squadCount = 1) {
   equipSurvivorWeapon(survivor, "axe", target);
   flashAnim(survivor, "meridian:set_axe_slam", 10);
   const a = survivor.location;
@@ -440,18 +556,25 @@ function doAxeCrit(survivor, target) {
   const dx = b.x - a.x;
   const dz = b.z - a.z;
   const dist = Math.hypot(dx, dz) || 1;
+  const guardBreak = (() => { try { return target.isSneaking; } catch (e) { return false; } })();
+  const dmg = scaleSquadDmg(guardBreak ? 12 : 9, squadCount);
   try {
-    survivor.applyImpulse({ x: (dx / dist) * 0.85, y: 0.34, z: (dz / dist) * 0.85 });
-    survivor.dimension.playSound("game.player.attack.strong", b, { volume: 1.4, pitch: 0.82 });
-    if (dist <= 4.4 && Math.abs(b.y - a.y) <= 2.5) {
-      target.applyDamage(9, { cause: EntityDamageCause.entityAttack, damagingEntity: survivor });
-      target.applyKnockback({ x: (dx / dist) * 0.95, z: (dz / dist) * 0.95 }, 0.45);
-      target.onScreenDisplay.setActionBar("§6Abyssalite Axe cleave! Heavy shield-break hit!");
+    survivor.applyImpulse({ x: (dx / dist) * 0.9, y: 0.34, z: (dz / dist) * 0.9 });
+    survivor.dimension.playSound("game.player.attack.strong", b, { volume: 1.4, pitch: guardBreak ? 0.65 : 0.82 });
+    if (dist <= 4.6 && Math.abs(b.y - a.y) <= 2.8) {
+      target.applyDamage(dmg, { cause: EntityDamageCause.entityAttack, damagingEntity: survivor });
+      target.applyKnockback({ x: (dx / dist) * (guardBreak ? 1.25 : 0.95), z: (dz / dist) * (guardBreak ? 1.25 : 0.95) }, guardBreak ? 0.52 : 0.45);
+      if (guardBreak) {
+        target.addEffect("slowness", 45, { amplifier: 1, showParticles: false });
+        target.onScreenDisplay.setActionBar("§c[GUARD BREAK] §6Abyssalite Axe shatters your block!");
+      } else {
+        target.onScreenDisplay.setActionBar("§6Abyssalite Axe cleave! Heavy shield-break hit!");
+      }
     }
   } catch (e) {}
 }
 
-function doSwordCombo(survivor, target) {
+function doSwordCombo(survivor, target, squadCount = 1) {
   equipSurvivorWeapon(survivor, "sword", target);
   flashAnim(survivor, "meridian:set_sword_slash", 8);
   const a = survivor.location;
@@ -459,68 +582,172 @@ function doSwordCombo(survivor, target) {
   const dx = b.x - a.x;
   const dz = b.z - a.z;
   const dist = Math.hypot(dx, dz) || 1;
+  const hit1 = scaleSquadDmg(5, squadCount);
+  const hit2 = scaleSquadDmg(4, squadCount);
+  const hit3 = scaleSquadDmg(6, squadCount);
   try {
-    survivor.applyImpulse({ x: (dx / dist) * 0.58, y: 0.14, z: (dz / dist) * 0.58 });
+    survivor.applyImpulse({ x: (dx / dist) * 0.66, y: 0.14, z: (dz / dist) * 0.66 });
     survivor.dimension.playSound("game.player.attack.strong", b, { volume: 1.15, pitch: 1.32 });
-    if (dist <= 4.0 && Math.abs(b.y - a.y) <= 2.2) {
-      target.applyDamage(5, { cause: EntityDamageCause.entityAttack, damagingEntity: survivor });
+    if (dist <= 4.2 && Math.abs(b.y - a.y) <= 2.4) {
+      target.applyDamage(hit1, { cause: EntityDamageCause.entityAttack, damagingEntity: survivor });
       target.applyKnockback({ x: (dx / dist) * 0.35, z: (dz / dist) * 0.35 }, 0.16);
-      target.onScreenDisplay.setActionBar("§bAbyssalite Sword combo slash!");
+      target.onScreenDisplay.setActionBar("§bAbyssalite Sword combo (1/3)!");
     }
+    // Second slash (re-tracks target position!)
     system.runTimeout(() => {
       try {
         if (!survivor.isValid || !target.isValid || getState(survivor).yielding) return;
-        const d2 = Math.hypot(target.location.x - survivor.location.x, target.location.z - survivor.location.z);
-        if (d2 <= 4.2) {
+        const tdx = target.location.x - survivor.location.x;
+        const tdz = target.location.z - survivor.location.z;
+        const d2 = Math.hypot(tdx, tdz) || 1;
+        if (d2 <= 4.6) {
           flashAnim(survivor, "meridian:set_sword_slash", 8);
-          survivor.dimension.playSound("game.player.attack.strong", target.location, { volume: 1.0, pitch: 1.48 });
-          target.applyDamage(4, { cause: EntityDamageCause.entityAttack, damagingEntity: survivor });
+          survivor.applyImpulse({ x: (tdx / d2) * 0.42, y: 0.1, z: (tdz / d2) * 0.42 });
+          survivor.dimension.playSound("game.player.attack.strong", target.location, { volume: 1.05, pitch: 1.48 });
+          target.applyDamage(hit2, { cause: EntityDamageCause.entityAttack, damagingEntity: survivor });
         }
       } catch (e) {}
-    }, 9);
+    }, 8);
+    // Third finisher slash if still within reach!
+    system.runTimeout(() => {
+      try {
+        if (!survivor.isValid || !target.isValid || getState(survivor).yielding) return;
+        const tdx = target.location.x - survivor.location.x;
+        const tdz = target.location.z - survivor.location.z;
+        const d3 = Math.hypot(tdx, tdz) || 1;
+        if (d3 <= 4.8) {
+          flashAnim(survivor, "meridian:set_sword_slash", 8);
+          survivor.dimension.playSound("game.player.attack.strong", target.location, { volume: 1.25, pitch: 1.62 });
+          target.applyDamage(hit3, { cause: EntityDamageCause.entityAttack, damagingEntity: survivor });
+          target.applyKnockback({ x: (tdx / d3) * 0.8, z: (tdz / d3) * 0.8 }, 0.34);
+          target.onScreenDisplay.setActionBar("§bCombo finisher!");
+        }
+      } catch (e) {}
+    }, 16);
   } catch (e) {}
 }
 
-function doPearlFlank(survivor, target) {
-  const b = target.location;
-  const yaw = (target.getRotation().y * Math.PI) / 180;
-  // Teleport behind the player's facing direction
-  const behind = {
-    x: b.x + Math.sin(yaw) * 4.0,
-    y: b.y,
-    z: b.z - Math.cos(yaw) * 4.0,
-  };
-  try {
-    survivor.dimension.spawnParticle("minecraft:portal", { x: survivor.location.x, y: survivor.location.y + 1, z: survivor.location.z });
-    survivor.teleport(behind, { dimension: survivor.dimension, checkForBlocks: true });
-    survivor.dimension.spawnParticle("minecraft:portal", { x: behind.x, y: behind.y + 1, z: behind.z });
-    survivor.dimension.playSound("mob.endermen.portal", behind, { volume: 1.3, pitch: 1.1 });
-  } catch (e) {}
-}
-
-function doSplashPotion(survivor, target) {
+function doWhirlwindCleave(survivor, targets) {
+  equipSurvivorWeapon(survivor, "axe", targets[0]);
+  flashAnim(survivor, "meridian:set_axe_slam", 12);
   const dim = survivor.dimension;
-  const loc = target.location;
-  const isSlowness = Math.random() < 0.5;
+  const loc = survivor.location;
+  const dmg = scaleSquadDmg(9, targets.length);
   try {
-    dim.playSound("random.glass", loc, { volume: 1.3, pitch: 0.9 });
-    dim.spawnParticle("minecraft:dragon_breath_trail", { x: loc.x, y: loc.y + 1, z: loc.z });
-    if (isSlowness) {
-      target.addEffect("slowness", 80, { amplifier: 1, showParticles: true });
-      target.onScreenDisplay.setActionBar("§6Splash Potion of Slowness!");
-    } else {
-      target.applyDamage(5, { cause: EntityDamageCause.magic, damagingEntity: survivor });
-      target.onScreenDisplay.setActionBar("§6Splash Potion of Harming!");
+    dim.playSound("mob.ravager.roar", loc, { volume: 1.1, pitch: 1.45 });
+    dim.spawnParticle("minecraft:sonic_explosion", { x: loc.x, y: loc.y + 1, z: loc.z });
+    for (const p of targets) {
+      const dx = p.location.x - loc.x;
+      const dz = p.location.z - loc.z;
+      const dist = Math.hypot(dx, dz) || 1;
+      if (dist <= 5.6 && Math.abs(p.location.y - loc.y) <= 3.0) {
+        p.applyDamage(dmg, { cause: EntityDamageCause.entityAttack, damagingEntity: survivor });
+        p.applyKnockback({ x: (dx / dist) * 1.45, z: (dz / dist) * 1.45 }, 0.48);
+        p.onScreenDisplay.setActionBar("§c[SWEEP] §6360° Cleave breaks the surround!");
+      }
     }
   } catch (e) {}
 }
 
-function doCobwebTrap(survivor, target) {
-  if (temporaryBlock(survivor.dimension, target.location, "minecraft:web", 120)) {
-    try {
-      survivor.dimension.playSound("dig.cloth", target.location, { volume: 1.0, pitch: 0.6 });
-      target.onScreenDisplay.setActionBar("§6The Survivor traps you in cobwebs!");
-    } catch (e) {}
+function doPearlFlank(survivor, target, targets = [target], preferEscape = false) {
+  const dest = pickSafestLanding(survivor, targets, target, preferEscape);
+  try {
+    survivor.dimension.spawnParticle("minecraft:portal", { x: survivor.location.x, y: survivor.location.y + 1, z: survivor.location.z });
+    survivor.teleport(dest, { dimension: survivor.dimension, checkForBlocks: true });
+    survivor.dimension.spawnParticle("minecraft:portal", { x: dest.x, y: dest.y + 1, z: dest.z });
+    survivor.dimension.playSound("mob.endermen.portal", dest, { volume: 1.35, pitch: preferEscape ? 0.9 : 1.15 });
+  } catch (e) {}
+}
+
+function doDivideAndConquer(survivor, target, targets) {
+  // Cobweb nearby flanking helpers + splash slowness on the cluster, then pearl behind the isolated target!
+  const dim = survivor.dimension;
+  const helpers = targets.filter((p) => p.id !== target.id && Math.hypot(p.location.x - survivor.location.x, p.location.z - survivor.location.z) <= 8.5);
+  let trapped = 0;
+  for (const h of helpers) {
+    if (trapped >= 2) break;
+    if (temporaryBlock(dim, h.location, "minecraft:web", 110)) {
+      trapped += 1;
+      try { h.addEffect("slowness", 70, { amplifier: 1, showParticles: true }); } catch (e) {}
+      try { h.onScreenDisplay.setActionBar("§6[ISOLATING] §7Pinned down while he hunts your teammate!"); } catch (e) {}
+    }
+  }
+  doPearlFlank(survivor, target, targets, false);
+  equipSurvivorWeapon(survivor, "sword", target);
+  try {
+    target.onScreenDisplay.setActionBar("§c[ISOLATED] §7He split your squad and blinked onto you!");
+  } catch (e) {}
+}
+
+function doEatGoldenApple(survivor, targets) {
+  const st = getState(survivor);
+  if (st.gapsLeft <= 0) return false;
+  st.gapsLeft -= 1;
+  st.nextGap = tick + 180;
+  // Disengage with safest pearl away from all players + web screen + Golden Apple heal!
+  if (targets.length > 0) {
+    temporaryBlock(survivor.dimension, survivor.location, "minecraft:web", 90);
+    doPearlFlank(survivor, targets[0], targets, true);
+  }
+  try {
+    setHeldItem(survivor, "slot.weapon.offhand", "minecraft:golden_apple");
+    st.parryUntil = tick + 34;
+    st.parryHits = 0;
+    try { survivor.setDynamicProperty("meridian:survivor_sealed", true); } catch (e) {}
+    setMode(survivor, "meridian:set_parry");
+    survivor.dimension.playSound("random.burp", survivor.location, { volume: 1.0, pitch: 1.05 });
+    survivor.dimension.spawnParticle("minecraft:totem_particle", { x: survivor.location.x, y: survivor.location.y + 1.2, z: survivor.location.z });
+    survivor.addEffect("regeneration", 120, { amplifier: 2, showParticles: true });
+    survivor.addEffect("absorption", 240, { amplifier: 1, showParticles: true });
+    for (const p of targets) {
+      p.onScreenDisplay.setActionBar(`§e[GOLDEN APPLE] §6He kites back to heal! (${st.gapsLeft} left this life)`);
+    }
+    system.runTimeout(() => {
+      try {
+        if (survivor.isValid && !getState(survivor).yielding) {
+          setHeldItem(survivor, "slot.weapon.offhand", SHIELD_ID);
+        }
+      } catch (e) {}
+    }, 24);
+  } catch (e) {}
+  return true;
+}
+
+function doSplashPotion(survivor, target, targets = [target]) {
+  const dim = survivor.dimension;
+  const loc = target.location;
+  const isSlowness = Math.random() < 0.5;
+  const dmg = scaleSquadDmg(5, targets.length);
+  try {
+    dim.playSound("random.glass", loc, { volume: 1.35, pitch: 0.9 });
+    dim.spawnParticle("minecraft:dragon_breath_trail", { x: loc.x, y: loc.y + 1, z: loc.z });
+    // True AoE splash hits EVERY player within 4.5m — punishes tight squad dogpiles!
+    for (const p of targets) {
+      if (Math.hypot(p.location.x - loc.x, p.location.z - loc.z) > 4.5) continue;
+      if (isSlowness) {
+        p.addEffect("slowness", 85, { amplifier: 1, showParticles: true });
+        p.addEffect("weakness", 65, { amplifier: 0, showParticles: false });
+        p.onScreenDisplay.setActionBar("§6Splash Slowness & Weakness!");
+      } else {
+        p.applyDamage(dmg, { cause: EntityDamageCause.magic, damagingEntity: survivor });
+        p.onScreenDisplay.setActionBar("§6Splash Potion of Harming!");
+      }
+    }
+  } catch (e) {}
+}
+
+function doCobwebTrap(survivor, target, targets = [target]) {
+  let hits = 0;
+  for (const p of targets) {
+    if (hits >= (targets.length >= 2 ? 2 : 1)) break;
+    if (Math.hypot(p.location.x - survivor.location.x, p.location.z - survivor.location.z) > 9.0) continue;
+    if (temporaryBlock(survivor.dimension, p.location, "minecraft:web", 120)) {
+      hits += 1;
+      try {
+        survivor.dimension.playSound("dig.cloth", p.location, { volume: 1.0, pitch: 0.6 });
+        p.onScreenDisplay.setActionBar("§6The Survivor traps you in cobwebs!");
+      } catch (e) {}
+    }
   }
 }
 
@@ -618,15 +845,36 @@ function updateSurvivor(survivor) {
     return;
   }
 
+  // Slowly decay player threat scores so switches react to current aggression
+  for (const [pid, val] of st.threatMap.entries()) {
+    const nv = val * 0.92;
+    if (nv < 0.4) st.threatMap.delete(pid);
+    else st.threatMap.set(pid, nv);
+  }
+
   // Handle parry/seal window expiration
   if (st.parryUntil > 0 && tick >= st.parryUntil) {
     st.parryUntil = 0;
+    st.parryHits = 0;
     try { survivor.setDynamicProperty("meridian:survivor_sealed", false); } catch (e) {}
     setMode(survivor, "meridian:set_combat");
   }
 
-  const target = nearestTarget(survivor, SCAN_RADIUS);
+  const targets = getArenaTargets(survivor, SCAN_RADIUS);
+  const target = pickSmartTarget(survivor, targets, st);
   if (!target) return;
+
+  // Squad outnumbered callout!
+  if (targets.length >= 2 && !st.squadWarned) {
+    st.squadWarned = true;
+    for (const p of targets) {
+      try {
+        p.sendMessage(`${CENSORED_NAME}§r: §c"${targets.length} against one? Then I stop holding back."`);
+      } catch (e) {}
+    }
+  } else if (targets.length <= 1) {
+    st.squadWarned = false;
+  }
 
   // Full movie-style pre-fight monologue on first approach (replays with déjà-vu after memory wipe!)
   const greetKey = survivor.id + ":" + target.id;
@@ -636,67 +884,118 @@ function updateSurvivor(survivor) {
   }
 
   const dist = Math.sqrt(dist2(survivor.location, target.location));
+  const closeCount = targets.filter((p) => Math.hypot(p.location.x - survivor.location.x, p.location.z - survivor.location.z) <= 5.5).length;
+  const tempoScale = targets.length >= 3 ? 0.68 : (targets.length === 2 ? 0.80 : 1.0);
 
-  // Turn to face target
+  // Turn to face highest-priority target
   const dx = target.location.x - survivor.location.x;
   const dz = target.location.z - survivor.location.z;
+  const n = Math.hypot(dx, dz) || 1;
   try {
     const yawDeg = (-Math.atan2(dx, dz) * 180) / Math.PI;
     survivor.setRotation({ x: 0, y: yawDeg });
   } catch (e) {}
 
-  // Gentle pursuit when outside melee range and not parrying
-  if (st.parryUntil === 0 && dist > 3.2 && dist < 20) {
-    const n = Math.hypot(dx, dz) || 1;
+  // Flip lateral strafe direction periodically like a real PvP player!
+  if (tick >= st.nextStrafeFlip) {
+    st.strafeDir = -st.strafeDir;
+    st.nextStrafeFlip = tick + 30 + Math.floor(Math.random() * 24);
+  }
+
+  // Smart movement: lateral strafe-circling + backstep kiting when surrounded!
+  if (st.parryUntil === 0 && dist < 24) {
+    const perpX = (-dz / n) * st.strafeDir;
+    const perpZ = (dx / n) * st.strafeDir;
     try {
-      survivor.applyKnockback({ x: (dx / n) * 0.45, z: (dz / n) * 0.45 }, 0.08);
+      if (closeCount >= 2 && dist <= 3.6) {
+        // Kite sideways & out of the surround!
+        survivor.applyKnockback({ x: (-dx / n) * 0.4 + perpX * 0.45, z: (-dz / n) * 0.4 + perpZ * 0.45 }, 0.08);
+      } else if (dist > 3.2) {
+        survivor.applyKnockback({ x: (dx / n) * 0.5 + perpX * 0.24, z: (dz / n) * 0.5 + perpZ * 0.24 }, 0.08);
+      } else {
+        // Strafe around target in melee range!
+        survivor.applyKnockback({ x: perpX * 0.34, z: perpZ * 0.34 }, 0.06);
+      }
     } catch (e) {}
   }
 
-  // Toggle aggressive shield seal in close range
-  if (tick >= st.nextParry && dist <= 6.0 && st.parryUntil === 0) {
-    st.parryUntil = tick + 48;
-    st.nextParry = tick + 100;
+  // Priority 1: Golden Apple escape-heal when hurt (< 45% HP)!
+  const hpRatio = health && health.effectiveMax > 0 ? health.currentValue / health.effectiveMax : 1;
+  if (hpRatio < 0.45 && st.gapsLeft > 0 && tick >= st.nextGap && st.parryUntil === 0) {
+    if (doEatGoldenApple(survivor, targets)) {
+      st.nextMove = tick + 42;
+      return;
+    }
+  }
+
+  // Priority 2: Anti-Gank 360° Sweeping Cleave when 2+ players crowd around him!
+  if (closeCount >= 2 && tick >= st.nextSweep && st.parryUntil === 0) {
+    st.nextSweep = tick + Math.round(78 * tempoScale);
+    doWhirlwindCleave(survivor, targets);
+    st.nextMove = tick + Math.round(28 * tempoScale);
+    return;
+  }
+
+  // Priority 3: Reactive Shield Seal when crowded or hurt in melee
+  if (tick >= st.nextParry && (closeCount >= 2 || dist <= 5.4) && st.parryUntil === 0) {
+    st.parryUntil = tick + (closeCount >= 2 ? 36 : 42);
+    st.parryHits = 0;
+    st.nextParry = tick + Math.round(96 * tempoScale);
     try { survivor.setDynamicProperty("meridian:survivor_sealed", true); } catch (e) {}
     setMode(survivor, "meridian:set_parry");
     try {
-      survivor.dimension.playSound("item.shield.block", survivor.location, { volume: 0.9, pitch: 0.85 });
+      survivor.dimension.playSound("item.shield.block", survivor.location, { volume: 0.95, pitch: 0.85 });
     } catch (e) {}
     return;
   }
 
   if (tick < st.nextMove || st.parryUntil > 0) return;
 
-  // Tactical weapon swap every ~6s or by distance
-  if (tick >= st.nextSwitch) {
-    st.nextSwitch = tick + 120;
-    const nextWep = dist <= 4.2 ? (st.weapon === "axe" ? "sword" : "axe") : "sword";
-    equipSurvivorWeapon(survivor, nextWep, target);
+  // Tactical reactive weapon read: Axe vs blocking players, Sword vs low-HP/trapped players!
+  let targetBlocking = false;
+  try { targetBlocking = target.isSneaking; } catch (e) {}
+  let targetHpLow = false;
+  try {
+    const th = target.getComponent(EntityComponentTypes.Health);
+    if (th && th.effectiveMax > 0) targetHpLow = th.currentValue / th.effectiveMax <= 0.45;
+  } catch (e) {}
+  if (targetBlocking) {
+    equipSurvivorWeapon(survivor, "axe", target);
+    st.nextSwitch = tick + 48;
+  } else if (targetHpLow && dist <= 5.2) {
+    equipSurvivorWeapon(survivor, "sword", target);
+    st.nextSwitch = tick + 48;
+  } else if (tick >= st.nextSwitch) {
+    st.nextSwitch = tick + 84;
+    equipSurvivorWeapon(survivor, st.weapon === "axe" ? "sword" : "axe", target);
   }
 
-  // Choose an elite PvP tactic based on range & active weapon
+  // Choose an elite PvP tactic scaled to squad size, range & target state!
   const roll = Math.random();
-  if (dist > 7.5 || roll < 0.16) {
-    doPearlFlank(survivor, target);
-    equipSurvivorWeapon(survivor, "sword", target);
-    st.nextMove = tick + 65;
-  } else if (dist <= 4.8 && roll < 0.56) {
-    if (st.weapon === "sword") {
-      doSwordCombo(survivor, target);
-      st.nextMove = tick + 34;
+  if (targets.length >= 2 && (closeCount >= 2 || roll < 0.28)) {
+    doDivideAndConquer(survivor, target, targets);
+    st.nextMove = tick + Math.round(48 * tempoScale);
+  } else if (dist > 7.5 || roll < 0.14) {
+    doPearlFlank(survivor, target, targets, false);
+    equipSurvivorWeapon(survivor, targetBlocking ? "axe" : "sword", target);
+    st.nextMove = tick + Math.round(44 * tempoScale);
+  } else if (dist <= 4.8 && roll < 0.60) {
+    if (st.weapon === "sword" && !targetBlocking) {
+      doSwordCombo(survivor, target, targets.length);
+      st.nextMove = tick + Math.round(30 * tempoScale);
     } else {
-      doAxeCrit(survivor, target);
-      st.nextMove = tick + 48;
+      doAxeCrit(survivor, target, targets.length);
+      st.nextMove = tick + Math.round(38 * tempoScale);
     }
-  } else if (roll < 0.74) {
-    doSplashPotion(survivor, target);
-    st.nextMove = tick + 65;
-  } else if (roll < 0.88) {
-    doCobwebTrap(survivor, target);
-    st.nextMove = tick + 90;
+  } else if (roll < 0.78) {
+    doSplashPotion(survivor, target, targets);
+    st.nextMove = tick + Math.round(48 * tempoScale);
+  } else if (roll < 0.90) {
+    doCobwebTrap(survivor, target, targets);
+    st.nextMove = tick + Math.round(64 * tempoScale);
   } else {
     doLavaDrop(survivor, target);
-    st.nextMove = tick + 100;
+    st.nextMove = tick + Math.round(78 * tempoScale);
   }
 }
 
@@ -756,24 +1055,53 @@ export function initBrokenSurvivor() {
       const health = hurt.getComponent(EntityComponentTypes.Health);
       const curHp = health ? health.currentValue : 100;
       const maxHp = health ? health.effectiveMax : 100;
+      const cause = event.damageSource.cause;
+      const isProjectile = cause === EntityDamageCause.projectile;
       let dmg = Math.max(1, Math.min(MAX_SURVIVOR_HIT, Math.round(event.damage)));
 
-      // Shield seal absorbs 85% of incoming melee hits & kicks attacker back!
-      if (st.parryUntil > tick && event.damageSource.cause === EntityDamageCause.entityAttack) {
+      // Record threat & detect rapid multi-player burst piling!
+      if (attacker?.typeId === "minecraft:player") {
+        st.threatMap.set(attacker.id, (st.threatMap.get(attacker.id) ?? 0) + dmg);
+        if (isProjectile) {
+          st.lastRangedAttackerId = attacker.id;
+          st.lastRangedTick = tick;
+        }
+        if (tick - st.lastHitTick <= BURST_WINDOW_TICKS && st.lastAttackerId && st.lastAttackerId !== attacker.id) {
+          dmg = Math.max(1, Math.round(dmg * 0.35)); // Anti-gank burst guard when 2+ players pile hits at once!
+        }
+        st.lastHitTick = tick;
+        st.lastAttackerId = attacker.id;
+      }
+
+      // Shield seal blocks 85% of melee AND deflects projectiles + Counter-Riposte on 2nd hit!
+      if (st.parryUntil > tick && (cause === EntityDamageCause.entityAttack || isProjectile)) {
         event.cancel = true;
-        const reduced = Math.max(1, Math.round(dmg * 0.15));
+        st.parryHits += 1;
+        const reduced = isProjectile ? 1 : Math.max(1, Math.round(dmg * 0.15));
+        const doRiposte = !isProjectile && st.parryHits >= 2;
         system.run(() => {
           if (!hurt.isValid) return;
           try {
-            hurt.dimension.playSound("item.shield.block", hurt.location, { volume: 1.4, pitch: 0.95 });
+            hurt.dimension.playSound("item.shield.block", hurt.location, { volume: 1.4, pitch: isProjectile ? 1.25 : 0.95 });
             if (attacker && attacker.isValid) {
               const dx = attacker.location.x - hurt.location.x;
               const dz = attacker.location.z - hurt.location.z;
               const n = Math.hypot(dx, dz) || 1;
-              attacker.applyKnockback({ x: dx / n, z: dz / n }, 0.7);
+              if (!isProjectile) attacker.applyKnockback({ x: dx / n, z: dz / n }, 0.85);
               if (attacker.typeId === "minecraft:player") {
-                attacker.onScreenDisplay.setActionBar("§e[SEALED] §6Shield absorbs 85% damage!");
+                attacker.onScreenDisplay.setActionBar(
+                  isProjectile
+                    ? "§e[DEFLECTED] §6Shield blocks the projectile!"
+                    : (doRiposte ? "§c[RIPOSTE] §6He counters your rush!" : "§e[SEALED] §6Shield absorbs 85% damage!")
+                );
               }
+            }
+            if (doRiposte) {
+              st.parryUntil = 0;
+              st.parryHits = 0;
+              try { hurt.setDynamicProperty("meridian:survivor_sealed", false); } catch (e) {}
+              const squad = getArenaTargets(hurt, SCAN_RADIUS);
+              doWhirlwindCleave(hurt, squad.length > 0 ? squad : (attacker ? [attacker] : []));
             }
             parryReentry = true;
             hurt.applyDamage(reduced, { cause: EntityDamageCause.magic });
@@ -805,17 +1133,21 @@ export function initBrokenSurvivor() {
         }
       }
 
-      // Enforce per-hit cap & pearl dodge every 3 direct hits!
+      // Enforce per-hit cap + smart dodge (or instant sniper punish blink if shot from range!)
       event.cancel = true;
       st.hitsTaken += 1;
-      const shouldDodge = st.hitsTaken % DODGE_EVERY_HITS === 0;
+      const shouldDodge = st.hitsTaken % DODGE_EVERY_HITS === 0 || (isProjectile && Math.random() < 0.5);
       system.run(() => {
         if (!hurt.isValid) return;
         try {
           parryReentry = true;
           hurt.applyDamage(dmg, { cause: EntityDamageCause.magic });
           if (shouldDodge && attacker?.isValid && attacker.typeId === "minecraft:player") {
-            doPearlFlank(hurt, attacker);
+            const squad = getArenaTargets(hurt, SCAN_RADIUS);
+            doPearlFlank(hurt, attacker, squad.length > 0 ? squad : [attacker], false);
+            if (isProjectile) {
+              try { attacker.onScreenDisplay.setActionBar("§c[BLINK] §7He pearled straight onto you!"); } catch (e) {}
+            }
           }
         } catch (e) {} finally {
           parryReentry = false;
