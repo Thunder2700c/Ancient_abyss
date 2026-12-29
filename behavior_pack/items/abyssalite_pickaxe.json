@@ -45,7 +45,7 @@
         "destroy_speeds": [
           {
             "block": {
-              "tags": "query.any_tag('stone', 'metal', 'diamond_tier', 'iron_tier')"
+              "tags": "query.any_tag('stone', 'metal', 'diamond_tier', 'iron_tier', 'minecraft:is_pickaxe_item_destructible')"
             },
             "speed": 12
           },

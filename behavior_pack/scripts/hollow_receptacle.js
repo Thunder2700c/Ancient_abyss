@@ -80,9 +80,11 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
       // Entity spawn safety fallback
     }
 
-    // Reset Survivor Amnesiac Loop
+    // Reset Survivor Amnesiac Loop & re-seal Herobrine's gate
     world.setDynamicProperty("survivor_defeated", false);
     world.setDynamicProperty("survivor_yielded", false);
+    world.setDynamicProperty("meridian:survivor_waiting", true);
+    world.setDynamicProperty("meridian:herobrine_gate_sealed", true);
 
     // Eject all players in the Ancient Abyss back to their spawn point after 30 ticks
     system.runTimeout(() => {

@@ -1,0 +1,37 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "meridian:convergence_pearl"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "meridian:tectonic_pearl"
+      },
+      {
+        "item": "meridian:frost_pearl"
+      },
+      {
+        "item": "meridian:void_pearl"
+      }
+    ],
+    "unlock": [
+      {
+        "item": "meridian:tectonic_pearl"
+      },
+      {
+        "item": "meridian:frost_pearl"
+      },
+      {
+        "item": "meridian:void_pearl"
+      }
+    ],
+    "result": {
+      "item": "meridian:convergence_pearl",
+      "count": 1
+    }
+  }
+}

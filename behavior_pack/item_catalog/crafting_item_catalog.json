@@ -109,16 +109,20 @@
               "name": "meridian:itemGroup.name.abyss_items"
             },
             "items": [
+              "meridian:abyss_upgrade_smithing_template",
               "meridian:abyssal_anchor",
               "meridian:abyssal_slag",
               "meridian:abyssalite_ingot",
-              "meridian:abyss_upgrade_smithing_template",
+              "meridian:convergence_pearl",
+              "meridian:frost_pearl",
               "meridian:gloom_stick",
               "meridian:heart_of_herobrine",
               "meridian:inverted_recall_sigil",
               "meridian:null_core",
               "meridian:raw_abyssal_silt",
-              "meridian:resonant_core"
+              "meridian:resonant_core",
+              "meridian:tectonic_pearl",
+              "meridian:void_pearl"
             ]
           }
         ]

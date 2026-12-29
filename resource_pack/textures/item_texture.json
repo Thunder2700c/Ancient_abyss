@@ -64,6 +64,18 @@
     },
     "padded_treads": {
       "textures": "textures/items/abyssalite_boots"
+    },
+    "tectonic_pearl": {
+      "textures": "textures/items/tectonic_pearl"
+    },
+    "frost_pearl": {
+      "textures": "textures/items/frost_pearl"
+    },
+    "void_pearl": {
+      "textures": "textures/items/void_pearl"
+    },
+    "convergence_pearl": {
+      "textures": "textures/items/convergence_pearl"
     }
   }
 }

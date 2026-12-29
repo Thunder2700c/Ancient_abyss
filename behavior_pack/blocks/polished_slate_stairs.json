@@ -1,5 +1,5 @@
 {
-  "format_version": "1.26.0",
+  "format_version": "1.26.20",
   "minecraft:block": {
     "description": {
       "identifier": "meridian:polished_slate_stairs",
@@ -65,8 +65,10 @@
           "render_method": "opaque"
         }
       },
-      "tag:stone": {},
-      "tag:minecraft:is_pickaxe_item_destructible": {}
+      "minecraft:tags": [
+        "minecraft:is_pickaxe_item_destructible",
+        "meridian:abyss_stone"
+      ]
     },
     "permutations": [
       {

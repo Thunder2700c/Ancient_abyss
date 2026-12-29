@@ -23,7 +23,7 @@ import {
   GameMode,
 } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { getHollowThroneLocation, ensureHollowThroneBuilt } from "./structures/abyss_structures.js";
+import { getHollowThroneLocation, ensureHollowThroneBuilt, unsealHerobrineGate } from "./structures/abyss_structures.js";
 
 export const SURVIVOR_ID = "meridian:broken_survivor";
 const HEROBRINE_ID = "meridian:herobrine";
@@ -230,6 +230,8 @@ function enterYieldState(survivor, attacker) {
   st.parryUntil = 0;
   setMode(survivor, "meridian:set_yield");
   world.setDynamicProperty("survivor_yielded", true);
+  world.setDynamicProperty("meridian:survivor_waiting", false);
+  unsealHerobrineGate(survivor.dimension);
   try {
     const h = survivor.getComponent(EntityComponentTypes.Health);
     if (h) h.setCurrentValue(Math.max(2, Math.ceil(h.effectiveMax * 0.08)));
@@ -257,6 +259,40 @@ function enterYieldState(survivor, attacker) {
   if (attacker && attacker.typeId === "minecraft:player") {
     system.runTimeout(() => openSurrenderMenu(attacker, survivor), 75);
   }
+}
+
+function openPreFightMenu(player, survivor) {
+  try {
+    if (!player.isValid) return;
+    const form = new ActionFormData()
+      .title("§c§lTHE BROKEN SURVIVOR §r" + CENSORED_NAME)
+      .body(
+        "He kneels calmly beside the campfire, shield resting in the soot. Behind him, iron bars seal the glowing Void Tear to §4Herobrine§r.\n\n" +
+        "\"I won't strike first. Use the §bResonance Cocoon (4/4)§r right there to anchor your soul before you decide.\""
+      )
+      .button("§e\"Who are you? What happened?\"\n§8Learn the First Expedition's story", "textures/items/heart_of_herobrine")
+      .button("§b\"How do I survive Herobrine?\"\n§8Combat warnings & Void Seal tips", "textures/items/abyssalite_sword")
+      .button("§aStep Back to Camp\n§8Save spawn at the Cocoon & gear up", "textures/items/padded_treads")
+      .button("§cChallenge Him — Break the Seal\n§8Start the duel to unlock Herobrine's gate", "textures/items/convergence_pearl");
+
+    form.show(player).then((res) => {
+      if (res.canceled) return;
+      if (res.selection === 0) showLoreBranch(player, survivor, "identity");
+      else if (res.selection === 1) showLoreBranch(player, survivor, "herobrine");
+      else if (res.selection === 2) {
+        player.sendMessage(`${CENSORED_NAME}§r: §7"Take your time. Tap that §bResonance Cocoon§7 first... if you fall, it pulls you back right here."`);
+      } else if (res.selection === 3) {
+        world.setDynamicProperty("meridian:survivor_waiting", false);
+        const st = getState(survivor);
+        st.yielding = false;
+        setMode(survivor, "meridian:set_combat");
+        player.sendMessage(`${CENSORED_NAME}§r: §c"Forgive me... then raise your blade!"`);
+        try {
+          survivor.dimension.playSound("mob.warden.heartbeat", survivor.location, { volume: 1.4, pitch: 0.7 });
+        } catch (e) {}
+      }
+    }).catch(() => {});
+  } catch (e) {}
 }
 
 function showLoreBranch(player, survivor, topic) {
@@ -519,6 +555,29 @@ function updateSurvivor(survivor) {
   const st = getState(survivor);
   const health = survivor.getComponent(EntityComponentTypes.Health);
 
+  // Passive-first camp guard mode: he waits peacefully by the campfire & charged Resonance Cocoon!
+  const waitingForChallenge = world.getDynamicProperty("meridian:survivor_waiting") === true && !st.yielding;
+  if (waitingForChallenge) {
+    setMode(survivor, "meridian:set_yield");
+    const target = nearestTarget(survivor, SCAN_RADIUS);
+    if (target) {
+      const dx = target.location.x - survivor.location.x;
+      const dz = target.location.z - survivor.location.z;
+      try {
+        survivor.setRotation({ x: 0, y: (-Math.atan2(dx, dz) * 180) / Math.PI });
+      } catch (e) {}
+      const greetKey = survivor.id + ":wait:" + target.id;
+      if (!greetedPlayers.has(greetKey) && dist2(survivor.location, target.location) <= 225) {
+        greetedPlayers.add(greetKey);
+        try {
+          target.sendMessage(`${CENSORED_NAME} §c(THE BROKEN SURVIVOR)§r: §7"Wait. I won't attack you — not yet. Save your soul at the §bResonance Cocoon (4/4)§7 by the fire, then speak to me when you're ready."`);
+          target.onScreenDisplay.setActionBar(`${CENSORED_NAME} §7awaits your decision — interact to talk or challenge!`);
+        } catch (e) {}
+      }
+    }
+    return;
+  }
+
   // Sync amnesiac loop reset from Hollow Receptacle
   const globalYielded = world.getDynamicProperty("survivor_yielded") === true;
   if (!globalYielded && st.yielding) {
@@ -654,6 +713,15 @@ export function initBrokenSurvivor() {
       const st = getState(hurt);
       const attacker = event.damageSource.damagingEntity;
 
+      // If waiting passively at camp and player attacks first, immediately start the duel!
+      if (world.getDynamicProperty("meridian:survivor_waiting") === true && attacker?.typeId === "minecraft:player") {
+        world.setDynamicProperty("meridian:survivor_waiting", false);
+        setMode(hurt, "meridian:set_combat");
+        try {
+          attacker.sendMessage(`${CENSORED_NAME}§r: §c"So you chose violence... raise your guard!"`);
+        } catch (e) {}
+      }
+
       // Immune while surrendered/yielding (only talk to him!)
       if (st.yielding) {
         event.cancel = true;
@@ -733,16 +801,19 @@ export function initBrokenSurvivor() {
     world.beforeEvents.playerInteractWithEntity.subscribe((event) => {
       if (event.target.typeId !== SURVIVOR_ID) return;
       const st = getState(event.target);
-      if (!st.yielding) return;
+      const waiting = world.getDynamicProperty("meridian:survivor_waiting") === true;
+      if (!st.yielding && !waiting) return;
       event.cancel = true;
       const player = event.player;
       const survivor = event.target;
-      system.run(() => openSurrenderMenu(player, survivor));
+      system.run(() => (waiting ? openPreFightMenu(player, survivor) : openSurrenderMenu(player, survivor)));
     });
 
     world.afterEvents.entityDie.subscribe((event) => {
       if (event.deadEntity?.typeId !== SURVIVOR_ID) return;
       world.setDynamicProperty("survivor_defeated", true);
+      world.setDynamicProperty("meridian:survivor_waiting", false);
+      unsealHerobrineGate(event.deadEntity.dimension);
       stateMap.delete(event.deadEntity.id);
     });
 

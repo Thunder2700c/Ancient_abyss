@@ -31,6 +31,14 @@ import { ABYSS_ID, isInAbyss } from "./dimension.js";
 
 export const DWELLER_ID = "meridian:echo_dweller";
 const TRUST_PROPERTY = "meridian:echo_trust";
+const ROLE_PROPERTY = "meridian:dweller_role";
+export const DWELLER_ROLES = ["mason", "gearsmith", "apothecary", "relic"];
+const ROLE_BADGES = {
+  mason: "§6[Mason]",
+  gearsmith: "§b[Gearsmith]",
+  apothecary: "§d[Apothecary]",
+  relic: "§5[Relic Keeper]",
+};
 const TRUST_MAX = 100;
 const TIER_2_TRUST = 10;
 const TIER_3_TRUST = 25;
@@ -75,6 +83,28 @@ export function getTrustTier(player) {
     return 3;
   }
   return trust >= TIER_2_TRUST ? 2 : 1;
+}
+
+export function getDwellerRole(dweller) {
+  try {
+    const r = dweller.getDynamicProperty(ROLE_PROPERTY);
+    if (typeof r === "string" && DWELLER_ROLES.includes(r)) return r;
+  } catch (e) {}
+  return assignRandomProfession(dweller);
+}
+
+export function setDwellerRole(dweller, role) {
+  const chosen = DWELLER_ROLES.includes(role) ? role : "mason";
+  try {
+    dweller.setDynamicProperty(ROLE_PROPERTY, chosen);
+    dweller.nameTag = `${ROLE_BADGES[chosen]} §bEcho Dweller`;
+  } catch (e) {}
+  return chosen;
+}
+
+export function assignRandomProfession(dweller) {
+  const role = DWELLER_ROLES[Math.floor(Math.random() * DWELLER_ROLES.length)];
+  return setDwellerRole(dweller, role);
 }
 
 export function chime(dimension, location, pitch) {
@@ -198,6 +228,16 @@ export function initEchoDweller() {
         const trust = addTrust(player, 1);
         player.onScreenDisplay.setActionBar("§b♪ The sculk falls silent. Trust " + trust);
       }
+    });
+
+    world.afterEvents.entitySpawn.subscribe((event) => {
+      const e = event.entity;
+      if (!e || e.typeId !== DWELLER_ID) return;
+      system.run(() => {
+        try {
+          if (e.isValid && !e.getDynamicProperty(ROLE_PROPERTY)) assignRandomProfession(e);
+        } catch (err) {}
+      });
     });
 
     system.runInterval(ambientChimes, AMBIENT_INTERVAL_TICKS);

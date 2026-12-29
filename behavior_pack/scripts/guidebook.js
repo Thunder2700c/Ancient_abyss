@@ -75,11 +75,12 @@ export function openGuideMenu(player) {
       showPage(
         player,
         "§63. Bosses & Factions",
-        "• §bEcho Dwellers:§r peaceful village traders. Ring Harmonic Pylons with Echo Shards to build trust (0–100) and unlock high-tier trades.\n" +
-          "• §6Tectonic Colossus & Weft Mage§r — Earth Citadel.\n" +
-          "• §bFrostbitten Warden & Frost Siphon Mage§r — Cryo Citadel.\n" +
-          "• §5Singularity Warden & Rift Arcanist Mage§r — Void Citadel (drops Inverted Recall Sigil).\n" +
-          "• §cThe Broken Survivor §4[§kKaelen§r§4]§r — Shattered Threshold. Wields Abyssalite Axe & Sword (switches live!), Shield, and §e3 Totems of Undying§r. Yields on his final life — talk to learn the lore or cross the archway!\n" +
+        "• §bEcho Dwellers:§r evolved descendants of trapped Overworld villagers! They roam the Abyss, live in medieval Overworld-and-Abyss towns, and offer §f4 professions§r (§6Mason§7, §bGearsmith§7, §dApothecary§7, §5Relic Keeper§7).\n" +
+          "• §6Tectonic Weft Mage & Colossus§r — drops §6Tectonic Sigil Pearl§7.\n" +
+          "• §bFrost Siphon Mage & Frostbitten Warden§r — drops §bCryo Sigil Pearl§7.\n" +
+          "• §5Rift Arcanist Mage & Singularity Warden§r — drops §5Void Sigil Pearl§7.\n" +
+          "• §d3-Pearl Key:§r combine all 3 Sigil Pearls to craft a 1-time §dConvergence Pearl§r — use it to teleport right to §cThe Shattered Threshold§7! Tap any single pearl first for a compass bearing.\n" +
+          "• §cThe Broken Survivor §4[§kKaelen§r§4]§r — guards Herobrine's §fsealed gate§7 beside a charged §bResonance Cocoon (4/4)§7. He won't strike first! Save your respawn, talk to him, and challenge him to unseal the archway.\n" +
           "• §4Herobrine§r — Hollow Throne. §cDO NOT strike first§r in Adventure/Spectator for Specter's Clarity. In combat, §bAbyssalite weapons§r pierce his Glitch Barrier. §cNever cheat in his hall!§r"
       );
     } else if (res.selection === 3) {

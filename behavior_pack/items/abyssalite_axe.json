@@ -45,7 +45,7 @@
         "destroy_speeds": [
           {
             "block": {
-              "tags": "query.any_tag('wood', 'plant', 'pumpkin')"
+              "tags": "query.any_tag('wood', 'plant', 'pumpkin', 'minecraft:is_axe_item_destructible')"
             },
             "speed": 12
           }

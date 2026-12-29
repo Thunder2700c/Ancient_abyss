@@ -1,5 +1,5 @@
 {
-  "format_version": "1.21.60",
+  "format_version": "1.26.20",
   "minecraft:block": {
     "description": {
       "identifier": "meridian:petrified_gloom_roots",
@@ -37,8 +37,9 @@
           "render_method": "opaque"
         }
       },
-      "tag:wood": {},
-      "tag:minecraft:is_axe_item_destructible": {}
+      "minecraft:tags": [
+        "minecraft:is_axe_item_destructible"
+      ]
     },
     "permutations": [
       {

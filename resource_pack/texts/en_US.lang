@@ -125,3 +125,7 @@ entity.meridian:singularity_warden.name=Singularity Warden
 item.spawn_egg.entity.meridian:singularity_warden.name=Spawn Singularity Warden
 tile.meridian:obsidian_chain.name=Obsidian Chain
 meridian:itemGroup.name.abyss_ores=Ancient Abyss Ores
+item.meridian:tectonic_pearl.name=Tectonic Sigil Pearl
+item.meridian:frost_pearl.name=Cryo Sigil Pearl
+item.meridian:void_pearl.name=Void Sigil Pearl
+item.meridian:convergence_pearl.name=Convergence Pearl

@@ -1,5 +1,5 @@
 {
-  "format_version": "1.21.60",
+  "format_version": "1.26.20",
   "minecraft:block": {
     "description": {
       "identifier": "meridian:tendril_coral",
@@ -39,7 +39,9 @@
           "face_dimming": false
         }
       },
-      "tag:plant": {}
+      "minecraft:tags": [
+        "meridian:abyss_flora"
+      ]
     }
   }
 }

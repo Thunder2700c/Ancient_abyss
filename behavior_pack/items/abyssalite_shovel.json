@@ -44,7 +44,7 @@
         "destroy_speeds": [
           {
             "block": {
-              "tags": "query.any_tag('dirt', 'sand', 'gravel', 'grass', 'snow')"
+              "tags": "query.any_tag('dirt', 'sand', 'gravel', 'grass', 'snow', 'minecraft:is_shovel_item_destructible')"
             },
             "speed": 12
           },

@@ -24,12 +24,14 @@ import { initStoryDirector, registerStoryCommands } from "./story_director.js";
 import { initBossHud } from "./boss_hud.js";
 import { initGuidebook, registerGuideCommands } from "./guidebook.js";
 import { initPaddedTreads } from "./padded_treads.js";
+import { registerGloomDoorComponent } from "./gloom_door.js";
+import { initConvergence } from "./convergence.js";
+import { initLivingAbyss } from "./living_abyss.js";
 
 // These modules register block/item event handlers or scheduled gameplay systems on import.
 import "./abyssal_silt.js";
 import "./sulfuric_basalt.js";
 import "./gloomstone.js";
-import "./gloom_door.js";
 import "./resonance_cocoon.js";
 import "./resonance_ward.js";
 import "./void_lantern.js";
@@ -37,6 +39,7 @@ import "./hollow_receptacle.js";
 import "./end_ship_injection.js";
 
 system.beforeEvents.startup.subscribe((event) => {
+  registerGloomDoorComponent(event.blockComponentRegistry);
   registerTransitCommands(event.customCommandRegistry);
   registerRitualCommands(event.customCommandRegistry);
   registerAbyssaliteCommands(event.customCommandRegistry);
@@ -66,3 +69,5 @@ initAbyssStructures();
 initStoryDirector();
 initBossHud();
 initGuidebook();
+initConvergence();
+initLivingAbyss();

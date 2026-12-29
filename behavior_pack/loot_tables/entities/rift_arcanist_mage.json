@@ -5,6 +5,16 @@
       "entries": [
         {
           "type": "item",
+          "name": "meridian:void_pearl",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
           "name": "minecraft:ender_pearl",
           "weight": 1,
           "functions": [

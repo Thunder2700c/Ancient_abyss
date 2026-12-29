@@ -5,6 +5,16 @@
       "entries": [
         {
           "type": "item",
+          "name": "meridian:tectonic_pearl",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
           "name": "minecraft:gold_ingot",
           "weight": 1,
           "functions": [
