@@ -18,6 +18,8 @@
         "tags": [
           "minecraft:is_sword",
           "minecraft:is_melee_weapon",
+          "minecraft:netherite_tier",
+          "minecraft:diamond_tier",
           "meridian:abyssalite_gear",
           "meridian:pierces_glitch_barrier"
         ]

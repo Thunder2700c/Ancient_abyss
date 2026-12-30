@@ -18,6 +18,8 @@
         "tags": [
           "minecraft:is_shovel",
           "minecraft:is_tool",
+          "minecraft:netherite_tier",
+          "minecraft:diamond_tier",
           "meridian:abyssalite_gear"
         ]
       },
@@ -44,10 +46,14 @@
         "destroy_speeds": [
           {
             "block": {
-              "tags": "query.any_tag('dirt', 'sand', 'gravel', 'grass', 'snow', 'minecraft:is_shovel_item_destructible')"
+              "tags": "q.any_tag('minecraft:is_shovel_item_destructible', 'dirt', 'sand', 'gravel', 'grass', 'snow')"
             },
             "speed": 12
           },
+          { "block": "minecraft:soul_sand", "speed": 12 },
+          { "block": "minecraft:soul_soil", "speed": 12 },
+          { "block": "minecraft:mud", "speed": 12 },
+          { "block": "minecraft:clay", "speed": 12 },
           {
             "block": "meridian:abyssal_silt",
             "speed": 14

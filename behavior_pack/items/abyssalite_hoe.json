@@ -18,6 +18,8 @@
         "tags": [
           "minecraft:is_hoe",
           "minecraft:is_tool",
+          "minecraft:netherite_tier",
+          "minecraft:diamond_tier",
           "meridian:abyssalite_gear"
         ]
       },
@@ -44,10 +46,17 @@
         "destroy_speeds": [
           {
             "block": {
-              "tags": "query.any_tag('plant', 'leaves', 'hay_block', 'sculk')"
+              "tags": "q.any_tag('minecraft:is_hoe_item_destructible', 'plant', 'leaves', 'hay_block', 'sculk', 'meridian:abyss_flora')"
             },
             "speed": 12
-          }
+          },
+          { "block": "minecraft:sculk", "speed": 12 },
+          { "block": "minecraft:sculk_catalyst", "speed": 12 },
+          { "block": "minecraft:sculk_shrieker", "speed": 12 },
+          { "block": "minecraft:sculk_sensor", "speed": 12 },
+          { "block": "minecraft:calibrated_sculk_sensor", "speed": 12 },
+          { "block": "minecraft:moss_block", "speed": 12 },
+          { "block": "minecraft:moss_carpet", "speed": 12 }
         ]
       }
     }
