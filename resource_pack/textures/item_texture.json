@@ -63,7 +63,7 @@
       "textures": "textures/items/abyssalite_boots"
     },
     "padded_treads": {
-      "textures": "textures/items/abyssalite_boots"
+      "textures": "textures/items/padded_treads"
     },
     "tectonic_pearl": {
       "textures": "textures/items/tectonic_pearl"
