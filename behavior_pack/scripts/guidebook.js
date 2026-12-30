@@ -1,8 +1,7 @@
 // behavior_pack/scripts/guidebook.js
-// v2.7.5 — The Illustrated Codex:
-// - Uses plain ASCII "CODEX::" (no § inside JSON UI expressions!) + "[PORTAL]" blueprint marker
-//   so resource_pack/ui/server_form.json safely displays our pre-rendered 7×7 portal diagram
-//   and real mod block/item textures alongside clean button.menu_exit close controls.
+// v2.7.6 — The Ancient Abyss Journal (Beat the Bedrock-inspired 2-page Journal UI):
+// - Left page: scrollable chapter/recipe/navigation list with real mod block & item icons.
+// - Right page: page showcase with 7×7 portal blueprint PNG ([PORTAL]) or recipe/guide body.
 // - All recipes synced directly to behavior_pack/recipes/*.json via codex_pages.js.
 // - 10-tick per-player open debounce across itemUse + playerInteractWithBlock on Android touch.
 
@@ -34,7 +33,7 @@ const CHAPTERS = [
     portalDiagram: true,
     pageTitle: "7×7 Spiral Abyss Ring",
     body:
-      "Front-view diagram on the left page! Build the ring in the Overworld:\n\n" +
+      "Visual diagram on the right page! Build the ring in the Overworld:\n\n" +
       "• 16× Crying Obsidian (outer ring)\n" +
       "• 3× Chiseled Deepslate (top + corners)\n" +
       "• 1× Sculk Altar (bottom center)\n" +
@@ -53,7 +52,7 @@ const CHAPTERS = [
     icon: "textures/blocks/sculk_altar_top",
     pageTitle: "Block & Utility Recipes",
     body:
-      "Tap any recipe on the right page to see its exact Crafting Table pattern, ingredient counts, and real block/item textures!\n\n" +
+      "Tap any recipe on the left page to see its exact Crafting Table pattern, ingredient counts, and real block/item textures!\n\n" +
       "Key Survival Items:\n" +
       "• Sculk Altar — portal keystone\n" +
       "• Resonance Cocoon — 4/4 spawn anchor\n" +
@@ -74,7 +73,7 @@ const CHAPTERS = [
       "2. Smelt in Blast Furnace → Abyssal Slag.\n" +
       "3. Craft: 1 Slag + 2 Gold + 2 Crying Obs → 1 Abyssalite Ingot.\n" +
       "4. Smithing Table: Upgrade Template + Netherite piece + Abyssalite Ingot.\n\n" +
-      "Tap any item on the right page for exact slots & textures!",
+      "Tap any item on the left page for exact slots & textures!",
     recipeList: FORGING_RECIPES,
     recipeCategory: "forging",
   },
@@ -193,10 +192,10 @@ export function openGuideMenu(player) {
   if (!player?.isValid) return;
   playPageTurn(player);
   const form = new ActionFormData()
-    .title(`${BOOK_MARKER}Ancient Abyss Codex v2.7.5`)
+    .title(`${BOOK_MARKER}Ancient Abyss Codex v2.7.6`)
     .body(
       "Welcome, traveler!\n\n" +
-      "Choose a chapter on the right to see:\n" +
+      "Choose a chapter on the left page to see:\n" +
       "• Visual 7×7 Spiral Abyss Portal diagram\n" +
       "• Every crafting, smelting & smithing recipe\n" +
       "• Real block & item textures\n" +

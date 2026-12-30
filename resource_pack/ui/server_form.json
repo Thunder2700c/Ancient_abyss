@@ -33,15 +33,15 @@
         }
       },
       {
-        "abyss_codex_book@server_form.abyss_codex_book_panel": {}
+        "abyss_codex_journal@server_form.abyss_codex_journal_panel": {}
       }
     ]
   },
 
-  "abyss_codex_book_panel": {
+  "abyss_codex_journal_panel": {
     "type": "panel",
-    "size": [ "92%", "86%" ],
-    "max_size": [ 420, 256 ],
+    "size": [ "94%", "90%" ],
+    "max_size": [ 480, 288 ],
     "anchor_from": "center",
     "anchor_to": "center",
     "layer": 10,
@@ -55,39 +55,65 @@
     ],
     "controls": [
       {
-        "book_backdrop": {
+        "journal_backdrop": {
           "type": "image",
-          "texture": "textures/ui/codex_open_book",
+          "texture": "textures/ui/codex_journal_bg",
           "size": [ "100%", "100%" ],
           "keep_ratio": false,
           "layer": 1
         }
       },
       {
-        "close_button@server_form.codex_close_button": {
-          "anchor_from": "top_right",
-          "anchor_to": "top_right",
-          "offset": [ -8, 8 ],
-          "layer": 20
-        }
-      },
-      {
-        "left_page_panel": {
+        "left_nav_panel": {
           "type": "panel",
-          "size": [ "42%", "78%" ],
-          "anchor_from": "left_middle",
-          "anchor_to": "left_middle",
-          "offset": [ "6%", "0%" ],
+          "size": [ "40.5%", "79%" ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [ "8.5%", "10.5%" ],
           "layer": 12,
           "controls": [
             {
-              "left_title": {
+              "left_header": {
                 "type": "label",
                 "size": [ "100%", 18 ],
                 "anchor_from": "top_left",
                 "anchor_to": "top_left",
-                "offset": [ 0, 0 ],
-                "color": [ 0.16, 0.10, 0.06 ],
+                "color": [ 0.22, 0.14, 0.08 ],
+                "shadow": false,
+                "text": "Chapters & Recipes"
+              }
+            },
+            {
+              "left_nav_scroll@common.scrolling_panel": {
+                "size": [ "100%", "100% - 24px" ],
+                "anchor_from": "bottom_left",
+                "anchor_to": "bottom_left",
+                "$show_background": false,
+                "$scroll_size": [ 4, "100% - 4px" ],
+                "$scrolling_pane_size": [ "100% - 6px", "100%" ],
+                "$scrolling_pane_offset": [ 0, 0 ],
+                "$scrolling_content": "server_form.codex_nav_list"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "right_detail_panel": {
+          "type": "panel",
+          "size": [ "40.4%", "79%" ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [ "54%", "10.5%" ],
+          "layer": 12,
+          "controls": [
+            {
+              "right_title": {
+                "type": "label",
+                "size": [ "100%", 18 ],
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "color": [ 0.16, 0.09, 0.05 ],
                 "shadow": false,
                 "text": "#text",
                 "bindings": [
@@ -104,7 +130,7 @@
               "portal_diagram_img": {
                 "type": "image",
                 "texture": "textures/ui/codex_portal_diagram",
-                "size": [ "100%", "100% - 22px" ],
+                "size": [ "100%", "100% - 24px" ],
                 "anchor_from": "bottom_middle",
                 "anchor_to": "bottom_middle",
                 "keep_ratio": true,
@@ -120,7 +146,7 @@
               }
             },
             {
-              "left_scroll@common.scrolling_panel": {
+              "right_body_scroll@common.scrolling_panel": {
                 "size": [ "100%", "100% - 24px" ],
                 "anchor_from": "bottom_left",
                 "anchor_to": "bottom_left",
@@ -143,39 +169,11 @@
         }
       },
       {
-        "right_page_panel": {
-          "type": "panel",
-          "size": [ "42%", "78%" ],
-          "anchor_from": "right_middle",
-          "anchor_to": "right_middle",
-          "offset": [ "-6%", "0%" ],
-          "layer": 12,
-          "controls": [
-            {
-              "right_header": {
-                "type": "label",
-                "size": [ "100%", 16 ],
-                "anchor_from": "top_left",
-                "anchor_to": "top_left",
-                "offset": [ 0, 1 ],
-                "color": [ 0.24, 0.16, 0.09 ],
-                "shadow": false,
-                "text": "Pages, Recipes & Icons"
-              }
-            },
-            {
-              "right_scroll@common.scrolling_panel": {
-                "size": [ "100%", "100% - 24px" ],
-                "anchor_from": "bottom_left",
-                "anchor_to": "bottom_left",
-                "$show_background": false,
-                "$scroll_size": [ 4, "100% - 4px" ],
-                "$scrolling_pane_size": [ "100% - 6px", "100%" ],
-                "$scrolling_pane_offset": [ 0, 0 ],
-                "$scrolling_content": "server_form.codex_buttons_list"
-              }
-            }
-          ]
+        "close_button@server_form.codex_close_button": {
+          "anchor_from": "bottom_right",
+          "anchor_to": "bottom_right",
+          "offset": [ -14, -14 ],
+          "layer": 24
         }
       }
     ]
@@ -200,11 +198,17 @@
             }
           ]
         }
+      },
+      {
+        "bottom_pad": {
+          "type": "panel",
+          "size": [ "100%", 10 ]
+        }
       }
     ]
   },
 
-  "codex_buttons_list": {
+  "codex_nav_list": {
     "type": "stack_panel",
     "size": [ "100%", "100%c" ],
     "orientation": "vertical",
@@ -217,7 +221,7 @@
           "collection_name": "form_buttons",
           "factory": {
             "name": "buttons",
-            "control_name": "server_form.codex_page_button"
+            "control_name": "server_form.codex_nav_button"
           },
           "bindings": [
             {
@@ -230,14 +234,14 @@
     ]
   },
 
-  "codex_page_button": {
+  "codex_nav_button": {
     "type": "panel",
-    "size": [ "100%", 30 ],
+    "size": [ "100%", 28 ],
     "controls": [
       {
         "row": {
           "type": "stack_panel",
-          "size": [ "100%", 26 ],
+          "size": [ "100%", 25 ],
           "anchor_from": "center",
           "anchor_to": "center",
           "orientation": "horizontal",
@@ -245,7 +249,7 @@
             {
               "icon_slot": {
                 "type": "panel",
-                "size": [ 24, 24 ],
+                "size": [ 22, 22 ],
                 "bindings": [
                   {
                     "binding_name": "#form_button_texture",
@@ -263,7 +267,7 @@
                   {
                     "icon_image": {
                       "type": "image",
-                      "size": [ 22, 22 ],
+                      "size": [ 20, 20 ],
                       "anchor_from": "center",
                       "anchor_to": "center",
                       "layer": 14,
@@ -294,14 +298,14 @@
             },
             {
               "action_btn@common_buttons.light_text_button": {
-                "size": [ "fill", 26 ],
+                "size": [ "fill", 24 ],
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "$pressed_button_name": "button.form_button_click",
                 "$button_text": "#form_button_text",
                 "$button_text_binding_type": "collection",
                 "$button_text_grid_collection_name": "form_buttons",
-                "$button_text_max_size": [ "100% - 6px", 24 ],
+                "$button_text_max_size": [ "100% - 6px", 22 ],
                 "bindings": [
                   {
                     "binding_type": "collection_details",
