@@ -60,13 +60,14 @@ export function* generateAbyssalGardenFloor(dimension, chunkX, chunkZ, ctx) {
     const sy = surfaceYAt(cx - ox, cz - oz);
     let baseId;
     try { baseId = dimension.getBlock({ x: cx, y: sy, z: cz })?.typeId; } catch (e) {}
-    if (baseId === "minecraft:water" || baseId === "minecraft:lava") return;
-    const roof = ceilingBottomAt(cx, cz, "abyssal_garden");
-    const tr = hash01(chunkX, chunkZ, 47);
-    if (tr < 0.44) {
-      yield* placeGiantGloomTree(dimension, cx, sy, cz, roof, ox, oz, ctx);
-    } else if (tr < 0.68) {
-      yield* placeGiantSporeMushroom(dimension, cx, sy, cz, roof, ox, oz, ctx);
+    if (baseId !== "minecraft:water" && baseId !== "minecraft:lava") {
+      const roof = ceilingBottomAt(cx, cz, "abyssal_garden");
+      const tr = hash01(chunkX, chunkZ, 47);
+      if (tr < 0.44) {
+        yield* placeGiantGloomTree(dimension, cx, sy, cz, roof, ox, oz, ctx);
+      } else if (tr < 0.68) {
+        yield* placeGiantSporeMushroom(dimension, cx, sy, cz, roof, ox, oz, ctx);
+      }
     }
   }
   if (hash01(chunkX, chunkZ, 48) < 0.28) {

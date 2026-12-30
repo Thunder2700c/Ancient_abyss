@@ -79,13 +79,15 @@ function loadBuilt() {
 function markBuilt(id, villageCoord) {
   builtIds.add(id);
   try {
-    world.setDynamicProperty(BUILT_PROP, JSON.stringify(Array.from(builtIds)));
+    const rawIds = JSON.stringify(Array.from(builtIds));
+    if (rawIds.length <= 28000) world.setDynamicProperty(BUILT_PROP, rawIds);
   } catch (e) {}
   if (villageCoord) {
     if (!builtVillages.some((v) => v.x === villageCoord.x && v.z === villageCoord.z)) {
       builtVillages.push(villageCoord);
       try {
-        world.setDynamicProperty(VILLAGE_LIST_PROP, JSON.stringify(builtVillages));
+        const rawV = JSON.stringify(builtVillages);
+        if (rawV.length <= 28000) world.setDynamicProperty(VILLAGE_LIST_PROP, rawV);
       } catch (e) {}
     }
   }
@@ -430,6 +432,7 @@ function buildEchoVillage(dim, cx, cz, floorY, ceilY) {
       setSingle(dim, gx, y + 1, gz, (gx + gz) % 2 === 0 ? "minecraft:wheat" : "minecraft:carrots");
     }
   }
+  setSingle(dim, cx - 15, y + 1, cz - 15, "minecraft:oak_fence");
   setSingle(dim, cx - 15, y + 2, cz - 15, "minecraft:lantern");
 
   // Town Hall / Resonant Warden Shrine (northeast)
@@ -442,6 +445,7 @@ function buildEchoVillage(dim, cx, cz, floorY, ceilY) {
   setSingle(dim, sx, y + 2, sz, "minecraft:sculk_catalyst");
   setSingle(dim, sx - 1, y + 2, sz, "minecraft:sculk_sensor");
   setSingle(dim, sx + 1, y + 2, sz, "minecraft:sculk_sensor");
+  setSingle(dim, sx, y + 6, sz, "meridian:obsidian_chain");
   setSingle(dim, sx, y + 5, sz, "meridian:void_lantern");
   placeChest(dim, sx + 2, y + 1, sz + 2, [
     ["minecraft:echo_shard", 4],

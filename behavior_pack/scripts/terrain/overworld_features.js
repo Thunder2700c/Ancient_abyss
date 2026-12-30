@@ -329,7 +329,8 @@ export function* generateMineshaftCorridor(dim, chunkX, chunkZ, biome, ctx) {
   ];
   if (lootRoll > 0.72) items.push(["meridian:abyssal_slag", 1]);
   if (lootRoll > 0.90) items.push(["meridian:abyss_upgrade_smithing_template", 1]);
-  safeChest(dim, cx + (alongX ? 0 : 1), y, cz + (alongX ? 1 : 0), items);
+  // Offset chest 3 blocks away from the support fence posts (at offset 3, 8, 13) so it never overwrites a post!
+  safeChest(dim, alongX ? ox + 5 : cx + 1, y, alongX ? cz + 1 : oz + 5, items);
   yield;
 }
 
@@ -421,14 +422,20 @@ export function* generateOverworldRelics(dim, chunkX, chunkZ, biome, ctx) {
     return;
   }
 
-  // D. Crystal Shrine Pool (calm sealed shallow pool with prismarine & amethyst!)
+  // D. Crystal Shrine Pool (calm sealed shallow pool with prismarine rim & amethyst!)
   if (roll >= 0.082 && roll < 0.106 && biome !== "sulfuric_caldera") {
     put(dim, cx - 3, fy - 2, cz - 3, cx + 3, fy - 1, cz + 3, "minecraft:prismarine_bricks");
+    // Seal perimeter walls at water level so water can never spill sideways on slopes!
+    put(dim, cx - 3, fy, cz - 3, cx + 3, fy, cz - 3, "minecraft:prismarine_bricks");
+    put(dim, cx - 3, fy, cz + 3, cx + 3, fy, cz + 3, "minecraft:prismarine_bricks");
+    put(dim, cx - 3, fy, cz - 3, cx - 3, fy, cz + 3, "minecraft:prismarine_bricks");
+    put(dim, cx + 3, fy, cz - 3, cx + 3, fy, cz + 3, "minecraft:prismarine_bricks");
     put(dim, cx - 2, fy, cz - 2, cx + 2, fy, cz + 2, "minecraft:water");
     for (const [dx, dz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) {
       put(dim, cx + dx, fy + 1, cz + dz, cx + dx, fy + 3, cz + dz, "minecraft:calcite");
       safeSet(dim, cx + dx, fy + 4, cz + dz, "minecraft:amethyst_block");
     }
+    safeSet(dim, cx, fy, cz, "minecraft:prismarine_bricks");
     safeSet(dim, cx, fy + 1, cz, "meridian:void_lantern");
     yield;
     return;
@@ -440,7 +447,7 @@ export function* generateOverworldRelics(dim, chunkX, chunkZ, biome, ctx) {
     put(dim, cx - 2, fy + 1, cz - 2, cx + 2, fy + 3, cz + 2, "minecraft:spruce_planks");
     put(dim, cx - 1, fy + 1, cz - 1, cx + 1, fy + 3, cz + 1, "minecraft:air");
     put(dim, cx, fy + 1, cz + 2, cx, fy + 2, cz + 2, "minecraft:air");
-    put(dim, cx - 2, fy + 4, cz - 2, cx + 1, fy + 4, cz + 1, "minecraft:dark_oak_planks");
+    put(dim, cx - 2, fy + 4, cz - 2, cx + 2, fy + 4, cz + 2, "minecraft:dark_oak_planks");
     safeSet(dim, cx, fy + 3, cz, "minecraft:lantern");
     safeChest(dim, cx - 1, fy + 1, cz - 1, [
       ["minecraft:bread", 6],

@@ -46,9 +46,9 @@ export function* generateSulfuricCalderaFloor(dimension, chunkX, chunkZ, ctx) {
     if (isProtected(bx, bz)) continue;
     const sy = surfaceYAt(bx - ox, bz - oz);
     if (hash01(bx, bz, 244 + i) < 0.35) {
-      put(dimension, bx, sy + 1, bz, bx + 1, sy + 2, bz, "meridian:raw_abyssal_silt_ore");
+      put(dimension, bx, sy, bz, bx + 1, sy + 2, bz, "meridian:raw_abyssal_silt_ore");
     } else if (hash01(bx, bz, 247 + i) < 0.45) {
-      put(dimension, bx, sy + 1, bz, bx, sy + 2, bz, "minecraft:obsidian");
+      put(dimension, bx, sy, bz, bx, sy + 2, bz, "minecraft:obsidian");
     }
   }
   yield;
