@@ -52,7 +52,7 @@ export function* sanctuarySteps(dimension, chunkX, chunkZ, ceilBottom, ctx) {
     yield;
   }
 
-  ctx.put(cx - 1, yBottom + 1, cz + RIM_RADIUS - 3, cx + 1, yBottom + 3, cz + RIM_RADIUS + 1, "minecraft:air");
+  ctx.put(cx - 1, yBottom + 1, cz + RIM_RADIUS - 3, cx + 1, yBottom + 3, cz + RIM_RADIUS, "minecraft:air");
 
   // Each generated sanctuary receives a usable donation/trade pylon at its centre.
   // The central tile is clear floor space and does not overlap the Dweller spawn pads.

@@ -7,7 +7,32 @@
 // - Surface Overworld-relic micro-structures (campfires, watchtowers, bone yards, stone bridges, crystal shrines)
 // Every decorative setBlock is safely guarded so missing variants never abort chunk generation.
 
-import { ItemStack } from "@minecraft/server";
+import { ItemStack, BlockPermutation } from "@minecraft/server";
+
+function getDripstonePerm(hanging) {
+  try {
+    const base = BlockPermutation.resolve("minecraft:pointed_dripstone");
+    const states = base.getAllStates();
+    const wanted = {};
+    for (const key of Object.keys(states)) {
+      if (key === "dripstone_thickness" || key.endsWith("dripstone_thickness")) wanted[key] = "tip";
+      else if (key === "hanging" || key.endsWith(":hanging") || key.endsWith("hanging")) wanted[key] = hanging;
+      else if (key === "vertical_direction" || key.endsWith("vertical_direction")) wanted[key] = hanging ? "down" : "up";
+    }
+    return BlockPermutation.resolve("minecraft:pointed_dripstone", Object.assign({}, states, wanted));
+  } catch (e) {
+    return undefined;
+  }
+}
+
+function safeSetPerm(dim, x, y, z, perm, fallbackId) {
+  try {
+    const b = dim.getBlock({ x: Math.floor(x), y: Math.floor(y), z: Math.floor(z) });
+    if (!b || !b.isAir) return;
+    if (perm) b.setPermutation(perm);
+    else if (fallbackId) b.setType(fallbackId);
+  } catch (e) {}
+}
 
 function safeSet(dim, x, y, z, id) {
   try {
@@ -82,12 +107,17 @@ export function* placeGiantGloomTree(dim, cx, baseY, cz, roofY, ox, oz, ctx) {
         if (px < ox + 1 || px > ox + 14 || pz < oz + 1 || pz > oz + 14) continue;
         const pick = hash01(px, pz, 507 + dy) < 0.22 ? "minecraft:moss_block" : capMat;
         safeSetIfAir(dim, px, canopyY + dy, pz, pick);
-        // Hanging bioluminescent fruit / vines beneath rim
-        if (dy === 0 && dx * dx + dz * dz >= (r - 1) * (r - 1) && hash01(px, pz, 509) < 0.28) {
+        // Hang cave_vines ONLY directly under solid blocks (never under leaves or mid-air glow_polyps!)
+        if (dy === 0 && pick !== "minecraft:azalea_leaves_flowered" && dx * dx + dz * dz >= (r - 1) * (r - 1) && hash01(px, pz, 509) < 0.28) {
           const vineLen = 1 + Math.floor(hash01(px, pz, 510) * 3);
-          const hangMat = hash01(px, pz, 511) < 0.22 ? "meridian:glow_polyps" : "minecraft:cave_vines";
           for (let v = 1; v <= vineLen; v++) {
-            safeSetIfAir(dim, px, canopyY - v, pz, hangMat);
+            try {
+              const target = dim.getBlock({ x: px, y: canopyY - v, z: pz });
+              if (!target?.isAir) break;
+              target.setType("minecraft:cave_vines");
+            } catch (e) {
+              break;
+            }
           }
         }
       }
@@ -118,7 +148,7 @@ export function* placeGiantSporeMushroom(dim, cx, baseY, cz, roofY, ox, oz, ctx)
       if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) safeSetIfAir(dim, px, baseY + h + 1, pz, cap);
     }
   }
-  safeSetIfAir(dim, cx, baseY + h - 1, cz + 1, "meridian:glow_polyps");
+  safeSetIfAir(dim, cx, baseY + h - 1, cz + 1, "minecraft:cave_vines");
   yield;
 }
 
@@ -218,7 +248,9 @@ export function* dressLushOrDripstoneCave(dim, cx, upperY, cz, ox, oz, biome, ct
     }
     yield;
   } else if (roll < 0.40) {
-    // Dripstone grotto!
+    // Dripstone grotto with proper hanging/standing states so spikes never pop off!
+    const hangPerm = getDripstonePerm(true);
+    const standPerm = getDripstonePerm(false);
     for (let dx = -3; dx <= 3; dx++) {
       for (let dz = -3; dz <= 3; dz++) {
         const px = cx + dx;
@@ -230,13 +262,13 @@ export function* dressLushOrDripstoneCave(dim, cx, upperY, cz, ox, oz, biome, ct
           const a = dim.getBlock({ x: px, y: upperY - 1, z: pz });
           if (f && !f.isAir && a?.isAir && hash01(px, pz, 824) < 0.4) {
             f.setType("minecraft:dripstone_block");
-            if (hash01(px, pz, 825) < 0.45) a.setType("minecraft:pointed_dripstone");
+            if (hash01(px, pz, 825) < 0.45 && standPerm) a.setPermutation(standPerm);
           }
           const c = dim.getBlock({ x: px, y: upperY + 2, z: pz });
           const h = dim.getBlock({ x: px, y: upperY + 1, z: pz });
-          if (c && !c.isAir && h?.isAir && hash01(px, pz, 826) < 0.45) {
+          if (c && !c.isAir && h?.isAir && hash01(px, pz, 826) < 0.45 && hangPerm) {
             c.setType("minecraft:dripstone_block");
-            h.setType("minecraft:pointed_dripstone");
+            h.setPermutation(hangPerm);
           }
         } catch (e) {}
       }

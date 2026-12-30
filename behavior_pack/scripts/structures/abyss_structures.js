@@ -427,7 +427,7 @@ function buildEchoVillage(dim, cx, cz, floorY, ceilY) {
   for (let gx = cx - 19; gx <= cx - 11; gx++) {
     for (let gz = cz - 19; gz <= cz - 11; gz++) {
       if (gx === cx - 15) continue;
-      setSingle(dim, gx, y + 1, gz, (gx + gz) % 2 === 0 ? "minecraft:wheat" : "meridian:glow_polyps");
+      setSingle(dim, gx, y + 1, gz, (gx + gz) % 2 === 0 ? "minecraft:wheat" : "minecraft:carrots");
     }
   }
   setSingle(dim, cx - 15, y + 2, cz - 15, "minecraft:lantern");
@@ -712,7 +712,7 @@ export function registerStructureCommands(customCommandRegistry) {
         const px = player.location.x;
         const pz = player.location.z;
         const anchor = getAbyssSpawnAnchor();
-        player.sendMessage("§3=== Ancient Abyss Landmarks (v2.2.3 · Spawn: " + anchor.x + ", " + anchor.z + ") ===");
+        player.sendMessage("§3=== Ancient Abyss Landmarks (v2.2.4 · Spawn: " + anchor.x + ", " + anchor.z + ") ===");
         const nearestV = getNearestVillageSite(px, pz);
         const list = nearestV ? [...getCoreLandmarks(), nearestV] : getCoreLandmarks();
         for (const lm of list) {

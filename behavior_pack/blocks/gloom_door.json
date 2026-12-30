@@ -1,5 +1,5 @@
 {
-  "format_version": "1.26.20",
+  "format_version": "1.26.40",
   "minecraft:block": {
     "description": {
       "identifier": "meridian:gloom_door",
@@ -67,7 +67,7 @@
         }
       },
       "minecraft:movable": {
-        "movement_type": "immovable"
+        "movement_type": "popped"
       },
       "minecraft:tags": [
         "minecraft:is_axe_item_destructible"

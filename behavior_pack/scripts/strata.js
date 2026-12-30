@@ -6,7 +6,7 @@
 // multi-layer stone strata, giant custom trees, lush/dripstone caves, amethyst geodes,
 // collapsed mineshafts, Overworld-relic micro-structures, and sealed stone-basin rivers.
 
-import { world, system, BlockVolume, ItemStack } from "@minecraft/server";
+import { world, system, BlockVolume, BlockPermutation, ItemStack } from "@minecraft/server";
 import { getAbyss, isInAbyss } from "./dimension.js";
 import { sanctuarySteps } from "./sanctuary.js";
 import { biomeForChunk, sampleBiomeBlend } from "./terrain/biome_selector.js";
@@ -271,20 +271,47 @@ function isProtected(x, z) {
   });
 }
 
-function put(dimension, x1, y1, z1, x2, y2, z2, id) {
+function put(dimension, x1, y1, z1, x2, y2, z2, id, ox, oz) {
   if (!id) return;
+  let fx = Math.min(x1, x2);
+  let tx = Math.max(x1, x2);
+  let fz = Math.min(z1, z2);
+  let tz = Math.max(z1, z2);
+  if (ox !== undefined && oz !== undefined) {
+    fx = Math.max(ox, fx);
+    tx = Math.min(ox + 15, tx);
+    fz = Math.max(oz, fz);
+    tz = Math.min(oz + 15, tz);
+    if (tx < fx || tz < fz) return;
+  }
   const from = {
-    x: Math.min(x1, x2),
+    x: fx,
     y: Math.max(WORLD_MIN_Y, Math.min(y1, y2)),
-    z: Math.min(z1, z2),
+    z: fz,
   };
   const to = {
-    x: Math.max(x1, x2),
+    x: tx,
     y: Math.min(WORLD_MAX_Y, Math.max(y1, y2)),
-    z: Math.max(z1, z2),
+    z: tz,
   };
   if (to.y < from.y) return;
   dimension.fillBlocks(new BlockVolume(from, to), block(id));
+}
+
+function getHangingDripstonePerm() {
+  try {
+    const base = BlockPermutation.resolve("minecraft:pointed_dripstone");
+    const states = base.getAllStates();
+    const wanted = {};
+    for (const key of Object.keys(states)) {
+      if (key === "dripstone_thickness" || key.endsWith("dripstone_thickness")) wanted[key] = "tip";
+      else if (key === "hanging" || key.endsWith(":hanging") || key.endsWith("hanging")) wanted[key] = true;
+      else if (key === "vertical_direction" || key.endsWith("vertical_direction")) wanted[key] = "down";
+    }
+    return BlockPermutation.resolve("minecraft:pointed_dripstone", Object.assign({}, states, wanted));
+  } catch (e) {
+    return undefined;
+  }
 }
 
 
@@ -305,7 +332,8 @@ const BIOME_BORDER_MAT = {
   petrified_necropolis: "meridian:polished_slate",
 };
 
-function makeChunkContext(heights) {
+function makeChunkContext(heights, chunkOx, chunkOz) {
+  const putLocal = (dim, x1, y1, z1, x2, y2, z2, id) => put(dim, x1, y1, z1, x2, y2, z2, id, chunkOx, chunkOz);
   return {
     beginFloorChunk,
     TILE_SIZE,
@@ -315,7 +343,7 @@ function makeChunkContext(heights) {
     ridgeNoise,
     fractalNoise,
     hash01,
-    put,
+    put: putLocal,
     HADAL_MIN_Y,
     isProtected,
     surfaceYAt: (lx, lz) => heights[clamp(Math.floor(lx), 0, 15) * 16 + clamp(Math.floor(lz), 0, 15)],
@@ -655,8 +683,8 @@ function* generateUndergroundCaves(dimension, chunkX, chunkZ, biome) {
     yield* carveCaveChamber(dimension, ox, oz, biome, centerX, upperY, centerZ, roomX, roomY, roomZ);
   }
 
-  // Some upper caves collapse through the surface, forming walk-in sinkholes.
-  if (hash01(chunkX, chunkZ, 331) < 0.18) {
+  // Some upper caves collapse through the surface, forming walk-in sinkholes (never under rivers!).
+  if (hash01(chunkX, chunkZ, 331) < 0.18 && riverFieldAt(centerX, centerZ) > RIVER_CHANNEL_THRESHOLD * 3.0) {
     yield* generateSurfaceCaveMouth(
       dimension, chunkX, chunkZ, biome,
       centerX, centerZ, surface, upperY, 332,
@@ -736,7 +764,7 @@ function* generateUndergroundCaves(dimension, chunkX, chunkZ, biome) {
   }
 
   // Mark walk-in surface cave mouths with glowing rim polyps so players spot them easily.
-  if (hash01(chunkX, chunkZ, 331) < 0.18) {
+  if (hash01(chunkX, chunkZ, 331) < 0.18 && riverFieldAt(centerX, centerZ) > RIVER_CHANNEL_THRESHOLD * 3.0) {
     for (const [dx, dz] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) {
       try {
         const lx = clamp(centerX + dx, ox + 1, ox + 14);
@@ -763,6 +791,31 @@ function riverFieldAt(x, z) {
   return Math.abs(stream - 0.5);
 }
 
+const CARVABLE_RIVER_TERRAIN = new Set([
+  "minecraft:air",
+  "minecraft:water",
+  "minecraft:lava",
+  "minecraft:deepslate",
+  "minecraft:tuff",
+  "minecraft:calcite",
+  "minecraft:snow",
+  "minecraft:packed_ice",
+  "minecraft:blue_ice",
+  "minecraft:moss_block",
+  "minecraft:moss_carpet",
+  "minecraft:rooted_dirt",
+  "minecraft:mud",
+  "minecraft:sculk",
+  "minecraft:blackstone",
+  "minecraft:basalt",
+  "minecraft:magma",
+  "minecraft:mossy_stone_bricks",
+  "meridian:fractured_slate",
+  "meridian:polished_slate",
+  "meridian:abyssal_silt",
+  "meridian:sulfuric_basalt",
+]);
+
 function* generateRiversAndWaterfalls(dimension, chunkX, chunkZ, biome) {
   const originX = chunkX * 16;
   const originZ = chunkZ * 16;
@@ -772,7 +825,8 @@ function* generateRiversAndWaterfalls(dimension, chunkX, chunkZ, biome) {
     : biome === "petrified_necropolis" ? "minecraft:mossy_stone_bricks"
     : "minecraft:moss_block";
 
-  // Smooth 1x1 sealed stone-basin rivers & pools with strict 2-block dry chunk rim (ZERO void leaks!)
+  // Smooth 1x1 sealed stone-basin rivers: waterY sits BELOW all 4 cardinal neighbors
+  // (zero floating cubes, zero waterfalls draining into caves, zero void leaks!).
   for (let lx = 2; lx <= 13; lx++) {
     for (let lz = 2; lz <= 13; lz++) {
       const sx = originX + lx;
@@ -780,18 +834,36 @@ function* generateRiversAndWaterfalls(dimension, chunkX, chunkZ, biome) {
       if (isProtected(sx, sz)) continue;
       const field = riverFieldAt(sx, sz);
       if (field < RIVER_CHANNEL_THRESHOLD) {
-        const surfaceY = floorTopAtBlended(sx, sz);
-        if (surfaceY < WORLD_MIN_Y + 8) continue;
-        const waterY = surfaceY + RIVER_WATER_LEVEL_OFFSET;
-        const bedY = Math.max(WORLD_MIN_Y + 5, waterY - 2);
+        const hC = floorTopAtBlended(sx, sz);
+        if (hC < WORLD_MIN_Y + 8) continue;
+        // Skip carving if a giant tree / structure already sits here
+        try {
+          const cur = dimension.getBlock({ x: sx, y: hC, z: sz });
+          if (cur && !CARVABLE_RIVER_TERRAIN.has(cur.typeId)) continue;
+        } catch (e) {}
+
+        const lowestRim = Math.min(
+          hC,
+          floorTopAtBlended(sx - 1, sz),
+          floorTopAtBlended(sx + 1, sz),
+          floorTopAtBlended(sx, sz - 1),
+          floorTopAtBlended(sx, sz + 1)
+        );
+        const waterY = lowestRim + RIVER_WATER_LEVEL_OFFSET;
+        const bedY = Math.max(WORLD_MIN_Y + 5, waterY - 1);
         const liquid = biome === "sulfuric_caldera" ? "minecraft:lava" : "minecraft:water";
-        // Solid sealed basin floor & retaining walls around every liquid cell
-        put(dimension, sx - 1, bedY - 2, sz - 1, sx + 1, bedY, sz + 1, basinWall);
-        put(dimension, sx, bedY + 1, sz, sx, waterY, sz, liquid);
-        put(dimension, sx, waterY + 1, sz, sx, Math.max(waterY + 1, surfaceY + 2), sz, "minecraft:air");
-        // Subtle submerged glowing bedstone for clear underwater beauty
+        // Seal floor directly underneath & retaining walls only where non-liquid!
+        put(dimension, sx - 1, bedY - 1, sz - 1, sx + 1, bedY - 1, sz + 1, basinWall, originX, originZ);
+        for (const [nx, nz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+          try {
+            const nb = dimension.getBlock({ x: sx + nx, y: waterY, z: sz + nz });
+            if (nb && nb.typeId !== liquid && nb.isAir) nb.setType(basinWall);
+          } catch (e) {}
+        }
+        put(dimension, sx, bedY, sz, sx, waterY, sz, liquid, originX, originZ);
+        put(dimension, sx, waterY + 1, sz, sx, Math.max(waterY + 1, hC + 2), sz, "minecraft:air", originX, originZ);
         if (hash01(sx, sz, 615) < 0.08) {
-          put(dimension, sx, bedY, sz, sx, bedY, sz, "meridian:gloomstone");
+          put(dimension, sx, bedY - 1, sz, sx, bedY - 1, sz, "meridian:gloomstone", originX, originZ);
         }
       } else if (field < RIVER_CHANNEL_THRESHOLD * 2.4) {
         const sy = floorTopAtBlended(sx, sz);
@@ -804,8 +876,13 @@ function* generateRiversAndWaterfalls(dimension, chunkX, chunkZ, biome) {
             : hash01(sx, sz, 612) < 0.45 ? "meridian:glow_polyps"
             : hash01(sx, sz, 613) < 0.72 ? "meridian:tendril_coral" : "minecraft:big_dripleaf";
           try {
-            const b = dimension.getBlock({ x: sx, y: sy + 1, z: sz });
-            if (b?.isAir) b.setType(prop);
+            const base = dimension.getBlock({ x: sx, y: sy, z: sz });
+            const above = dimension.getBlock({ x: sx, y: sy + 1, z: sz });
+            if (base && !base.isAir && base.typeId !== "minecraft:water" && base.typeId !== "minecraft:lava" && above?.isAir) {
+              // Guarantee valid vanilla soil beneath big_dripleaf so it NEVER breaks or refuses re-placement!
+              if (prop === "minecraft:big_dripleaf") base.setType("minecraft:moss_block");
+              above.setType(prop);
+            }
           } catch (e) {}
         }
       }
@@ -918,6 +995,7 @@ function* generateOreVeins(dimension, chunkX, chunkZ, biome) {
     const z = oz + 2 + Math.floor(hash01(chunkX, chunkZ, 410 + vein) * 12);
     if (isProtected(x, z)) { yield; continue; }
     const surface = floorTopAtBlended(x, z);
+    if (surface < -52) { yield; continue; }
     const y = clamp(-58 + Math.floor(hash01(chunkX, chunkZ, 420 + vein) * Math.max(2, surface + 54)), -59, surface - 4);
     const roll = hash01(chunkX, chunkZ, 430 + vein);
     const ore = roll < 0.34 ? IRON_ORE_BY_BIOME[biome]
@@ -957,7 +1035,7 @@ function* generateInvertedCeiling(dimension, chunkX, chunkZ, biome) {
       put(dimension, x, undersideY + 3, z, x + 1, roofTopY, z + 1, "meridian:fractured_slate");
       yield;
 
-      // Biome-themed ceiling dressing for unmistakable subterranean character!
+      // Biome-themed ceiling dressing (valid vanilla support & hanging states — zero popping items!)
       const glowRoll = hash01(sx, sz, 85);
       if (glowRoll < 0.08) {
         put(dimension, sx, undersideY, sz, sx, undersideY, sz, "meridian:gloomstone");
@@ -965,15 +1043,27 @@ function* generateInvertedCeiling(dimension, chunkX, chunkZ, biome) {
         try {
           if (biome === "abyssal_garden") {
             put(dimension, sx, undersideY, sz, sx, undersideY, sz, "minecraft:moss_block");
-            const len = 1 + Math.floor(hash01(sx, sz, 86) * 4);
-            const mat = hash01(sx, sz, 87) < 0.25 ? "minecraft:spore_blossom" : "minecraft:cave_vines";
-            put(dimension, sx, undersideY - len, sz, sx, undersideY - 1, sz, mat);
+            if (hash01(sx, sz, 87) < 0.28) {
+              // spore_blossom MUST be a single block directly under solid moss_block!
+              const sb = dimension.getBlock({ x: sx, y: undersideY - 1, z: sz });
+              if (sb?.isAir) sb.setType("minecraft:spore_blossom");
+            } else {
+              const len = 1 + Math.floor(hash01(sx, sz, 86) * 3);
+              for (let v = 1; v <= len; v++) {
+                const vb = dimension.getBlock({ x: sx, y: undersideY - v, z: sz });
+                if (!vb?.isAir) break;
+                vb.setType("minecraft:cave_vines");
+              }
+            }
           } else if (biome === "shattered_shelf") {
             const len = 1 + Math.floor(hash01(sx, sz, 86) * 4);
             put(dimension, sx, undersideY - len, sz, sx, undersideY - 1, sz, "minecraft:packed_ice");
             put(dimension, sx, undersideY - len, sz, sx, undersideY - len, sz, "minecraft:blue_ice");
           } else if (biome === "sulfuric_caldera") {
-            put(dimension, sx, undersideY - 1, sz, sx, undersideY - 1, sz, "minecraft:pointed_dripstone");
+            put(dimension, sx, undersideY, sz, sx, undersideY, sz, "minecraft:dripstone_block");
+            const dp = getHangingDripstonePerm();
+            const tb = dimension.getBlock({ x: sx, y: undersideY - 1, z: sz });
+            if (dp && tb?.isAir) tb.setPermutation(dp);
           } else {
             const len = 1 + Math.floor(hash01(sx, sz, 86) * 3);
             put(dimension, sx, undersideY - len, sz, sx, undersideY - 1, sz, "meridian:obsidian_chain");
@@ -987,7 +1077,16 @@ function* generateInvertedCeiling(dimension, chunkX, chunkZ, biome) {
         const gap = Math.floor(hash01(sx, sz, 82) * 3);
         const bottomY = Math.min(undersideY - 4, floorY + 1 + gap);
         const width = hash01(sx, sz, 83) > 0.90 ? 1 : 0;
-        put(dimension, sx - width, bottomY, sz - width, sx + width, undersideY - 1, sz + width, "meridian:petrified_gloom_roots");
+        put(
+          dimension,
+          Math.max(originX, sx - width),
+          bottomY,
+          Math.max(originZ, sz - width),
+          Math.min(originX + 15, sx + width),
+          undersideY - 1,
+          Math.min(originZ + 15, sz + width),
+          "meridian:petrified_gloom_roots"
+        );
         yield;
       }
       yield;
@@ -1053,7 +1152,7 @@ function* generateChunkJob(dimension, chunkX, chunkZ, complete) {
   try {
     const biome = biomeForChunk(chunkX, chunkZ, hash01);
     const heights = new Int16Array(256);
-    const chunkCtx = makeChunkContext(heights);
+    const chunkCtx = makeChunkContext(heights, originX, originZ);
 
     // Build the solid sun-blocking vaulted ceiling FIRST so open sky never flashes overhead!
     yield* generateInvertedCeiling(dimension, chunkX, chunkZ, biome);
@@ -1082,7 +1181,7 @@ function* generateChunkJob(dimension, chunkX, chunkZ, complete) {
     yield* buildInvertedCathedral(dimension, chunkX, chunkZ, biome);
     if (hash01(chunkX, chunkZ, 101) < 0.009 && hash01(chunkX, chunkZ, 91) >= cathedralChance && !isProtected(originX + 8, originZ + 8)) {
       yield* sanctuarySteps(dimension, chunkX, chunkZ, ceilingBottomAt(originX + 8, originZ + 8, biome), {
-        put: (ax, ay, az, bx, by, bz, id) => put(dimension, ax, ay, az, bx, by, bz, id),
+        put: (ax, ay, az, bx, by, bz, id) => put(dimension, ax, ay, az, bx, by, bz, id, originX, originZ),
         block,
       });
     }

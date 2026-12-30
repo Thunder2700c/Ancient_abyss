@@ -30,11 +30,17 @@ export function* generateAbyssalGardenFloor(dimension, chunkX, chunkZ, ctx) {
       if (r > 0.14) continue;
       const sy = surfaceYAt(lx, lz);
       const ecology = fractalNoise(sx, sz, 36, 44, 3);
+      // Ground flora with strict vanilla-valid support checks (no popping azaleas/carpets!)
+      let groundId;
+      try { groundId = dimension.getBlock({ x: sx, y: sy, z: sz })?.typeId; } catch (e) {}
+      if (!groundId || groundId === "minecraft:water" || groundId === "minecraft:lava") continue;
+      const canHoldAzalea = groundId === "minecraft:moss_block" || groundId === "minecraft:rooted_dirt" || groundId === "minecraft:mud" || groundId === "meridian:abyssal_silt";
       let flora;
       if (ecology > 0.54) {
-        flora = r < 0.03 ? "minecraft:flowering_azalea" : (r < 0.07 ? "meridian:glow_polyps" : "minecraft:moss_carpet");
+        flora = r < 0.03 ? (canHoldAzalea ? "minecraft:flowering_azalea" : "meridian:glow_polyps")
+          : (r < 0.07 ? "meridian:glow_polyps" : (groundId !== "meridian:fractured_slate" ? "minecraft:moss_carpet" : undefined));
       } else if (ecology > 0.40) {
-        flora = r < 0.04 ? "minecraft:azalea" : "meridian:tendril_coral";
+        flora = r < 0.04 ? (canHoldAzalea ? "minecraft:azalea" : "meridian:tendril_coral") : "meridian:tendril_coral";
       } else {
         flora = r < 0.03 ? "meridian:glow_polyps" : undefined;
       }
@@ -52,6 +58,9 @@ export function* generateAbyssalGardenFloor(dimension, chunkX, chunkZ, ctx) {
   const cz = oz + 4 + Math.floor(hash01(chunkX, chunkZ, 46) * 8);
   if (!isProtected(cx, cz)) {
     const sy = surfaceYAt(cx - ox, cz - oz);
+    let baseId;
+    try { baseId = dimension.getBlock({ x: cx, y: sy, z: cz })?.typeId; } catch (e) {}
+    if (baseId === "minecraft:water" || baseId === "minecraft:lava") return;
     const roof = ceilingBottomAt(cx, cz, "abyssal_garden");
     const tr = hash01(chunkX, chunkZ, 47);
     if (tr < 0.44) {
