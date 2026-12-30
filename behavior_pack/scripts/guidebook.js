@@ -20,8 +20,19 @@ import { ActionFormData } from "@minecraft/server-ui";
 const CODEX_ITEM_ID = "meridian:abyss_codex";
 const CODEX_GIVEN_PROP = "meridian:codex_given_v2";
 const LEGACY_CODEX_NAME = "§5§lAncient Abyss Codex";
-// Hidden prefix recognized by resource_pack/ui/server_form.json to display the open-book UI!
-const BOOK_MARKER = "§c§o§d§x§r";
+// Plain ASCII prefix recognized by resource_pack/ui/server_form.json (avoids § inside JSON UI expressions!)
+const BOOK_MARKER = "CODEX::";
+const OPEN_COOLDOWN_TICKS = 10;
+const lastOpenTickByPlayer = new Map();
+
+function queueCodexOpen(player) {
+  if (!player?.isValid) return;
+  const now = system.currentTick;
+  const prev = lastOpenTickByPlayer.get(player.id) ?? -999;
+  if (now - prev < OPEN_COOLDOWN_TICKS) return;
+  lastOpenTickByPlayer.set(player.id, now);
+  system.run(() => openGuideMenu(player));
+}
 
 const CHAPTERS = [
   {
@@ -189,7 +200,7 @@ export function openGuideMenu(player) {
   if (!player?.isValid) return;
   playPageTurn(player);
   const form = new ActionFormData()
-    .title(`${BOOK_MARKER}Ancient Abyss Codex §8v2.7.2`)
+    .title(`${BOOK_MARKER}Ancient Abyss Codex §8v2.7.4`)
     .body(
       "Welcome, traveler.\n\n" +
       "This field tome covers the Spiral Abyss Ring, Abyssalite forging, calculated multi-noise biomes, Echo Dwellers, the Tri-Citadels, Boss Trophy Auras, and Herobrine.\n\n" +
@@ -299,11 +310,14 @@ export function initGuidebook() {
       }
     }, 80);
 
+    world.afterEvents.playerLeave.subscribe((event) => {
+      if (event.playerId) lastOpenTickByPlayer.delete(event.playerId);
+    });
+
     world.beforeEvents.itemUse.subscribe((event) => {
       if (!isCodexItem(event.itemStack)) return;
       event.cancel = true;
-      const player = event.source;
-      system.run(() => openGuideMenu(player));
+      queueCodexOpen(event.source);
     });
 
     // Support Android "Place" / block right-click input with the Codex item too!
@@ -311,8 +325,7 @@ export function initGuidebook() {
       if (!event.isFirstEvent) return;
       if (!isCodexItem(event.itemStack)) return;
       event.cancel = true;
-      const player = event.player;
-      system.run(() => openGuideMenu(player));
+      queueCodexOpen(event.player);
     });
   });
 }
