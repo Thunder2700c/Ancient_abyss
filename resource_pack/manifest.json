@@ -1,12 +1,12 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Ancient Abyss RP v2.3.0",
+    "name": "Ancient Abyss RP v2.4.0",
     "description": "Visuals, 64x64 PBR textures, Vibrant Visuals shading, client models, and audio for The Ancient Abyss",
     "uuid": "a1b2c3d4-e5f6-47a8-b9c0-d1e2f3a4b5c6",
     "version": [
       2,
-      3,
+      4,
       0
     ],
     "min_engine_version": [
@@ -22,7 +22,7 @@
       "uuid": "b2c3d4e5-f6a7-48b9-c0d1-e2f3a4b5c6d7",
       "version": [
         2,
-        3,
+        4,
         0
       ]
     }

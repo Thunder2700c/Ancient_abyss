@@ -1,28 +1,26 @@
 // behavior_pack/scripts/ritual.js
-// v2.3.0 — Standalone Buildable Abyssal Conduit Gate (100% independent of Ancient Cities / The Sift!).
+// v2.4.0 — The Spiral Abyss: True Buildable 7x7 Octagonal Celestial Conduit Gate
+// (100% independent of vanilla Ancient Cities / The Sift 2027!).
 //
-// PLAYER-BUILDABLE LAYOUT (X or Z axis — facing any direction):
-//   y+4: [O] [O] [O] [O] [O]    O = minecraft:crying_obsidian
-//   y+3: [O]  .   .   .  [O]    A = meridian:sculk_altar
-//   y+2: [O]  .   .   .  [O]    . = 3x3 meridian:abyssal_portal interior
-//   y+1: [O]  .   .   .  [O]
-//   y+0: [O] [O] [A] [O] [O]    (2 Crying Obsidian left + Sculk Altar + 2 Crying Obsidian right!)
+// EXACT BUILDABLE 7x7 OCTAGONAL LAYOUT (X or Z axis — facing any direction):
+//   y+6:        [O] [C] [O]          O = minecraft:crying_obsidian (16 blocks)
+//   y+5:     [O] .   .   . [O]       C = minecraft:chiseled_deepslate (3 frame accents; Crying Obs also accepted)
+//   y+4:  [O] .  .   .   .  . [O]    A = meridian:sculk_altar (bottom center, craftable!)
+//   y+3:  [O] .  .   .   .  . [O]    . = 21-block rounded octagonal meridian:abyssal_portal!
+//   y+2:  [O] .  .   .   .  . [O]
+//   y+1:     [O] .   .   . [O]
+//   y+0:  [C][O][O] [A] [O][O][C]    (2 Crying Obsidian left + Sculk Altar + 2 right!)
 //
-// Plus 4 minecraft:chiseled_deepslate pedestals within 12 blocks (e.g. beside/around the gate),
-// each slotted with 1 meridian:null_core (glows as meridian:null_core_block).
-//
-// ONE-TIME DRAGON EGG ATTUNEMENT:
-// - The FIRST ignition in the world requires placing minecraft:dragon_egg on top of the Sculk Altar.
-//   The Egg is NEVER consumed — on ignition it safely returns to the player's inventory (or drops
-//   beside the altar if full), and meridian:abyss_egg_attuned becomes true.
-// - After that, ANY built Conduit Gate can be activated/re-lit WITHOUT the Dragon Egg (just tap the
-//   Sculk Altar with 4 slotted Null Core pedestals nearby, or right-click with an Echo Shard to re-light
-//   an attuned gate!).
+// Plus 4 minecraft:chiseled_deepslate pedestals within 12 blocks slotted with meridian:null_core.
+// On ignition:
+//  - Double-helix starlight vortex particles + ascending amethyst/beacon/warden harmonic chime chord.
+//  - The 4 Null Core pedestals float 1 block into midair (once!) with orbiting starlight beams.
+//  - First ignition requires minecraft:dragon_egg on the Sculk Altar; it returns safely to the
+//    player's pack/ground and sets meridian:abyss_egg_attuned = true so future gates need NO Egg!
 
 import {
   world,
   system,
-  BlockVolume,
   ItemStack,
   CommandPermissionLevel,
   CustomCommandStatus,
@@ -43,10 +41,11 @@ const PORTAL_ID = "meridian:abyssal_portal";
 const PEDESTALS_REQUIRED = 4;
 const PEDESTAL_RADIUS = 12;
 const PEDESTAL_VERTICAL = 6;
-const EFFECT_RADIUS = 32;
-const BEAM_TICKS = 50;
+const EFFECT_RADIUS = 36;
+const BEAM_TICKS = 64;
 const DARKNESS_TICKS = 80;
 const FILL_DELAY_TICKS = 16;
+const VORTEX_INTERVAL_TICKS = 8;
 
 const CORES_PROPERTY = "meridian:ritual_cores";
 const ALTARS_PROPERTY = "meridian:ritual_altars";
@@ -55,6 +54,28 @@ const EGG_ATTUNED_PROP = "meridian:abyss_egg_attuned";
 const coreKeys = new Set();
 const ignitedAltars = new Set();
 const busyAltars = new Set();
+let vortexTick = 0;
+
+// 7x7 Spiral Octagon frame offsets relative to Sculk Altar (0, 0)
+const FRAME_CRYING_REQUIRED = [
+  [-2, 0], [-1, 0], [1, 0], [2, 0],
+  [-2, 1], [2, 1],
+  [-3, 2], [3, 2],
+  [-3, 3], [3, 3],
+  [-3, 4], [3, 4],
+  [-2, 5], [2, 5],
+  [-1, 6], [1, 6],
+];
+const FRAME_ACCENT_SLOTS = [[-3, 0], [3, 0], [0, 6]]; // Chiseled Deepslate OR Crying Obsidian
+
+// 21-block rounded octagonal portal opening
+const PORTAL_INTERIOR = [
+  [-1, 1], [0, 1], [1, 1],
+  [-2, 2], [-1, 2], [0, 2], [1, 2], [2, 2],
+  [-2, 3], [-1, 3], [0, 3], [1, 3], [2, 3],
+  [-2, 4], [-1, 4], [0, 4], [1, 4], [2, 4],
+  [-1, 5], [0, 5], [1, 5],
+];
 
 function loadSet(property, target) {
   const raw = world.getDynamicProperty(property);
@@ -108,8 +129,7 @@ function consumeHeldItem(player, expectedId) {
 }
 
 function returnDragonEggSafely(dimension, altar, player) {
-  const eggPos = { x: altar.x, y: altar.y + 1, z: altar.z };
-  const eggBlock = safeBlock(dimension, eggPos);
+  const eggBlock = safeBlock(dimension, { x: altar.x, y: altar.y + 1, z: altar.z });
   if (eggBlock?.typeId !== EGG_ID) return;
   try { eggBlock.setType("minecraft:air"); } catch (e) {}
   try {
@@ -118,62 +138,51 @@ function returnDragonEggSafely(dimension, altar, player) {
     if (inv) {
       const leftover = inv.addItem(stack);
       if (!leftover) {
-        tell(player, "§5[Ritual]§r §dThe Dragon Egg returns safely to your pack — the Conduit remembers it forever!");
+        tell(player, "§3[Spiral Abyss]§r §dThe Dragon Egg returns safely to your pack — future rings need NO Egg!");
         return;
       }
     }
     dimension.spawnItem(stack, { x: altar.x + 0.5, y: altar.y + 1.2, z: altar.z + 1.5 });
-    tell(player, "§5[Ritual]§r §dThe Dragon Egg drops safely beside the gate — future gates need NO Egg!");
+    tell(player, "§3[Spiral Abyss]§r §dThe Dragon Egg drops safely beside the ring — future rings need NO Egg!");
   } catch (e) {}
 }
 
-// Detect our exact player-buildable 5x5 Conduit Gate centered on meridian:sculk_altar:
-// Base: [O][O][A][O][O] (2 crying obsidian left + 2 right), sides & top: crying obsidian,
-// Interior: 3x3 opening (allows air, existing portal, sculk_vein, or the center Dragon Egg!).
-function detectConduitGate(dimension, altar) {
+function detectSpiralGate(dimension, altar) {
   const ax = altar.x;
   const ay = altar.y;
   const az = altar.z;
   for (const axis of ["x", "z"]) {
-    let valid = true;
     const at = (off, dy) => (axis === "x"
       ? { x: ax + off, y: ay + dy, z: az }
       : { x: ax, y: ay + dy, z: az + off });
 
-    // Base row: 2 crying obsidian on each side of the central Sculk Altar
-    for (const off of [-2, -1, 1, 2]) {
-      if (safeBlock(dimension, at(off, 0))?.typeId !== FRAME_ID) { valid = false; break; }
+    let valid = true;
+    for (const [off, dy] of FRAME_CRYING_REQUIRED) {
+      if (safeBlock(dimension, at(off, dy))?.typeId !== FRAME_ID) { valid = false; break; }
     }
-    // Side walls (y+1..y+3)
-    for (let dy = 1; dy <= 3 && valid; dy++) {
-      for (const off of [-2, 2]) {
-        if (safeBlock(dimension, at(off, dy))?.typeId !== FRAME_ID) { valid = false; break; }
-      }
-    }
-    // Top bar (y+4, -2..+2)
-    for (let off = -2; off <= 2 && valid; off++) {
-      if (safeBlock(dimension, at(off, 4))?.typeId !== FRAME_ID) { valid = false; break; }
+    for (const [off, dy] of FRAME_ACCENT_SLOTS) {
+      if (!valid) break;
+      const id = safeBlock(dimension, at(off, dy))?.typeId;
+      if (id !== PEDESTAL_ID && id !== FRAME_ID) valid = false;
     }
     if (!valid) continue;
 
-    // 3x3 clear interior (offset -1..+1, y+1..+3)
     let clear = true;
-    for (let off = -1; off <= 1 && clear; off++) {
-      for (let dy = 1; dy <= 3; dy++) {
-        const b = safeBlock(dimension, at(off, dy));
-        if (!b) { clear = false; break; }
-        const isEggCenter = off === 0 && dy === 1 && b.typeId === EGG_ID;
-        if (!b.isAir && b.typeId !== PORTAL_ID && b.typeId !== "minecraft:sculk_vein" && !isEggCenter) {
-          clear = false;
-          break;
-        }
+    const cells = [];
+    for (const [off, dy] of PORTAL_INTERIOR) {
+      const pos = at(off, dy);
+      const b = safeBlock(dimension, pos);
+      if (!b) { clear = false; break; }
+      const isEggCenter = off === 0 && dy === 1 && b.typeId === EGG_ID;
+      if (!b.isAir && b.typeId !== PORTAL_ID && b.typeId !== "minecraft:sculk_vein" && !isEggCenter) {
+        clear = false;
+        break;
       }
+      cells.push(pos);
     }
     if (!clear) continue;
 
-    const from = axis === "x" ? { x: ax - 1, y: ay + 1, z: az } : { x: ax, y: ay + 1, z: az - 1 };
-    const to = axis === "x" ? { x: ax + 1, y: ay + 3, z: az } : { x: ax, y: ay + 3, z: az + 1 };
-    return { from, to, axis };
+    return { cells, axis };
   }
   return undefined;
 }
@@ -193,7 +202,7 @@ function findAltarNear(dimension, origin) {
 function slotCore(player, pedestal) {
   const above = pedestal.above();
   if (!above?.isAir) {
-    tell(player, "§5[Ritual]§r §7Something blocks the pedestal.");
+    tell(player, "§3[Spiral Abyss]§r §7Something blocks the pedestal.");
     return;
   }
   const dimension = pedestal.dimension;
@@ -205,14 +214,14 @@ function slotCore(player, pedestal) {
   coreKeys.add(key);
   saveSet(CORES_PROPERTY, coreKeys);
   try {
-    dimension.spawnParticle("minecraft:dragon_breath_trail", {
+    dimension.spawnParticle("meridian:marine_snow", {
       x: above.location.x + 0.5,
-      y: above.location.y + 0.5,
+      y: above.location.y + 0.6,
       z: above.location.z + 0.5,
     });
-    dimension.playSound("beacon.activate", above.location);
+    dimension.playSound("block.amethyst_block.chime", above.location, { volume: 1.2, pitch: 1.15 });
   } catch (e) {}
-  tell(player, "§5[Ritual]§r §7The Null Core locks into the Chiseled Deepslate pedestal.");
+  tell(player, "§3[Spiral Abyss]§r §bA starlight Null Core locks onto the pedestal.");
 
   const altar = findAltarNear(dimension, pedestal.location);
   if (altar) void tryIgnite(dimension, altar, player, false);
@@ -241,22 +250,80 @@ function collectPedestals(dimension, altar) {
   return found;
 }
 
-function drawBeams(dimension, from, to) {
-  const start = { x: from.x + 0.5, y: from.y + 1.5, z: from.z + 0.5 };
-  const end = { x: to.x + 0.5, y: to.y + 1.5, z: to.z + 0.5 };
-  const length = Math.hypot(end.x - start.x, end.y - start.y, end.z - start.z);
-  const steps = Math.max(1, Math.ceil(length));
-  for (let s = 0; s <= steps; s++) {
-    const t = s / steps;
-    try {
-      dimension.spawnParticle("minecraft:dragon_breath_trail", {
-        x: start.x + (end.x - start.x) * t,
-        y: start.y + (end.y - start.y) * t,
-        z: start.z + (end.z - start.z) * t,
-      });
-    } catch (e) {
-      return;
+// Elevate grounded Null Core pedestals 1 block into midair (once!) with starlight bursts
+function floatConstellationPedestals(dimension, pedestals) {
+  let updated = false;
+  const result = [];
+  for (const p of pedestals) {
+    const below = safeBlock(dimension, { x: p.x, y: p.y - 1, z: p.z });
+    const destCore = safeBlock(dimension, { x: p.x, y: p.y + 2, z: p.z });
+    const alreadyFloating = below?.isAir;
+    if (!alreadyFloating && destCore?.isAir) {
+      try {
+        dimension.getBlock({ x: p.x, y: p.y + 1, z: p.z })?.setType(PEDESTAL_ID);
+        destCore.setType(CORE_MARKER);
+        dimension.getBlock({ x: p.x, y: p.y, z: p.z })?.setType("minecraft:air");
+        coreKeys.delete(keyOf(dimension.id, p.x, p.y, p.z));
+        coreKeys.add(keyOf(dimension.id, p.x, p.y + 1, p.z));
+        updated = true;
+        result.push({ x: p.x, y: p.y + 1, z: p.z });
+        dimension.spawnParticle("meridian:marine_snow", { x: p.x + 0.5, y: p.y + 0.5, z: p.z + 0.5 });
+        dimension.spawnParticle("minecraft:dragon_breath_trail", { x: p.x + 0.5, y: p.y + 0.9, z: p.z + 0.5 });
+        continue;
+      } catch (e) {}
     }
+    result.push(p);
+  }
+  if (updated) saveSet(CORES_PROPERTY, coreKeys);
+  return result;
+}
+
+function drawConstellationBeams(dimension, pedestals, altar, phase) {
+  const cx = altar.x + 0.5;
+  const cy = altar.y + 3.5;
+  const cz = altar.z + 0.5;
+  for (const p of pedestals) {
+    const sx = p.x + 0.5;
+    const sy = p.y + 1.5;
+    const sz = p.z + 0.5;
+    const dist = Math.hypot(cx - sx, cy - sy, cz - sz);
+    const steps = Math.max(2, Math.ceil(dist));
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      try {
+        dimension.spawnParticle(
+          s % 2 === 0 ? "minecraft:dragon_breath_trail" : "meridian:marine_snow",
+          { x: sx + (cx - sx) * t, y: sy + (cy - sy) * t + Math.sin(t * Math.PI) * 0.6, z: sz + (cz - sz) * t }
+        );
+      } catch (e) { return; }
+    }
+  }
+  // Double-helix starlight spiral ascending across the 7x7 octagonal mirror!
+  for (let i = 0; i < 6; i++) {
+    const a = phase * 0.45 + (i * Math.PI) / 3;
+    const r = 1.9 + Math.sin(phase * 0.25 + i) * 0.45;
+    try {
+      dimension.spawnParticle("meridian:marine_snow", {
+        x: cx + Math.cos(a) * r,
+        y: cy + Math.sin(a * 0.9) * 1.8,
+        z: cz + Math.sin(a) * r,
+      });
+    } catch (e) {}
+  }
+}
+
+function playHarmonicChord(dimension, center) {
+  const notes = [
+    [0, "block.amethyst_block.chime", 1.2, 0.72],
+    [10, "block.amethyst_block.chime", 1.3, 0.95],
+    [20, "block.amethyst_block.chime", 1.4, 1.20],
+    [32, "beacon.activate", 1.5, 1.0],
+    [48, "block.amethyst_block.chime", 1.6, 1.50],
+  ];
+  for (const [delay, sound, vol, pitch] of notes) {
+    system.runTimeout(() => {
+      try { dimension.playSound(sound, center, { volume: vol, pitch }); } catch (e) {}
+    }, delay);
   }
 }
 
@@ -264,55 +331,57 @@ async function tryIgnite(dimension, altar, player, viaEchoShard = false) {
   const altarKey = keyOf(dimension.id, altar.x, altar.y, altar.z);
   if (busyAltars.has(altarKey)) return;
 
-  const frame = detectConduitGate(dimension, altar);
+  const frame = detectSpiralGate(dimension, altar);
   if (!frame) {
     tell(
       player,
-      "§5[Conduit Gate]§r §7Build a §f5×5 Crying Obsidian§7 frame with §bSculk Altar§7 at the bottom center (2 Crying Obsidian left & right, empty 3×3 opening)."
+      "§3[Spiral Abyss]§r §7Build the §f7×7 Octagonal Ring§7 of Crying Obsidian centered on §bSculk Altar§7 (2 left + 2 right, beveled corners, Chiseled Deepslate cap & base corners). See §f/meridian:guide§7."
     );
     return;
   }
 
-  // Check if portal is already lit in this exact frame
-  const midPortal = safeBlock(dimension, {
-    x: Math.floor((frame.from.x + frame.to.x) * 0.5),
-    y: altar.y + 2,
-    z: Math.floor((frame.from.z + frame.to.z) * 0.5),
-  });
+  const midPortal = safeBlock(dimension, { x: altar.x, y: altar.y + 3, z: altar.z });
   if (midPortal?.typeId === PORTAL_ID) {
-    tell(player, "§5[Conduit Gate]§r §7This Abyssal Conduit is already open.");
+    tell(player, "§3[Spiral Abyss]§r §7This Spiral Ring is already open.");
     return;
   }
 
   const attuned = isEggAttuned();
   const hasEgg = safeBlock(dimension, { x: altar.x, y: altar.y + 1, z: altar.z })?.typeId === EGG_ID;
 
-  // FIRST ignition in the world requires the Dragon Egg once!
   if (!attuned && !hasEgg) {
-    tell(player, "§5[Conduit Gate]§r §7First ignition requires placing the §5Dragon Egg§7 on top of the Sculk Altar (returned safely after lighting!).");
+    tell(player, "§3[Spiral Abyss]§r §7First awakening requires the §5Dragon Egg§7 atop the Sculk Altar (returned safely after opening!).");
     return;
   }
 
-  const pedestals = collectPedestals(dimension, altar);
-  // Require 4 Null Cores for first attunement (or when not using an Echo Shard on an already-attuned world!)
+  let pedestals = collectPedestals(dimension, altar);
   if (!attuned && pedestals.length < PEDESTALS_REQUIRED) {
-    tell(player, "§5[Conduit Gate]§r §7Null Cores slotted: §f" + pedestals.length + "/" + PEDESTALS_REQUIRED + "§7 (place 4 Chiseled Deepslate within 12 blocks and tap each with a Null Core).");
+    tell(player, "§3[Spiral Abyss]§r §7Null Cores slotted: §f" + pedestals.length + "/" + PEDESTALS_REQUIRED + "§7 (4 Chiseled Deepslate pedestals within 12 blocks).");
     return;
   }
   if (attuned && !viaEchoShard && !hasEgg && pedestals.length < PEDESTALS_REQUIRED) {
-    tell(player, "§5[Conduit Gate]§r §7Egg already attuned! Slot §f4 Null Cores§7 nearby OR tap the Altar with §b1 Echo Shard§7 to re-ignite without the Egg.");
+    tell(player, "§3[Spiral Abyss]§r §7Egg already attuned! Slot §f4 Null Cores§7 nearby OR tap the Altar with §b1 Echo Shard§7 to re-open without the Egg.");
     return;
   }
 
   if (viaEchoShard && attuned && !consumeHeldItem(player, ECHO_SHARD_ID)) {
-    tell(player, "§c[Conduit Gate]§r §7Hold an Echo Shard to re-ignite.");
+    tell(player, "§c[Spiral Abyss]§r §7Hold an Echo Shard to re-open.");
     return;
   }
 
   busyAltars.add(altarKey);
-  const center = { x: altar.x + 0.5, y: altar.y + 1.5, z: altar.z + 0.5 };
+  const center = { x: altar.x + 0.5, y: altar.y + 3.5, z: altar.z + 0.5 };
+  playHarmonicChord(dimension, center);
+
+  // Elevate grounded pedestals into floating constellation stars!
+  if (pedestals.length > 0) {
+    pedestals = floatConstellationPedestals(dimension, pedestals);
+  }
+
+  let phase = 0;
   const beamTimer = system.runInterval(() => {
-    for (const pedestal of pedestals) drawBeams(dimension, pedestal, altar);
+    phase += 1;
+    drawConstellationBeams(dimension, pedestals, altar, phase);
   }, 4);
 
   system.runTimeout(() => {
@@ -322,28 +391,65 @@ async function tryIgnite(dimension, altar, player, viaEchoShard = false) {
     }
     try {
       dimension.spawnParticle("minecraft:sonic_explosion", center);
-      dimension.playSound("mob.warden.roar", center, { volume: 3.5, pitch: 0.5 });
+      dimension.playSound("mob.warden.roar", center, { volume: 3.2, pitch: 0.48 });
+      dimension.playSound("block.amethyst_block.chime", center, { volume: 1.8, pitch: 1.6 });
     } catch (e) {}
 
     system.runTimeout(() => {
       try {
-        // Safely return the Dragon Egg before filling the 3x3 opening!
         if (hasEgg) returnDragonEggSafely(dimension, altar, player);
-        dimension.fillBlocks(new BlockVolume(frame.from, frame.to), portalPermutation(frame.axis));
+        const perm = portalPermutation(frame.axis);
+        for (const pos of frame.cells) {
+          const b = safeBlock(dimension, pos);
+          if (b) {
+            if (typeof perm === "string") b.setType(perm);
+            else b.setPermutation(perm);
+          }
+        }
         if (!attuned) {
           world.setDynamicProperty(EGG_ATTUNED_PROP, true);
-          world.sendMessage("§3§l[CONDUIT ATTUNED]§r §dThe Dragon Egg's echo is bound — future Abyssal Gates no longer need the Egg!");
+          world.sendMessage("§3§l[SPIRAL RING ATTUNED]§r §dThe Dragon Egg's echo is bound — future Spiral Gates need NO Egg!");
         }
         ignitedAltars.add(altarKey);
         saveSet(ALTARS_PROPERTY, ignitedAltars);
-        dimension.playSound("mob.warden.sonic_boom", center, { volume: 3.5 });
+        dimension.playSound("mob.warden.sonic_boom", center, { volume: 3.2, pitch: 0.85 });
       } catch (error) {
-        console.warn("[meridian] Could not fill the Conduit Gate with " + PORTAL_ID + ": " + error);
+        console.warn("[meridian] Could not fill Spiral Ring with " + PORTAL_ID + ": " + error);
       } finally {
         busyAltars.delete(altarKey);
       }
     }, FILL_DELAY_TICKS);
   }, BEAM_TICKS);
+}
+
+// Persistent gentle double-helix starlight vortex around active Spiral Gates near players!
+function pulseActiveVortices() {
+  vortexTick += 1;
+  if (ignitedAltars.size === 0) return;
+  const players = world.getAllPlayers();
+  if (players.length === 0) return;
+  for (const key of ignitedAltars) {
+    const a = parseKey(key);
+    const near = players.some((p) => p.dimension.id === a.dimensionId && Math.hypot(p.location.x - a.x, p.location.z - a.z) < 28);
+    if (!near) continue;
+    let dim;
+    try { dim = world.getDimension(a.dimensionId); } catch (e) { continue; }
+    if (safeBlock(dim, { x: a.x, y: a.y + 3, z: a.z })?.typeId !== PORTAL_ID) continue;
+    const cx = a.x + 0.5;
+    const cy = a.y + 3.5;
+    const cz = a.z + 0.5;
+    const ang = vortexTick * 0.35;
+    for (const s of [0, Math.PI]) {
+      const r = 2.15;
+      try {
+        dim.spawnParticle("meridian:marine_snow", {
+          x: cx + Math.cos(ang + s) * r,
+          y: cy + Math.sin(ang + s) * r,
+          z: cz + Math.sin(ang * 0.5 + s) * 0.35,
+        });
+      } catch (e) {}
+    }
+  }
 }
 
 async function refreshPortal(player) {
@@ -354,19 +460,26 @@ async function refreshPortal(player) {
     z: Math.floor(player.location.z),
   });
   if (!altar) {
-    tell(player, "§5[Conduit Gate]§r §7No Sculk Altar found within " + PEDESTAL_RADIUS + " blocks of you.");
+    tell(player, "§3[Spiral Abyss]§r §7No Sculk Altar found within " + PEDESTAL_RADIUS + " blocks.");
     return;
   }
-  const frame = detectConduitGate(dimension, altar);
+  const frame = detectSpiralGate(dimension, altar);
   if (!frame) {
-    tell(player, "§5[Conduit Gate]§r §7Sculk Altar found, but the 5×5 Crying Obsidian frame is incomplete.");
+    tell(player, "§3[Spiral Abyss]§r §7Sculk Altar found, but the 7×7 Octagonal Ring is incomplete.");
     return;
   }
   try {
-    dimension.fillBlocks(new BlockVolume(frame.from, frame.to), portalPermutation(frame.axis));
-    tell(player, "§5[Conduit Gate]§r §7Portal re-aligned to the frame (axis " + frame.axis + ").");
+    const perm = portalPermutation(frame.axis);
+    for (const pos of frame.cells) {
+      const b = safeBlock(dimension, pos);
+      if (b) {
+        if (typeof perm === "string") b.setType(perm);
+        else b.setPermutation(perm);
+      }
+    }
+    tell(player, "§3[Spiral Abyss]§r §7Octagonal portal re-aligned (axis " + frame.axis + ").");
   } catch (error) {
-    tell(player, "§5[Conduit Gate]§r §7Could not refill the gate: " + error);
+    tell(player, "§3[Spiral Abyss]§r §7Could not refill the ring: " + error);
   }
 }
 
@@ -374,7 +487,7 @@ export function registerRitualCommands(customCommandRegistry) {
   customCommandRegistry.registerCommand(
     {
       name: "meridian:portal_refresh",
-      description: "Re-fill the nearest Abyssal Conduit Gate with correctly oriented portal blocks.",
+      description: "Re-fill the nearest 7x7 Spiral Abyss Ring with properly aligned portal blocks.",
       permissionLevel: CommandPermissionLevel.GameDirectors,
       cheatsRequired: true,
     },
@@ -384,7 +497,7 @@ export function registerRitualCommands(customCommandRegistry) {
         return { status: CustomCommandStatus.Failure, message: "This command must be run by a player." };
       }
       system.run(() => refreshPortal(player));
-      return { status: CustomCommandStatus.Success, message: "Aligning the Conduit Gate..." };
+      return { status: CustomCommandStatus.Success, message: "Aligning the Spiral Ring..." };
     }
   );
 }
@@ -431,5 +544,7 @@ export function initRitual() {
         void tryIgnite(event.block.dimension, below.location, event.player, false);
       }
     });
+
+    system.runInterval(pulseActiveVortices, VORTEX_INTERVAL_TICKS);
   });
 }

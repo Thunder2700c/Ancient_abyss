@@ -179,13 +179,38 @@ async function buildPlatform(abyss, cx, cz, floorY) {
     }
 
     const gateZ = cz + GATE_OFFSET_Z;
-    fill(abyss, { x: cx - 2, y: py, z: gateZ }, { x: cx + 2, y: py + 5, z: gateZ }, GATE_FRAME_BLOCK);
+    // Build matching 7x7 Octagonal Spiral Abyss Return Ring on the arrival shrine!
+    const ringCrying = [
+      [-2, 0], [-1, 0], [1, 0], [2, 0],
+      [-2, 1], [2, 1],
+      [-3, 2], [3, 2],
+      [-3, 3], [3, 3],
+      [-3, 4], [3, 4],
+      [-2, 5], [2, 5],
+      [-1, 6], [1, 6],
+    ];
+    const ringAccent = [[-3, 0], [3, 0], [0, 6]];
+    const ringPortal = [
+      [-1, 1], [0, 1], [1, 1],
+      [-2, 2], [-1, 2], [0, 2], [1, 2], [2, 2],
+      [-2, 3], [-1, 3], [0, 3], [1, 3], [2, 3],
+      [-2, 4], [-1, 4], [0, 4], [1, 4], [2, 4],
+      [-1, 5], [0, 5], [1, 5],
+    ];
+    for (const [ox, oy] of ringCrying) {
+      fill(abyss, { x: cx + ox, y: py + oy, z: gateZ }, { x: cx + ox, y: py + oy, z: gateZ }, GATE_FRAME_BLOCK);
+    }
+    for (const [ox, oy] of ringAccent) {
+      fill(abyss, { x: cx + ox, y: py + oy, z: gateZ }, { x: cx + ox, y: py + oy, z: gateZ }, "minecraft:chiseled_deepslate");
+    }
     fill(abyss, { x: cx, y: py, z: gateZ }, { x: cx, y: py, z: gateZ }, "meridian:sculk_altar");
     try {
-      fill(abyss, { x: cx - 1, y: entryY, z: gateZ }, { x: cx + 1, y: entryY + 3, z: gateZ }, portalPermutation("x"));
+      const pPerm = portalPermutation("x");
+      for (const [ox, oy] of ringPortal) {
+        fill(abyss, { x: cx + ox, y: py + oy, z: gateZ }, { x: cx + ox, y: py + oy, z: gateZ }, pPerm);
+      }
     } catch (error) {
       console.warn("[meridian] " + PORTAL_BLOCK_ID + " is not registered yet; return gate left as an open frame: " + error);
-      fill(abyss, { x: cx - 1, y: entryY, z: gateZ }, { x: cx + 1, y: entryY + 3, z: gateZ }, "minecraft:air");
     }
 
     // Starter Abyss supply chest on the entry shrine
@@ -371,7 +396,7 @@ export async function enterAbyss(player) {
       return false;
     }
     lockTransit(player);
-    player.sendMessage("§3[The Ancient Abyss v2.3.0]§r §7Biome: §f" + info.biome.replace(/_/g, " ") + " §7· Use §f/meridian:locate_structures §7to find villages & boss citadels.");
+    player.sendMessage("§3[The Ancient Abyss v2.4.0]§r §7Biome: §f" + info.biome.replace(/_/g, " ") + " §7· Use §f/meridian:locate_structures §7to find villages & boss citadels.");
     system.runTimeout(() => {
       if (player.isValid) playAbyssArrivalCutscene(player, { x: cx + 0.5, y: entryY, z: cz + 0.5 });
     }, 15);

@@ -52,8 +52,8 @@ const MATERIAL_BEATS = [
     pitch: 0.85,
     lines: [
       [0, "§b[Story]§r §7All §f4 Null Cores§7 pulse in unison."],
-      [60, "§b[Story]§r §7Build a §f5×5 Crying Obsidian§7 gate anywhere with a §bSculk Altar§7 at the bottom center (2 Crying Obsidian left & right), slot the §f4 Cores§7 on Chiseled Deepslate, and set the §5Dragon Egg§7 once! (§f/meridian:guide§7)"],
-      [130, "§8(Once attuned, future gates ignite WITHOUT the Dragon Egg!)"],
+      [60, "§b[Story]§r §7Build the §f7×7 Octagonal Spiral Abyss Ring§7 of Crying Obsidian + Chiseled Deepslate + §bSculk Altar§7 (2 left & right), slot §f4 Null Cores§7 on pedestals, and set the §5Dragon Egg§7 once! (§f/meridian:guide§7)"],
+      [130, "§8(Once attuned, future Spiral Rings ignite WITHOUT the Dragon Egg!)"],
     ],
   },
   {
@@ -460,7 +460,7 @@ export function initStoryDirector() {
               [0, "§d§l━━━━━━━━━━ ACT II COMPLETE ━━━━━━━━━━"],
               [35, "§7The silence beneath the bedrock just noticed you. §5Take the Dragon Egg§7 atop the exit fountain — it is your permanent conduit!"],
               [110, "§7Next, cross the End gateway to the §fEnd Ships§7 and claim §b4 Null Cores§7 behind the Elytra frames (guarded by Shulkers)."],
-              [185, "§7Build the §f5×5 Crying Obsidian + Sculk Altar§7 Conduit Gate anywhere to tear open §3The Ancient Abyss§7! (§f/meridian:guide§7)"],
+              [185, "§7Build the §f7×7 Spiral Abyss Ring§7 anywhere to tear open §3The Ancient Abyss§7! (§f/meridian:guide§7)"],
             ],
           });
         }, 40);

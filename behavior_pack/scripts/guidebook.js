@@ -27,7 +27,7 @@ function showPage(player, title, body, back = true) {
 export function openGuideMenu(player) {
   if (!player?.isValid) return;
   const form = new ActionFormData()
-    .title("§5§lANCIENT ABYSS CODEX §8v2.3.0")
+    .title("§5§lANCIENT ABYSS CODEX §8v2.4.0")
     .body("§7Your field guide to opening the gate, surviving the depths, and facing §4Him§7.")
     .button("§b1. Opening the Portal\n§8Ready-made shrine & manual layout", "textures/blocks/sculk_altar_top")
     .button("§d2. Keys & Abyssalite Gear\n§8Dragon Egg, Null Cores & forging", "textures/items/null_core")
@@ -40,19 +40,20 @@ export function openGuideMenu(player) {
       showPage(
         player,
         "§b1. Opening the Portal",
-        "§lBuild Your Own Abyssal Conduit Gate (5×5)§r\n" +
-          "Completely independent of vanilla Ancient Cities (safe alongside §eThe Sift§r!). Build it anywhere in the Overworld:\n\n" +
-          "  §8[§5O§8][§5O§8][§5O§8][§5O§8][§5O§8]§r   §5O§r = Crying Obsidian (14 total)\n" +
-          "  §8[§5O§8] .  .  . [§5O§8]§r   §3A§r = Sculk Altar (bottom center)\n" +
-          "  §8[§5O§8] .  .  . [§5O§8]§r   §7.§r = Empty 3×3 opening\n" +
-          "  §8[§5O§8] .  .  . [§5O§8]§r\n" +
-          "  §8[§5O§8][§5O§8][§3A§8][§5O§8][§5O§8]§r   (2 left + Altar + 2 right)\n\n" +
-          "§lPedestals (4× Chiseled Deepslate)§r\n" +
-          "Place §f4 Chiseled Deepslate§r within §f12 blocks§r of the Sculk Altar and tap each with a §bNull Core§r.\n\n" +
+        "§lBuild the 7×7 Spiral Abyss Ring§r\n" +
+          "Genshin Spiral Abyss–inspired, buildable anywhere in the Overworld (safe alongside §eThe Sift§r!):\n\n" +
+          "  §8      [§5O§8][§bC§8][§5O§8]§r      §5O§r = Crying Obsidian (16)\n" +
+          "  §8   [§5O§8] .  .  . [§5O§8]§r   §bC§r = Chiseled Deepslate (3)\n" +
+          "  §8[§5O§8] .  .  .  .  . [§5O§8]§r §3A§r = Sculk Altar (craftable)\n" +
+          "  §8[§5O§8] .  .  .  .  . [§5O§8]§r §7.§r = 21-block mirror\n" +
+          "  §8[§5O§8] .  .  .  .  . [§5O§8]§r\n" +
+          "  §8   [§5O§8] .  .  . [§5O§8]§r\n" +
+          "  §8[§bC§8][§5O§8][§5O§8][§3A§8][§5O§8][§5O§8][§bC§8]§r\n\n" +
+          "§lFloating Constellation Pedestals§r\n" +
+          "Place §f4 Chiseled Deepslate§r within §f12 blocks§r and tap each with a §bNull Core§r. On ignition, they §bfloat 1 block upward§r with starlight beams!\n\n" +
           "§lOne-Time Dragon Egg Attunement§r\n" +
-          "1. Place the §5Dragon Egg§r on top of the §bSculk Altar§r (first gate only!).\n" +
-          "2. The Egg §freturns safely to your pack§r when the 3×3 portal ignites.\n" +
-          "3. §aFuture activations need NO Egg!§r Tap any built Conduit Gate's Sculk Altar with 4 slotted Null Cores — or with §b1 Echo Shard§r — to re-light anytime."
+          "1. Set the §5Dragon Egg§r on the Sculk Altar (first ring only — returned safely to your pack!).\n" +
+          "2. §aFuture rings need NO Egg!§r Tap the Sculk Altar with 4 slotted Null Cores — or §b1 Echo Shard§r — to re-open."
       );
     } else if (res.selection === 1) {
       showPage(
@@ -103,7 +104,7 @@ export function openGuideMenu(player) {
 
 function giveCodexOnce(player) {
   try {
-    player.sendMessage(`§8[Ancient Abyss v2.3.0 active] §7Codex: §f/meridian:guide`);
+    player.sendMessage(`§8[Ancient Abyss v2.4.0 active] §7Codex: §f/meridian:guide`);
     if (player.getDynamicProperty(CODEX_GIVEN_PROP) === true) return;
     player.setDynamicProperty(CODEX_GIVEN_PROP, true);
     const inv = player.getComponent(EntityComponentTypes.Inventory)?.container;
