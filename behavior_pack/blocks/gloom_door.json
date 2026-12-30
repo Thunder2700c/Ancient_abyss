@@ -1,64 +1,36 @@
 {
-  "format_version": "1.26.40",
+  "format_version": "1.21.90",
   "minecraft:block": {
     "description": {
       "identifier": "meridian:gloom_door",
+      "menu_category": {
+        "category": "none"
+      },
       "states": {
-        "meridian:door_open": [
-          false,
-          true
-        ]
+        "meridian:upper_bit": [false, true],
+        "meridian:door_open": [false, true]
       },
       "traits": {
-        "minecraft:multi_block": {
-          "enabled_states": [
-            "minecraft:multi_block_part"
-          ],
-          "parts": 2,
-          "direction": "up"
-        },
         "minecraft:placement_direction": {
-          "enabled_states": [
-            "minecraft:cardinal_direction"
-          ]
+          "enabled_states": ["minecraft:cardinal_direction"]
         }
-      },
-      "menu_category": {
-        "category": "construction",
-        "group": "meridian:itemGroup.name.abyss_blocks"
       }
     },
     "components": {
       "minecraft:destructible_by_mining": {
-        "seconds_to_destroy": 2
+        "seconds_to_destroy": 2.0
       },
       "minecraft:destructible_by_explosion": {
-        "explosion_resistance": 3
+        "explosion_resistance": 3.0
       },
       "minecraft:geometry": "geometry.gloom_door",
       "minecraft:collision_box": {
-        "origin": [
-          -8,
-          0,
-          -8
-        ],
-        "size": [
-          16,
-          16,
-          2
-        ]
+        "origin": [-8, 0, -8],
+        "size": [16, 16, 2]
       },
       "minecraft:selection_box": {
-        "origin": [
-          -8,
-          0,
-          -8
-        ],
-        "size": [
-          16,
-          16,
-          2
-        ]
+        "origin": [-8, 0, -8],
+        "size": [16, 16, 2]
       },
       "minecraft:material_instances": {
         "*": {
@@ -66,19 +38,14 @@
           "render_method": "alpha_test"
         }
       },
-      "minecraft:movable": {
-        "movement_type": "popped"
-      },
-      "minecraft:tags": [
-        "minecraft:is_axe_item_destructible"
-      ],
-      "meridian:gloom_door_interact": {},
       "minecraft:light_dampening": 0,
-      "minecraft:map_color": "#3B2F4A"
+      "minecraft:map_color": "#3B2F4A",
+      "tag:minecraft:is_axe_item_destructible": {},
+      "meridian:gloom_door_interact": {}
     },
     "permutations": [
       {
-        "condition": "q.block_state('minecraft:multi_block_part') == 1",
+        "condition": "q.block_state('meridian:upper_bit') == true",
         "components": {
           "minecraft:material_instances": {
             "*": {
@@ -91,97 +58,49 @@
       {
         "condition": "q.block_state('minecraft:cardinal_direction') == 'north' && q.block_state('meridian:door_open') == false",
         "components": {
-          "minecraft:transformation": {
-            "rotation": [
-              0,
-              180,
-              0
-            ]
-          }
+          "minecraft:transformation": { "rotation": [0, 180, 0] }
         }
       },
       {
         "condition": "q.block_state('minecraft:cardinal_direction') == 'south' && q.block_state('meridian:door_open') == false",
         "components": {
-          "minecraft:transformation": {
-            "rotation": [
-              0,
-              0,
-              0
-            ]
-          }
+          "minecraft:transformation": { "rotation": [0, 0, 0] }
         }
       },
       {
         "condition": "q.block_state('minecraft:cardinal_direction') == 'west' && q.block_state('meridian:door_open') == false",
         "components": {
-          "minecraft:transformation": {
-            "rotation": [
-              0,
-              90,
-              0
-            ]
-          }
+          "minecraft:transformation": { "rotation": [0, 90, 0] }
         }
       },
       {
         "condition": "q.block_state('minecraft:cardinal_direction') == 'east' && q.block_state('meridian:door_open') == false",
         "components": {
-          "minecraft:transformation": {
-            "rotation": [
-              0,
-              270,
-              0
-            ]
-          }
+          "minecraft:transformation": { "rotation": [0, 270, 0] }
         }
       },
       {
         "condition": "q.block_state('minecraft:cardinal_direction') == 'north' && q.block_state('meridian:door_open') == true",
         "components": {
-          "minecraft:transformation": {
-            "rotation": [
-              0,
-              270,
-              0
-            ]
-          }
+          "minecraft:transformation": { "rotation": [0, 270, 0] }
         }
       },
       {
         "condition": "q.block_state('minecraft:cardinal_direction') == 'south' && q.block_state('meridian:door_open') == true",
         "components": {
-          "minecraft:transformation": {
-            "rotation": [
-              0,
-              90,
-              0
-            ]
-          }
+          "minecraft:transformation": { "rotation": [0, 90, 0] }
         }
       },
       {
         "condition": "q.block_state('minecraft:cardinal_direction') == 'west' && q.block_state('meridian:door_open') == true",
         "components": {
-          "minecraft:transformation": {
-            "rotation": [
-              0,
-              180,
-              0
-            ]
-          }
+          "minecraft:transformation": { "rotation": [0, 180, 0] }
         }
       },
       {
         "condition": "q.block_state('minecraft:cardinal_direction') == 'east' && q.block_state('meridian:door_open') == true",
         "components": {
-          "minecraft:transformation": {
-            "rotation": [
-              0,
-              0,
-              0
-            ]
-          }
+          "minecraft:transformation": { "rotation": [0, 0, 0] }
         }
       }
     ]

@@ -1,11 +1,10 @@
 {
-  "format_version": "1.26.40",
+  "format_version": "1.21.90",
   "minecraft:item": {
     "description": {
       "identifier": "meridian:gloom_door",
       "menu_category": {
-        "category": "construction",
-        "group": "meridian:itemGroup.name.abyss_blocks"
+        "category": "construction"
       }
     },
     "components": {
