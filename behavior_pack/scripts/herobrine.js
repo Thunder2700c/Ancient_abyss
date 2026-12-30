@@ -865,11 +865,14 @@ export function initHerobrine() {
       if (!st.inCombat) {
         st.inCombat = true;
         st.nextSeal = tick + 140;
-        setBossProps(hurt, st);
+        // Defer setDynamicProperty/triggerEvent/sendMessage out of read-only beforeEvents.entityHurt!
         system.run(() => {
           if (hurt.isValid) {
+            setBossProps(hurt, st);
             triggerEventSafe(hurt, "meridian:set_combat");
-            attacker.sendMessage("§4§l[HEROBRINE]§r §7The firewall slams shut. Commands are sealed.");
+          }
+          if (attacker.isValid) {
+            try { attacker.sendMessage("§4§l[HEROBRINE]§r §7The firewall slams shut. Commands are sealed."); } catch (e) {}
           }
         });
       }
@@ -881,8 +884,8 @@ export function initHerobrine() {
           if (!hurt.isValid) return;
           try {
             hurt.dimension.playSound("item.shield.block", hurt.location, { volume: 1.4, pitch: 0.55 });
-            attacker.onScreenDisplay.setActionBar("§d[VOID SEALED] §7Herobrine absorbs all damage!");
             if (attacker.isValid) {
+              attacker.onScreenDisplay.setActionBar("§d[VOID SEALED] §7Herobrine absorbs all damage!");
               const dx = attacker.location.x - hurt.location.x;
               const dz = attacker.location.z - hurt.location.z;
               const n = Math.hypot(dx, dz) || 1;
@@ -907,7 +910,7 @@ export function initHerobrine() {
         if (!hurt.isValid) return;
         try {
           if (!pierces) {
-            attacker.onScreenDisplay.setActionBar("§8[Glitch Barrier] §795% absorbed — use Abyssalite to pierce!");
+            if (attacker.isValid) attacker.onScreenDisplay.setActionBar("§8[Glitch Barrier] §795% absorbed — use Abyssalite to pierce!");
             hurt.dimension.playSound("random.click", hurt.location, { volume: 0.9, pitch: 0.4 });
           } else {
             hurt.dimension.playSound("game.player.attack.strong", hurt.location, { volume: 0.9, pitch: 0.7 });

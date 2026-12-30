@@ -1,5 +1,5 @@
 // PHASE 25 — Tri-Citadel: Earth duo.
-import { BlockPermutation, world, system, GameMode } from "@minecraft/server";
+import { BlockPermutation, EntityDamageCause, world, system, GameMode } from "@minecraft/server";
 
 const MAGE_ID = "meridian:tectonic_weft_mage";
 const COLOSSUS_ID = "meridian:tectonic_colossus_warden";
@@ -318,7 +318,7 @@ function callStalactites(mage, target) {
     if (!hit) return;
 
     try {
-      target.applyDamage(4);
+      target.applyDamage(4, { cause: EntityDamageCause.magic, damagingEntity: mage.isValid ? mage : undefined });
       target.applyKnockback({ x: 0, z: 0 }, 0.2);
       dimension.playSound("block.anvil.land", p, { volume: 1.2, pitch: 0.8 });
     } catch (error) {
@@ -441,7 +441,7 @@ function updateRamImpact(colossus, players) {
   if ((horizontal <= 2.9 && vertical <= 3.5) || sweptDistance <= 2.4) {
     state.hit = true;
     try {
-      target.applyDamage(6);
+      target.applyDamage(6, { cause: EntityDamageCause.entityAttack, damagingEntity: colossus });
       const dx = targetLocation.x - current.x;
       const dz = targetLocation.z - current.z;
       const distance = Math.hypot(dx, dz) || 1;
@@ -560,5 +560,24 @@ function updateEarthDuo() {
 }
 
 export function initTectonicDuo() {
-  system.runInterval(updateEarthDuo, UPDATE_INTERVAL_TICKS);
+  world.afterEvents.worldLoad.subscribe(() => {
+    system.runInterval(updateEarthDuo, UPDATE_INTERVAL_TICKS);
+    world.afterEvents.entityDie.subscribe((event) => {
+      const dead = event.deadEntity;
+      if (!dead || (dead.typeId !== MAGE_ID && dead.typeId !== COLOSSUS_ID)) return;
+      const pairTag = getPairTag(dead);
+      if (!pairTag) return;
+      try {
+        clearTether(pairTag, dead.dimension);
+        for (const t of [MAGE_ID, COLOSSUS_ID]) {
+          for (const e of dead.dimension.getEntities({ type: t })) {
+            if (e.hasTag(pairTag)) {
+              try { e.removeTag(pairTag); } catch (err) {}
+            }
+          }
+        }
+      } catch (err) {}
+      tetherRefresh.delete(pairTag);
+    });
+  });
 }

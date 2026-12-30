@@ -421,23 +421,10 @@ export async function leaveAbyss(player) {
     const stored = readReturnPoint(player);
     if (stored) {
       destinationDimension = world.getDimension(stored.d);
+      // Return directly beside the player's own 7x7 Spiral Abyss Ring (surface or underground!),
+      // instead of snapping down to legacy Ancient City Y=-50 caves.
       destination = { x: stored.x, y: stored.y, z: stored.z };
-      if (stored.d === OVERWORLD_ID) {
-        try {
-          const ancientCitySpot = await withLoadedArea(destinationDimension, stored.x, stored.z, async () =>
-            findAncientCityReturnSpot(destinationDimension, stored.x, stored.z)
-          );
-          if (ancientCitySpot) {
-            destination = ancientCitySpot;
-            console.warn("[meridian] leaveAbyss: safe Y=-50 Overworld return spot found near the saved entry coordinates (" + fmt(destination) + ").");
-          } else {
-            console.warn("[meridian] leaveAbyss: no safe Y=-50 air pocket nearby; preserving the exact saved entry point instead.");
-          }
-        } catch (searchError) {
-          console.warn("[meridian] leaveAbyss: Y=-50 return search failed; preserving the exact saved entry point: " + searchError);
-        }
-      }
-      console.warn("[meridian] leaveAbyss: stored return point found: " + stored.d + " (" + fmt(destination) + ")");
+      console.warn("[meridian] leaveAbyss: returning to saved entry point: " + stored.d + " (" + fmt(destination) + ")");
     }
   } catch (error) {
     console.warn("[meridian] leaveAbyss: stored return point unusable: " + error);

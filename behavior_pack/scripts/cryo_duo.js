@@ -204,5 +204,23 @@ function updateCryoDuo() {
 }
 
 export function initCryoDuo() {
-  system.runInterval(updateCryoDuo, SCAN_TICKS);
+  world.afterEvents.worldLoad.subscribe(() => {
+    system.runInterval(updateCryoDuo, SCAN_TICKS);
+    world.afterEvents.entityDie.subscribe((event) => {
+      const dead = event.deadEntity;
+      if (!dead || (dead.typeId !== MAGE_ID && dead.typeId !== WARDEN_ID)) return;
+      let pairTag;
+      try { pairTag = dead.getTags().find((t) => t.startsWith(PAIR_PREFIX)); } catch (e) {}
+      if (!pairTag) return;
+      try {
+        for (const t of [MAGE_ID, WARDEN_ID]) {
+          for (const e of dead.dimension.getEntities({ type: t })) {
+            if (e.hasTag(pairTag)) {
+              try { e.removeTag(pairTag); } catch (err) {}
+            }
+          }
+        }
+      } catch (err) {}
+    });
+  });
 }

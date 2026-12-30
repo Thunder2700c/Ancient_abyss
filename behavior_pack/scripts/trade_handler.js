@@ -266,6 +266,7 @@ function showTradeResult(player, message, success) {
 function requiredTrust(tierIndex) { return tierIndex === 0 ? 0 : tierIndex === 1 ? 10 : 25; }
 
 function executeTrade(player, role, tierIndex) {
+  if (!player?.isValid) return;
   const prof = PROFESSION_TRADES[role] ?? PROFESSION_TRADES.relic;
   const tier = prof.tiers[tierIndex];
   if (!tier) return;
@@ -332,6 +333,7 @@ function executeTrade(player, role, tierIndex) {
 }
 
 function openTrustGuide(player, role) {
+  if (!player?.isValid) return;
   const trust = getTrust(player);
   const form = new ActionFormData()
     .title("§b♪ Echo Dweller Trust & Lore")
@@ -351,6 +353,7 @@ function openTrustGuide(player, role) {
 }
 
 function openTradeMenu(player, role) {
+  if (!player?.isValid) return;
   const prof = PROFESSION_TRADES[role] ?? PROFESSION_TRADES.relic;
   const container = getInventory(player);
   const creative = isCreative(player);

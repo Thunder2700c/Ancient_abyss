@@ -30,7 +30,9 @@ export function isPaddedTreadsActive(player) {
 }
 
 export function initPaddedTreads() {
-  system.runInterval(() => {
-    for (const player of world.getAllPlayers()) updatePlayer(player);
-  }, 10);
+  world.afterEvents.worldLoad.subscribe(() => {
+    system.runInterval(() => {
+      for (const player of world.getAllPlayers()) updatePlayer(player);
+    }, 10);
+  });
 }

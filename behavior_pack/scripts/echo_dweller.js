@@ -123,44 +123,55 @@ function isCreative(player) {
   return player.matches({ gameMode: GameMode.Creative });
 }
 
-function consumeOne(player, item) {
+function consumeOne(player, expectedTypeId) {
   if (isCreative(player)) {
-    return;
+    return true;
   }
   const container = player.getComponent(EntityComponentTypes.Inventory)?.container;
   if (!container) {
-    return;
+    return false;
   }
   const slot = player.selectedSlotIndex;
-  if (item.amount > 1) {
-    item.amount -= 1;
-    container.setItem(slot, item);
+  const current = container.getItem(slot);
+  if (!current || current.typeId !== expectedTypeId || current.amount < 1) {
+    return false;
+  }
+  if (current.amount > 1) {
+    const updated = current.clone();
+    updated.amount -= 1;
+    container.setItem(slot, updated);
   } else {
     container.setItem(slot, undefined);
   }
+  return true;
 }
 
-function donationValue(item) {
-  if (!item) {
+function donationValue(typeId) {
+  if (!typeId) {
     return 0;
   }
-  if (DONATIONS.has(item.typeId)) {
-    return DONATIONS.get(item.typeId);
+  if (DONATIONS.has(typeId)) {
+    return DONATIONS.get(typeId);
   }
-  return item.typeId.endsWith("_wool") ? WOOL_TRUST : 0;
+  return typeId.startsWith("minecraft:") && typeId.endsWith("_wool") ? WOOL_TRUST : 0;
 }
 
 function handleInteract(player, dweller, item) {
+  if (!player?.isValid || !dweller?.isValid) return;
   for (const handler of interactHandlers) {
     if (handler(player, dweller, item) === true) {
       return;
     }
   }
 
-  const gift = donationValue(item);
+  const itemId = item?.typeId;
+  const gift = donationValue(itemId);
   const location = dweller.location;
   if (gift > 0) {
-    consumeOne(player, item);
+    if (!consumeOne(player, itemId)) {
+      player.onScreenDisplay.setActionBar("§c♪ Your offering changed before the Dweller could accept it.");
+      return;
+    }
     const trust = addTrust(player, gift);
     chime(dweller.dimension, location, 1.4);
     player.onScreenDisplay.setActionBar("§b♪ The Dweller chimes softly. Trust " + trust + " (tier " + getTrustTier(player) + ")");
@@ -213,6 +224,7 @@ export function initEchoDweller() {
         return;
       }
       event.cancel = true;
+      if (!event.isFirstEvent) return;
       const player = event.player;
       const target = event.target;
       const item = event.itemStack;

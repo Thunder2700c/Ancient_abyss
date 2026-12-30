@@ -121,6 +121,7 @@ function restoreAssembly(dimension, blocks) {
 }
 
 function assembleWarden(player, dimension, headLocation) {
+  if (!player?.isValid) return;
   const assembly = findAssembly(dimension, headLocation);
   if (!assembly) {
     player.sendMessage("§3[Resonant Warden]§r §7The pattern is incomplete. Build Sculk → Catalyst → Calibrated Sensor vertically, with two Sculk Sensors as opposite arms.");
@@ -182,6 +183,7 @@ function assembleWarden(player, dimension, headLocation) {
 }
 
 function handleHealing(player, warden, itemStack) {
+  if (!player?.isValid || !warden?.isValid) return true;
   const typeId = itemStack?.typeId;
   if (typeId !== SCULK_VEIN_ID && typeId !== ECHO_SHARD_ID) return false;
 
@@ -371,31 +373,34 @@ function updateWardens() {
 }
 
 export function initResonantWarden() {
-  world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
-    if (event.block.typeId !== HEAD_ID || event.itemStack?.typeId !== ECHO_SHARD_ID) return;
-    event.cancel = true;
-    if (!event.isFirstEvent) return;
+  world.afterEvents.worldLoad.subscribe(() => {
+    world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
+      if (event.block.typeId !== HEAD_ID || event.itemStack?.typeId !== ECHO_SHARD_ID) return;
+      event.cancel = true;
+      if (!event.isFirstEvent) return;
 
-    const player = event.player;
-    const dimension = event.block.dimension;
-    const head = {
-      x: event.block.location.x,
-      y: event.block.location.y,
-      z: event.block.location.z
-    };
-    system.run(() => assembleWarden(player, dimension, head));
+      const player = event.player;
+      const dimension = event.block.dimension;
+      const head = {
+        x: event.block.location.x,
+        y: event.block.location.y,
+        z: event.block.location.z
+      };
+      system.run(() => assembleWarden(player, dimension, head));
+    });
+
+    world.beforeEvents.playerInteractWithEntity.subscribe((event) => {
+      if (event.target.typeId !== WARDEN_ID) return;
+      const typeId = event.itemStack?.typeId;
+      if (typeId !== SCULK_VEIN_ID && typeId !== ECHO_SHARD_ID) return;
+      event.cancel = true;
+      if (!event.isFirstEvent) return;
+      const player = event.player;
+      const warden = event.target;
+      const item = event.itemStack;
+      system.run(() => handleHealing(player, warden, item));
+    });
+
+    system.runInterval(updateWardens, PULSE_SCAN_INTERVAL_TICKS);
   });
-
-  world.beforeEvents.playerInteractWithEntity.subscribe((event) => {
-    if (event.target.typeId !== WARDEN_ID) return;
-    const typeId = event.itemStack?.typeId;
-    if (typeId !== SCULK_VEIN_ID && typeId !== ECHO_SHARD_ID) return;
-    event.cancel = true;
-    const player = event.player;
-    const warden = event.target;
-    const item = event.itemStack;
-    system.run(() => handleHealing(player, warden, item));
-  });
-
-  system.runInterval(updateWardens, PULSE_SCAN_INTERVAL_TICKS);
 }

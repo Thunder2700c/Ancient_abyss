@@ -140,7 +140,12 @@ function loadSealedCells() {
 }
 
 function persistSealedCells() {
-  world.setDynamicProperty(SEALED_PROPERTY, JSON.stringify(Array.from(sealedCells)));
+  try {
+    const raw = JSON.stringify(Array.from(sealedCells));
+    if (raw.length <= 28000) {
+      world.setDynamicProperty(SEALED_PROPERTY, raw);
+    }
+  } catch (error) {}
 }
 
 function cellKey(rx, rz) {

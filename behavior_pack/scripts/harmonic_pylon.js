@@ -43,6 +43,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
   };
 
   system.run(() => {
+    if (!player?.isValid) return;
     if (!typeId || value <= 0) {
       player.sendMessage("§b[Resonant Pylon]§r §7Offer an Amethyst Shard, Echo Shard, or any colour of Wool.");
       return;

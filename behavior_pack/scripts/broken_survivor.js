@@ -1056,12 +1056,21 @@ export function initBrokenSurvivor() {
 
       // If waiting passively at camp and player attacks first, immediately start the duel!
       if (hurt.getDynamicProperty("meridian:survivor_mode") === "waiting" && attacker?.typeId === "minecraft:player") {
-        try { hurt.setDynamicProperty("meridian:survivor_mode", "combat"); } catch (e) {}
-        world.setDynamicProperty("meridian:survivor_waiting", false);
-        setMode(hurt, "meridian:set_combat");
-        try {
-          attacker.sendMessage(`${CENSORED_NAME}§r: §c"So you chose violence... raise your guard!"`);
-        } catch (e) {}
+        if (!st.wakingCombat) {
+          st.wakingCombat = true;
+          system.run(() => {
+            st.wakingCombat = false;
+            if (!hurt.isValid) return;
+            try { hurt.setDynamicProperty("meridian:survivor_mode", "combat"); } catch (e) {}
+            try { world.setDynamicProperty("meridian:survivor_waiting", false); } catch (e) {}
+            setMode(hurt, "meridian:set_combat");
+            try {
+              if (attacker.isValid) {
+                attacker.sendMessage(`${CENSORED_NAME}§r: §c"So you chose violence... raise your guard!"`);
+              }
+            } catch (e) {}
+          });
+        }
       }
 
       // Immune while surrendered/yielding (only talk to him!)
@@ -1131,15 +1140,22 @@ export function initBrokenSurvivor() {
       }
 
       // Check totem pop or final-life surrender (< 10% HP)
+      // All entity/world mutations run inside system.run() (beforeEvents.entityHurt is read-only!).
       const projected = curHp - dmg;
       if (projected <= maxHp * YIELD_HP_RATIO) {
         const lives = getLives(hurt);
         if (lives > 0 && projected <= 0) {
           event.cancel = true;
-          hurt.setDynamicProperty(LIVES_PROP, lives - 1);
-          system.run(() => {
-            if (hurt.isValid) popTotem(hurt, lives - 1);
-          });
+          if (!st.poppingTotem) {
+            st.poppingTotem = true;
+            const nextLives = lives - 1;
+            system.run(() => {
+              st.poppingTotem = false;
+              if (!hurt.isValid) return;
+              try { hurt.setDynamicProperty(LIVES_PROP, nextLives); } catch (e) {}
+              popTotem(hurt, nextLives);
+            });
+          }
           return;
         }
         if (lives === 0) {
@@ -1179,9 +1195,14 @@ export function initBrokenSurvivor() {
       const waiting = event.target.getDynamicProperty("meridian:survivor_mode") === "waiting";
       if (!st.yielding && !waiting) return;
       event.cancel = true;
+      if (!event.isFirstEvent) return;
       const player = event.player;
       const survivor = event.target;
-      system.run(() => (waiting ? openPreFightMenu(player, survivor) : openSurrenderMenu(player, survivor)));
+      system.run(() => {
+        if (!player?.isValid || !survivor?.isValid) return;
+        if (waiting) openPreFightMenu(player, survivor);
+        else openSurrenderMenu(player, survivor);
+      });
     });
 
     world.afterEvents.entityDie.subscribe((event) => {

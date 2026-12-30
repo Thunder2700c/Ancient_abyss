@@ -111,7 +111,7 @@ function castSingularity(mage, target) {
       const dx = c.x - q.location.x;
       const dz = c.z - q.location.z;
       const n = Math.hypot(dx, dz) || 1;
-      q.applyKnockback({ x: dx / n, z: dz / n }, 0.48);
+      q.applyKnockback({ x: dx / n, z: dz / n }, 0.22);
       q.addEffect("slowness", 45, { amplifier: 1, showParticles: false });
     }
   } catch (e) {}
@@ -151,7 +151,7 @@ function castGravityRoar(warden) {
 }
 
 function useSigil(player) {
-  if (!player || player.typeId !== "minecraft:player") return;
+  if (!player?.isValid || player.typeId !== "minecraft:player") return;
   const now = Date.now();
   const ready = sigilReadyAt.get(player.id) ?? 0;
   if (now < ready) {
@@ -160,16 +160,22 @@ function useSigil(player) {
     return;
   }
 
-  let found;
+  let foundSameDim;
+  let foundOtherDim;
   for (const id of DIMENSION_IDS) {
     try {
       const d = world.getDimension(id);
       for (const m of d.getEntities({ type: MAGE_ID })) {
         const dist = distSq(m.location, player.location);
-        if (!found || dist < found.dist) found = { m, d, dist };
+        if (id === player.dimension.id) {
+          if (!foundSameDim || dist < foundSameDim.dist) foundSameDim = { m, d, dist };
+        } else if (!foundOtherDim || dist < foundOtherDim.dist) {
+          foundOtherDim = { m, d, dist };
+        }
       }
     } catch (e) {}
   }
+  const found = foundSameDim ?? foundOtherDim;
 
   if (!found) {
     player.sendMessage("§5[Inverted Recall]§r §7No Rift Arcanist answers the sigil (none loaded).");
@@ -232,30 +238,32 @@ function updateVoidDuo() {
 }
 
 export function initVoidDuo() {
-  system.runInterval(updateVoidDuo, SCAN_TICKS);
-  world.beforeEvents.itemUse.subscribe((e) => {
-    if (e.itemStack?.typeId === SIGIL_ID) {
-      e.cancel = true;
-      const src = e.source;
-      system.run(() => useSigil(src));
-    }
-  });
-  world.beforeEvents.playerInteractWithBlock.subscribe((e) => {
-    if (e.itemStack?.typeId === SIGIL_ID) {
-      e.cancel = true;
-      if (e.isFirstEvent) {
-        const src = e.player;
+  world.afterEvents.worldLoad.subscribe(() => {
+    system.runInterval(updateVoidDuo, SCAN_TICKS);
+    world.beforeEvents.itemUse.subscribe((e) => {
+      if (e.itemStack?.typeId === SIGIL_ID) {
+        e.cancel = true;
+        const src = e.source;
         system.run(() => useSigil(src));
       }
-    }
-  });
-  world.afterEvents.entityDie.subscribe((e) => {
-    if (e.deadEntity?.typeId !== WARDEN_ID) return;
-    try {
-      e.deadEntity.dimension.spawnItem(new ItemStack(SIGIL_ID, 1), e.deadEntity.location);
-    } catch (err) {}
-  });
-  world.afterEvents.playerLeave.subscribe((e) => {
-    sigilReadyAt.delete(e.playerId);
+    });
+    world.beforeEvents.playerInteractWithBlock.subscribe((e) => {
+      if (e.itemStack?.typeId === SIGIL_ID) {
+        e.cancel = true;
+        if (e.isFirstEvent) {
+          const src = e.player;
+          system.run(() => useSigil(src));
+        }
+      }
+    });
+    world.afterEvents.entityDie.subscribe((e) => {
+      if (e.deadEntity?.typeId !== WARDEN_ID) return;
+      try {
+        e.deadEntity.dimension.spawnItem(new ItemStack(SIGIL_ID, 1), e.deadEntity.location);
+      } catch (err) {}
+    });
+    world.afterEvents.playerLeave.subscribe((e) => {
+      sigilReadyAt.delete(e.playerId);
+    });
   });
 }

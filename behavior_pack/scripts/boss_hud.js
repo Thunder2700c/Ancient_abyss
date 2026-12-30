@@ -87,5 +87,7 @@ function updateBossHud() {
 }
 
 export function initBossHud() {
-  system.runInterval(updateBossHud, SCAN_TICKS);
+  world.afterEvents.worldLoad.subscribe(() => {
+    system.runInterval(updateBossHud, SCAN_TICKS);
+  });
 }

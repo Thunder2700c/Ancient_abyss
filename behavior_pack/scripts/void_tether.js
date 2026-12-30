@@ -16,7 +16,7 @@
 // - The launch is a teleport 20 blocks up (Player.applyKnockback changed signature between API versions), moved to the
 //   first 2-block-high air pocket if that spot is inside blocks.
 
-import { world, system, EquipmentSlot, EntityComponentTypes } from "@minecraft/server";
+import { world, system, EquipmentSlot, EntityComponentTypes, GameMode } from "@minecraft/server";
 import { isInAbyss } from "./dimension.js";
 
 export const tetherConfig = { requireFullSet: false };
@@ -58,15 +58,31 @@ export function hasFullAbyssaliteSet(player) {
   return true;
 }
 
-function findClearY(dimension, x, z, startY) {
-  for (let y = startY; y < startY + 64; y++) {
-    const feet = dimension.getBlock({ x: Math.floor(x), y: y, z: Math.floor(z) });
-    const head = dimension.getBlock({ x: Math.floor(x), y: y + 1, z: Math.floor(z) });
-    if (feet?.isAir && head?.isAir) {
-      return y;
-    }
+function isCreativeOrSpectator(player) {
+  try {
+    const gm = player.getGameMode();
+    return gm === GameMode.Creative || gm === GameMode.Spectator;
+  } catch (e) {
+    return false;
   }
-  return startY;
+}
+
+function findClearY(dimension, x, z, startY) {
+  const hr = dimension.heightRange;
+  const minY = (hr?.min ?? -64) + 1;
+  const maxY = (hr?.max ?? 319) - 2;
+  const lo = Math.max(minY, Math.min(maxY, startY));
+  const hi = Math.min(maxY, lo + 64);
+  for (let y = lo; y <= hi; y++) {
+    try {
+      const feet = dimension.getBlock({ x: Math.floor(x), y, z: Math.floor(z) });
+      const head = dimension.getBlock({ x: Math.floor(x), y: y + 1, z: Math.floor(z) });
+      if (feet?.isAir && head?.isAir) {
+        return y;
+      }
+    } catch (e) {}
+  }
+  return lo;
 }
 
 function triggerTether(player) {
@@ -76,6 +92,7 @@ function triggerTether(player) {
   const to = { x: from.x, y: y, z: from.z };
 
   player.setDynamicProperty(COOLDOWN_PROPERTY, Date.now() + COOLDOWN_MS);
+  try { player.clearVelocity(); } catch (e) {}
   player.teleport(to);
   player.addEffect("slow_falling", SLOW_FALLING_TICKS, { amplifier: 0, showParticles: true });
   player.sendMessage({ rawtext: [{ translate: "message.meridian.void_tether" }] });
@@ -133,7 +150,7 @@ function drainElytra(player) {
 function scanGliders() {
   for (const player of world.getAllPlayers()) {
     try {
-      if (isInAbyss(player) && player.isGliding) {
+      if (isInAbyss(player) && player.isGliding && !isCreativeOrSpectator(player)) {
         drainElytra(player);
       }
     } catch (error) {
@@ -148,20 +165,27 @@ export function initVoidTether() {
     system.runInterval(scanGliders, ELYTRA_INTERVAL_TICKS);
 
     world.beforeEvents.itemUse.subscribe((event) => {
-      if (event.itemStack?.typeId === FIREWORK_ITEM_ID && isInAbyss(event.source) && event.source.isGliding) {
+      if (
+        event.itemStack?.typeId === FIREWORK_ITEM_ID &&
+        isInAbyss(event.source) &&
+        event.source.isGliding &&
+        !isCreativeOrSpectator(event.source)
+      ) {
         event.cancel = true;
       }
     });
 
     world.afterEvents.entitySpawn.subscribe((event) => {
       const entity = event.entity;
-      if (entity.typeId !== FIREWORK_ENTITY_ID || entity.dimension.id !== "meridian:ancient_abyss") {
+      if (!entity?.isValid || entity.typeId !== FIREWORK_ENTITY_ID || entity.dimension.id !== "meridian:ancient_abyss") {
         return;
       }
-      const nearby = entity.dimension.getPlayers({ location: entity.location, maxDistance: FIREWORK_CLEAR_RADIUS });
-      if (nearby.some((player) => player.isGliding)) {
-        entity.remove();
-      }
+      try {
+        const nearby = entity.dimension.getPlayers({ location: entity.location, maxDistance: FIREWORK_CLEAR_RADIUS });
+        if (nearby.some((player) => player.isGliding && !isCreativeOrSpectator(player))) {
+          entity.remove();
+        }
+      } catch (e) {}
     });
 
     world.afterEvents.playerLeave.subscribe((event) => {
