@@ -288,10 +288,10 @@ function scanStoryProgress() {
     try {
       if (!player.isValid) continue;
 
-      // Cold open if player joined before story flags were set
+      // Silently mark intro_spawn seen — cold-open popup removed on world create/join!
+      // Players can still run /meridian:story_replay manually or open their craftable Codex.
       if (!hasFlag(player, "intro_spawn")) {
-        triggerColdOpen(player);
-        continue;
+        markFlag(player, "intro_spawn");
       }
 
       // Material milestones
@@ -400,13 +400,13 @@ export function registerStoryCommands(customCommandRegistry) {
 
 export function initStoryDirector() {
   world.afterEvents.worldLoad.subscribe(() => {
-    // Player spawns into the world for the first time
+    // Silently suppress the cold-open title/chat popup on first join (use /meridian:story_replay manually)
     world.afterEvents.playerSpawn.subscribe((event) => {
       if (!event.initialSpawn) return;
       const p = event.player;
       system.runTimeout(() => {
-        if (p.isValid) triggerColdOpen(p);
-      }, 60);
+        if (p.isValid) markFlag(p, "intro_spawn");
+      }, 40);
     });
 
     // Dimension entry cinematics

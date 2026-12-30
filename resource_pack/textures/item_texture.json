@@ -74,6 +74,9 @@
     "void_pearl": {
       "textures": "textures/items/void_pearl"
     },
+    "abyss_codex": {
+      "textures": "textures/items/abyss_codex"
+    },
     "convergence_pearl": {
       "textures": "textures/items/convergence_pearl"
     }

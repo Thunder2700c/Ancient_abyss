@@ -111,6 +111,7 @@
               "name": "meridian:itemGroup.name.abyss_items"
             },
             "items": [
+              "meridian:abyss_codex",
               "meridian:abyss_upgrade_smithing_template",
               "meridian:abyssal_anchor",
               "meridian:abyssal_slag",

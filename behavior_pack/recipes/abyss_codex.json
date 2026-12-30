@@ -1,0 +1,31 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "meridian:abyss_codex"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "minecraft:book"
+      },
+      {
+        "item": "minecraft:lapis_lazuli"
+      }
+    ],
+    "unlock": [
+      {
+        "item": "minecraft:book"
+      },
+      {
+        "item": "minecraft:lapis_lazuli"
+      }
+    ],
+    "result": {
+      "item": "meridian:abyss_codex",
+      "count": 1
+    }
+  }
+}
