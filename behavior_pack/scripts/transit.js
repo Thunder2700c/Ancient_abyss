@@ -23,9 +23,7 @@
 // - PHASE 9 fallback: right-click a block on a complete 30x30 Reinforced Deepslate frame while holding an Echo Shard. Sonic boom effect, a
 //   1.5 second frame charge, then the player enters the Abyss (Y=32, 16:1 mapping) or, when already in the Abyss,
 //   returns to the stored return point. One Echo Shard is consumed only after transit succeeds (outside Creative).
-// - The return gate on the platform (3x4 portal inside a Reinforced Deepslate frame) is an engineering decision. Its
-//   portal blocks need meridian:abyssal_portal to be registered (Gemini Phase 6); if the block is missing the gate is
-//   left as an open frame and a warning is logged.
+// - Return gate on the Abyss arrival platform matches the standalone 5x5 Crying Obsidian + Sculk Altar Conduit Gate.
 
 import {
   world,
@@ -55,7 +53,7 @@ const PLATFORM_FLOOR_Y = ABYSS_ENTRY_Y - 1;
 const PLATFORM_RADIUS = 6;
 const PLATFORM_HEADROOM_Y = ABYSS_ENTRY_Y + 4;
 const PLATFORM_BLOCK = "minecraft:polished_deepslate";
-const GATE_FRAME_BLOCK = "minecraft:reinforced_deepslate";
+const GATE_FRAME_BLOCK = "minecraft:crying_obsidian";
 const LANTERN_BLOCK = "minecraft:soul_lantern";
 const GATE_OFFSET_Z = -4;
 const LOAD_HALF_SIZE = 8;
@@ -182,6 +180,7 @@ async function buildPlatform(abyss, cx, cz, floorY) {
 
     const gateZ = cz + GATE_OFFSET_Z;
     fill(abyss, { x: cx - 2, y: py, z: gateZ }, { x: cx + 2, y: py + 5, z: gateZ }, GATE_FRAME_BLOCK);
+    fill(abyss, { x: cx, y: py, z: gateZ }, { x: cx, y: py, z: gateZ }, "meridian:sculk_altar");
     try {
       fill(abyss, { x: cx - 1, y: entryY, z: gateZ }, { x: cx + 1, y: entryY + 3, z: gateZ }, portalPermutation("x"));
     } catch (error) {
@@ -372,7 +371,7 @@ export async function enterAbyss(player) {
       return false;
     }
     lockTransit(player);
-    player.sendMessage("§3[The Ancient Abyss v2.2.4]§r §7Biome: §f" + info.biome.replace(/_/g, " ") + " §7· Use §f/meridian:locate_structures §7to find villages & boss citadels.");
+    player.sendMessage("§3[The Ancient Abyss v2.3.0]§r §7Biome: §f" + info.biome.replace(/_/g, " ") + " §7· Use §f/meridian:locate_structures §7to find villages & boss citadels.");
     system.runTimeout(() => {
       if (player.isValid) playAbyssArrivalCutscene(player, { x: cx + 0.5, y: entryY, z: cz + 0.5 });
     }, 15);
@@ -712,21 +711,8 @@ export function initTransit() {
       echoCharging.delete(event.playerId);
       portalParticleTicks.delete(event.playerId);
     });
-    world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
-      if (event.block.typeId !== FRAME_BLOCK_ID || event.itemStack?.typeId !== ECHO_SHARD_ID) {
-        return;
-      }
-      if (!isOnCompleteRitualFrame(event.block.dimension, event.block.location)) {
-        event.player.sendMessage("§c[Abyss] The Echo Shard only responds to a complete Ancient City (22×8) or 30×30 Reinforced Deepslate gate.");
-        return;
-      }
-      event.cancel = true;
-      if (event.isFirstEvent) {
-        const player = event.player;
-        const block = event.block;
-        system.run(() => startEchoTransit(player, block));
-      }
-    });
+    // Ancient City Reinforced Deepslate frames are intentionally left 100% untouched
+    // for vanilla Minecraft (The Sift 2027). Players build their own 5x5 Conduit Gate in ritual.js!
     system.runInterval(scanPortalContact, PORTAL_SCAN_INTERVAL_TICKS);
   });
 }

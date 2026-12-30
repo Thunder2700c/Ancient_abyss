@@ -47,13 +47,13 @@ const MATERIAL_BEATS = [
     item: "meridian:null_core",
     minCount: 4,
     title: "§b§lKEYS ASSEMBLED",
-    subtitle: "§7Return to an Ancient City.",
+    subtitle: "§7Forge the Conduit Gate.",
     sound: "mob.warden.heartbeat",
     pitch: 0.85,
     lines: [
       [0, "§b[Story]§r §7All §f4 Null Cores§7 pulse in unison."],
-      [60, "§b[Story]§r §7Descend to an Overworld §3Ancient City§7 gate (~Y = -50). A ready-made §bRitual Shrine§7 awaits right in front — slot the 4 Cores & set the §5Dragon Egg§7! (§f/meridian:guide§7)"],
-      [130, "§8(Alternative: right-click a complete 30×30 Reinforced Deepslate frame with an §fEcho Shard§8.)"],
+      [60, "§b[Story]§r §7Build a §f5×5 Crying Obsidian§7 gate anywhere with a §bSculk Altar§7 at the bottom center (2 Crying Obsidian left & right), slot the §f4 Cores§7 on Chiseled Deepslate, and set the §5Dragon Egg§7 once! (§f/meridian:guide§7)"],
+      [130, "§8(Once attuned, future gates ignite WITHOUT the Dragon Egg!)"],
     ],
   },
   {
@@ -256,7 +256,7 @@ function triggerColdOpen(player, force = false) {
     stay: 85,
     lines: [
       [0, "§3§l━━━━━━━━━━ ACT I: THE SEALED CHASM ━━━━━━━━━━"],
-      [35, "§7Beneath the deepest Ancient City lies an inverted world — no sky, no wind, only cold silence and drowning gloom."],
+      [35, "§7Deep below the bedrock lies a sealed inverted world — no sky, no wind, only cold silence and drowning gloom."],
       [105, "§7Your road begins beyond the §5End Portal§7: slay the §dEnder Dragon§7, claim the §5Dragon Egg§7, and steal §b4 Null Cores§7 from End Ships."],
       [180, "§8\"Beware the quiet survivor guarding the tear... and whatever waits past him.\""],
     ],
@@ -460,7 +460,7 @@ export function initStoryDirector() {
               [0, "§d§l━━━━━━━━━━ ACT II COMPLETE ━━━━━━━━━━"],
               [35, "§7The silence beneath the bedrock just noticed you. §5Take the Dragon Egg§7 atop the exit fountain — it is your permanent conduit!"],
               [110, "§7Next, cross the End gateway to the §fEnd Ships§7 and claim §b4 Null Cores§7 behind the Elytra frames (guarded by Shulkers)."],
-              [185, "§7Bring everything to an Overworld §3Ancient City§7 gate to tear open §3The Ancient Abyss§7."],
+              [185, "§7Build the §f5×5 Crying Obsidian + Sculk Altar§7 Conduit Gate anywhere to tear open §3The Ancient Abyss§7! (§f/meridian:guide§7)"],
             ],
           });
         }, 40);
