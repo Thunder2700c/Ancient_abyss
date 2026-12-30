@@ -36,7 +36,8 @@
       },
       "minecraft:tags": [
         "minecraft:is_axe_item_destructible"
-      ]
+      ],
+      "minecraft:light_dampening": 0
     },
     "permutations": [
       {

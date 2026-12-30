@@ -349,7 +349,7 @@ function grantSurvivorRewards(survivor) {
     const loc = survivor.location;
     dim.spawnItem(new ItemStack("meridian:broken_aegis_block", 1), loc);
     const axe = new ItemStack("meridian:abyssalite_axe", 1);
-    axe.nameTag = "§cKaelen's Cracked Axe";
+    axe.nameTag = `§c${CENSORED_NAME}§c's Cracked Axe`;
     dim.spawnItem(axe, loc);
     const shield = new ItemStack("minecraft:shield", 1);
     shield.nameTag = "§7Survivor's Aegis Shield";
@@ -402,7 +402,9 @@ function enterYieldState(survivor, attacker) {
   }
 
   if (attacker && attacker.typeId === "minecraft:player") {
-    system.runTimeout(() => openSurrenderMenu(attacker, survivor), 75);
+    system.runTimeout(() => {
+      if (attacker.isValid && survivor.isValid) openSurrenderMenu(attacker, survivor);
+    }, 75);
   }
 }
 
@@ -421,9 +423,9 @@ function openPreFightMenu(player, survivor) {
       .button("§cChallenge Him — Break the Seal\n§8Start the duel to unlock Herobrine's gate", "textures/items/convergence_pearl");
 
     form.show(player).then((res) => {
-      if (res.canceled) return;
-      if (res.selection === 0) showLoreBranch(player, survivor, "identity");
-      else if (res.selection === 1) showLoreBranch(player, survivor, "herobrine");
+      if (res.canceled || !player.isValid || !survivor?.isValid) return;
+      if (res.selection === 0) showLoreBranch(player, survivor, "identity", "waiting");
+      else if (res.selection === 1) showLoreBranch(player, survivor, "herobrine", "waiting");
       else if (res.selection === 2) {
         player.sendMessage(`${CENSORED_NAME}§r: §7"Take your time. Tap that §bResonance Cocoon§7 first... if you fall, it pulls you back right here."`);
       } else if (res.selection === 3) {
@@ -441,7 +443,7 @@ function openPreFightMenu(player, survivor) {
   } catch (e) {}
 }
 
-function showLoreBranch(player, survivor, topic) {
+function showLoreBranch(player, survivor, topic, returnTo = "yield") {
   let title = `${CENSORED_NAME} §c— The First Player`;
   let body = "";
   if (topic === "identity") {
@@ -461,7 +463,9 @@ function showLoreBranch(player, survivor, topic) {
     .body(body)
     .button("§7← Back to choices");
   form.show(player).then(() => {
-    if (player.isValid && survivor?.isValid) openSurrenderMenu(player, survivor);
+    if (!player.isValid || !survivor?.isValid) return;
+    if (returnTo === "waiting") openPreFightMenu(player, survivor);
+    else openSurrenderMenu(player, survivor);
   }).catch(() => {});
 }
 
@@ -481,11 +485,11 @@ function openSurrenderMenu(player, survivor) {
       .button("§6Step Through the Golden Gate\n§8Enter Herobrine's hidden resting sanctum", "textures/items/inverted_recall_sigil");
 
     form.show(player).then((res) => {
-      if (res.canceled) return;
+      if (res.canceled || !player.isValid) return;
       if (res.selection === 0) {
-        showLoreBranch(player, survivor, "identity");
+        if (survivor?.isValid) showLoreBranch(player, survivor, "identity", "yield");
       } else if (res.selection === 1) {
-        showLoreBranch(player, survivor, "herobrine");
+        if (survivor?.isValid) showLoreBranch(player, survivor, "herobrine", "yield");
       } else if (res.selection === 2) {
         player.sendMessage(`${CENSORED_NAME}§r: §7"Wise... stay quiet, and maybe He will forget your face too."`);
         try {
@@ -569,7 +573,7 @@ function doAxeCrit(survivor, target, squadCount = 1) {
     survivor.dimension.playSound("game.player.attack.strong", b, { volume: 1.4, pitch: guardBreak ? 0.65 : 0.82 });
     if (dist <= 4.6 && Math.abs(b.y - a.y) <= 2.8) {
       target.applyDamage(dmg, { cause: EntityDamageCause.entityAttack, damagingEntity: survivor });
-      target.applyKnockback({ x: (dx / dist) * (guardBreak ? 1.25 : 0.95), z: (dz / dist) * (guardBreak ? 1.25 : 0.95) }, guardBreak ? 0.52 : 0.45);
+      target.applyKnockback({ x: (dx / dist) * (guardBreak ? 1.25 : 0.95), z: (dz / dist) * (guardBreak ? 1.25 : 0.95) }, guardBreak ? 0.30 : 0.26);
       if (guardBreak) {
         target.addEffect("slowness", 45, { amplifier: 1, showParticles: false });
         target.onScreenDisplay.setActionBar("§c[GUARD BREAK] §6Abyssalite Axe shatters your block!");

@@ -38,7 +38,7 @@
       "minecraft:boss": {
         "should_darken_sky": false,
         "hud_range": 36,
-        "name": "§c§lTHE BROKEN SURVIVOR"
+        "name": "\u00a7c\u00a7lTHE BROKEN SURVIVOR"
       },
       "minecraft:health": {
         "value": 100,
@@ -103,6 +103,11 @@
       "minecraft:fire_immune": {},
       "minecraft:loot": {
         "table": "loot_tables/entities/broken_survivor.json"
+      },
+      "minecraft:breathable": {
+        "breathes_air": true,
+        "breathes_water": true,
+        "total_supply": 15
       }
     },
     "events": {

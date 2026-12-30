@@ -126,6 +126,11 @@
       "minecraft:fire_immune": {},
       "minecraft:loot": {
         "table": "loot_tables/entities/tectonic_weft_mage.json"
+      },
+      "minecraft:breathable": {
+        "breathes_air": true,
+        "breathes_water": true,
+        "total_supply": 15
       }
     }
   }

@@ -125,6 +125,11 @@
       },
       "minecraft:loot": {
         "table": "loot_tables/entities/singularity_warden.json"
+      },
+      "minecraft:breathable": {
+        "breathes_air": true,
+        "breathes_water": true,
+        "total_supply": 15
       }
     }
   }

@@ -30,6 +30,7 @@ import {
   EntityComponentTypes,
   CommandPermissionLevel,
   CustomCommandStatus,
+  GameMode,
 } from "@minecraft/server";
 import { tetherConfig } from "./void_tether.js";
 
@@ -81,11 +82,15 @@ export function attackerPierces(entity) {
 }
 
 function damagePickaxe(player, item) {
+  try {
+    if (player.getGameMode() === GameMode.Creative) return;
+  } catch (e) {}
   const durability = item.getComponent("minecraft:durability");
   if (!durability) {
     return;
   }
   const equippable = player.getComponent(EntityComponentTypes.Equippable);
+  if (!equippable) return;
   durability.damage += 1;
   if (durability.damage >= durability.maxDurability) {
     equippable.setEquipment(EquipmentSlot.Mainhand, undefined);
@@ -143,16 +148,19 @@ function onHitBlock(event) {
 }
 
 function onEntityHurt(event) {
-  const attacker = event.damageSource.damagingEntity;
-  if (!attacker || attacker.typeId !== "minecraft:player") {
+  const attacker = event.damageSource?.damagingEntity;
+  const hurt = event.hurtEntity;
+  if (!attacker?.isValid || attacker.typeId !== "minecraft:player" || !hurt?.isValid) {
     return;
   }
-  if (!SCULK_MUTATED.has(event.hurtEntity.typeId) || !attackerPierces(attacker)) {
+  if (!SCULK_MUTATED.has(hurt.typeId) || !attackerPierces(attacker)) {
     return;
   }
   const extra = event.damage * BONUS_DAMAGE_RATIO;
   if (extra > 0) {
-    event.hurtEntity.applyDamage(extra, { cause: "magic" });
+    try {
+      hurt.applyDamage(extra, { cause: "magic" });
+    } catch (e) {}
   }
 }
 

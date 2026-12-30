@@ -69,7 +69,7 @@ function safeSpotAwayFromZones(dim, px, pz, minR, maxR, awayFrom) {
       const floor = dim.getBlock({ x, y: y - 1, z });
       const feet = dim.getBlock({ x, y, z });
       const head = dim.getBlock({ x, y: y + 1, z });
-      if (floor && !floor.isAir && floor.typeId !== "minecraft:water" && floor.typeId !== "minecraft:lava" && feet?.isAir && head?.isAir) {
+      if (floor && !floor.isAir && floor.typeId !== "minecraft:water" && floor.typeId !== "minecraft:lava" && floor.typeId !== "minecraft:magma" && feet?.isAir && head?.isAir) {
         return { x: x + 0.5, y, z: z + 0.5, biome: info.biome };
       }
     } catch (e) {}

@@ -12,7 +12,7 @@
         "minecraft:boss": {
           "should_darken_sky": true,
           "hud_range": 48,
-          "name": "§4§lHEROBRINE"
+          "name": "\u00a74\u00a7lHEROBRINE"
         }
       },
       "meridian:mode_neutral": {
@@ -105,6 +105,11 @@
       },
       "minecraft:experience_reward": {
         "on_death": 1000
+      },
+      "minecraft:breathable": {
+        "breathes_air": true,
+        "breathes_water": true,
+        "total_supply": 15
       }
     },
     "events": {

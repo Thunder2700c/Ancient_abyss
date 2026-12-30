@@ -124,6 +124,11 @@
       },
       "minecraft:loot": {
         "table": "loot_tables/entities/frost_siphon_mage.json"
+      },
+      "minecraft:breathable": {
+        "breathes_air": true,
+        "breathes_water": true,
+        "total_supply": 15
       }
     }
   }

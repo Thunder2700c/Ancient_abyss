@@ -14,6 +14,7 @@ import {
   world,
   system,
   BlockVolume,
+  BlockPermutation,
   ItemStack,
   CommandPermissionLevel,
   CustomCommandStatus,
@@ -221,6 +222,28 @@ function setSingle(dim, x, y, z, id) {
   } catch (e) {}
 }
 
+function placeBed(dim, x, y, z, dir = 0) {
+  // Places both foot and head halves of a vanilla bed (fallback to single setType if state keys differ).
+  // dir: 0=south (+z), 1=west (-x), 2=north (-z), 3=east (+x)
+  const fx = Math.floor(x), fy = Math.floor(y), fz = Math.floor(z);
+  const hx = fx + (dir === 3 ? 1 : dir === 1 ? -1 : 0);
+  const hz = fz + (dir === 0 ? 1 : dir === 2 ? -1 : 0);
+  try {
+    const base = BlockPermutation.resolve("minecraft:bed");
+    const states = base.getAllStates();
+    const headKey = Object.keys(states).find((k) => k === "head_piece_bit" || k.endsWith("head_piece_bit"));
+    const dirKey = Object.keys(states).find((k) => k === "direction" || k.endsWith("direction"));
+    if (headKey && dirKey) {
+      const footPerm = BlockPermutation.resolve("minecraft:bed", Object.assign({}, states, { [headKey]: false, [dirKey]: dir }));
+      const headPerm = BlockPermutation.resolve("minecraft:bed", Object.assign({}, states, { [headKey]: true, [dirKey]: dir }));
+      dim.getBlock({ x: fx, y: fy, z: fz })?.setPermutation(footPerm);
+      dim.getBlock({ x: hx, y: fy, z: hz })?.setPermutation(headPerm);
+      return;
+    }
+  } catch (e) {}
+  setSingle(dim, fx, fy, fz, "minecraft:bed");
+}
+
 function placeChest(dim, x, y, z, items) {
   try {
     const b = dim.getBlock({ x: Math.floor(x), y: Math.floor(y), z: Math.floor(z) });
@@ -299,10 +322,10 @@ function buildDwellerHouse(dim, hx, hz, y, doorDir) {
   else fillSafe(dim, hx, y + 1, hz - 3, hx, y + 2, hz - 3, "minecraft:air");
   setSingle(dim, hx - 3, y + 3, hz, "minecraft:glass_pane");
   setSingle(dim, hx + 3, y + 3, hz, "minecraft:glass_pane");
-  setSingle(dim, hx, y + 3, hz, "minecraft:lantern");
-  // Real beds inside for Echo Dwellers (lore: they adapted to sleep in the Abyss; players cannot!)
-  setSingle(dim, hx - 1, y + 1, hz - 1, "minecraft:bed");
-  setSingle(dim, hx + 1, y + 1, hz - 1, "minecraft:bed");
+  setSingle(dim, hx, y + 4, hz, "minecraft:lantern");
+  // Real full 2-block beds inside for Echo Dwellers (lore: they adapted to sleep in the Abyss; players cannot!)
+  placeBed(dim, hx - 1, y + 1, hz - 1, 0);
+  placeBed(dim, hx + 1, y + 1, hz - 1, 0);
   setSingle(dim, hx - 2, y + 1, hz + 2, "minecraft:bookshelf");
   setSingle(dim, hx + 2, y + 1, hz + 2, "minecraft:barrel");
   placeChest(dim, hx, y + 1, hz + 2, [
@@ -388,9 +411,12 @@ function buildEchoVillage(dim, cx, cz, floorY, ceilY) {
   setSingle(dim, ix + 4, y + 6, iz - 2, "minecraft:glass_pane");
   setSingle(dim, ix + 4, y + 6, iz + 2, "minecraft:glass_pane");
   setSingle(dim, ix, y + 3, iz, "minecraft:lantern");
-  setSingle(dim, ix, y + 7, iz, "minecraft:lantern");
-  setSingle(dim, ix - 2, y + 1, iz - 3, "minecraft:bed");
-  setSingle(dim, ix - 2, y + 1, iz + 3, "minecraft:bed");
+  setSingle(dim, ix, y + 8, iz, "minecraft:lantern");
+  // Ladder connecting ground floor to the 2nd floor of the Inn
+  setSingle(dim, ix - 3, y + 4, iz, "minecraft:air");
+  fillSafe(dim, ix - 3, y + 1, iz, ix - 3, y + 4, iz, "minecraft:ladder");
+  placeBed(dim, ix - 2, y + 1, iz - 3, 0);
+  placeBed(dim, ix - 2, y + 1, iz + 3, 2);
   setSingle(dim, ix - 2, y + 1, iz, "minecraft:bookshelf");
   placeChest(dim, ix, y + 1, iz + 3, [
     ["minecraft:bread", 10],
@@ -410,7 +436,7 @@ function buildEchoVillage(dim, cx, cz, floorY, ceilY) {
   setSingle(dim, fx + 2, y + 1, fz - 1, "minecraft:blast_furnace");
   setSingle(dim, fx + 2, y + 1, fz, "minecraft:furnace");
   setSingle(dim, fx + 2, y + 1, fz + 2, "minecraft:anvil");
-  setSingle(dim, fx, y + 4, fz, "minecraft:lantern");
+  setSingle(dim, fx, y + 5, fz, "minecraft:lantern");
   setSingle(dim, fx - 1, y + 1, fz + 2, "minecraft:grindstone");
   placeChest(dim, fx - 2, y + 1, fz - 2, [
     ["minecraft:iron_ingot", 12],
@@ -570,7 +596,9 @@ export async function ensureThresholdBuilt(dim) {
       // Bright beacon corner towers & overhead sea-lantern ribs so combat is crystal clear!
       for (const [dx, dz] of [[-26, -26], [26, -26], [-26, 26], [26, 26], [-12, -12], [12, -12], [-12, 12], [12, 12]]) {
         fillSafe(dim, cx + dx, y + 1, cz + dz, cx + dx, y + 12, cz + dz, "minecraft:iron_block");
-        setSingle(dim, cx + dx, y + 3, cz + dz, "minecraft:soul_lantern");
+        const bx = cx + dx - Math.sign(dx);
+        setSingle(dim, bx, y + 2, cz + dz, "minecraft:iron_block");
+        setSingle(dim, bx, y + 3, cz + dz, "minecraft:soul_lantern");
         setSingle(dim, cx + dx, y + 12, cz + dz, "minecraft:sea_lantern");
       }
       for (let rx = -20; rx <= 20; rx += 10) {
@@ -713,6 +741,7 @@ export function registerStructureCommands(customCommandRegistry) {
         return { status: CustomCommandStatus.Failure, message: "Must be run by a player." };
       }
       system.run(() => {
+        loadBuilt();
         const px = player.location.x;
         const pz = player.location.z;
         const anchor = getAbyssSpawnAnchor();

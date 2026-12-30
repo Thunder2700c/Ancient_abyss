@@ -74,7 +74,8 @@
       ],
       "minecraft:custom_components": [
         "meridian:gloom_door_interact"
-      ]
+      ],
+      "minecraft:light_dampening": 0
     },
     "permutations": [
       {
