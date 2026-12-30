@@ -29,6 +29,8 @@ import { initConvergence } from "./convergence.js";
 import { initLivingAbyss } from "./living_abyss.js";
 import { initCutscenes } from "./cutscenes.js";
 import { initSovereignRealm } from "./sovereign_realm.js";
+import { initAbyssalAnchor } from "./abyssal_anchor.js";
+import { initTrophyAuras } from "./trophy_auras.js";
 
 // These modules register block/item event handlers or scheduled gameplay systems on import.
 import "./abyssal_silt.js";
@@ -75,3 +77,5 @@ initConvergence();
 initLivingAbyss();
 initCutscenes();
 initSovereignRealm();
+initAbyssalAnchor();
+initTrophyAuras();

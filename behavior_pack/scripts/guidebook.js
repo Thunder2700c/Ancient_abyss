@@ -27,7 +27,7 @@ function showPage(player, title, body, back = true) {
 export function openGuideMenu(player) {
   if (!player?.isValid) return;
   const form = new ActionFormData()
-    .title("§5§lANCIENT ABYSS CODEX §8v2.4.0")
+    .title("§5§lANCIENT ABYSS CODEX §8v2.5.0")
     .body("§7Your field guide to opening the gate, surviving the depths, and facing §4Him§7.")
     .button("§b1. Opening the Portal\n§87×7 Spiral Ring & pedestals", "textures/blocks/sculk_altar_top")
     .button("§d2. Keys & Abyssalite Gear\n§8Dragon Egg, Null Cores & forging", "textures/items/null_core")
@@ -68,6 +68,8 @@ export function openGuideMenu(player) {
           "2. Smelt in a §eBlast Furnace§r → §fAbyssal Slag§r.\n" +
           "3. Craft: §f1 Slag + 2 Gold Ingots + 2 Crying Obsidian§r → §b1 Abyssalite Ingot§r.\n" +
           "4. Upgrade §fNetherite gear§r at a §eSmithing Table§r with an §dAbyss Upgrade Template§r.\n\n" +
+          "§lSoul-Tether Abyssal Anchor §8(New!)§r\n" +
+          "Sold by the §5Relic Keeper§r Echo Dweller (§f1 Calibrated Sculk Sensor + 4 Echo Shards§7). §bSneak + Use§r binds your spot in the Overworld, Nether, End, or Ancient Abyss. §bTap Use§r channels §f1.5s§r to recall (§f60s§r cooldown; blocked in Herobrine combat & The Sovereign Sanctum).\n\n" +
           "§8Full Abyssalite armor activates the Void Tether below Y=-70."
       );
     } else if (res.selection === 2) {
@@ -82,7 +84,8 @@ export function openGuideMenu(player) {
           "• §cThe Broken Survivor §4[§kKaelen§r§4]§r — guards an unbreakable §6Sealstone Gate§7 beside a charged §bResonance Cocoon (4/4)§7. He won't strike first! Save your respawn, talk to him, and challenge him to ignite the §6Sovereign Portal§7.\n" +
           "• §4Herobrine§r — §6The Sovereign Sanctum§r. He conquered the Abyss and severed its gates from the Overworld and Nether to trap the corruption below. §cDO NOT strike first§r in Adventure/Spectator for Specter's Clarity. In combat, §bAbyssalite weapons§r pierce his Glitch Barrier. If you fall, you awaken right back beside the Broken Survivor!\n" +
           "• §3Resonant Warden (Ally):§r build Sculk → Catalyst → Calibrated Sensor with two Sculk Sensors as arms, then tap with an Echo Shard. Follows, teleports, heals with Sculk Veins/Echo Shards, and pulses nearby hostiles (deliberately ignores player footsteps, chests & chimes instead of vanilla vibration AI).\n" +
-          "• §eHeart Recovery:§r if Herobrine is dead and the sole Heart of Herobrine is ever lost, offer a §fNether Star§7 to the Hollow Receptacle to reforge the loop."
+          "• §eHeart Recovery:§r if Herobrine is dead and the sole Heart of Herobrine is ever lost, offer a §fNether Star§7 to the Hollow Receptacle to reforge the loop.\n" +
+          "• §6Boss Trophy Auras §8(New!)§r: place the §fBroken Aegis Trophy§r for §bGuardian's Resolve§7 (24m · Resistance I), or the §6Crown of the Null§r for §eConqueror's Boon§7 (32m · Haste I + Night Vision)."
       );
     } else if (res.selection === 3) {
       showPage(
@@ -91,7 +94,8 @@ export function openGuideMenu(player) {
         "§lRecommended World Settings§r\n" +
           "• §eBeta APIs:§r ON (required for scripts).\n" +
           "• §bVideo → Graphics Mode:§r §lVibrant Visuals§r (enables 64×64 PBR normals, glowing ores, soft shadows, caustics, and colored lights).\n" +
-          "• §8Content Log GUI:§r ON when testing betas.\n\n" +
+          "• §8Content Log GUI:§r ON when testing betas.\n" +
+          "• §3Calculated Depths:§r multi-noise climate & tectonic splines order biomes smoothly (no Caldera-next-to-Ice whiplash) with continuous valley-locked rivers!\n\n" +
           "§lHelper Commands§r\n" +
           "• §f/meridian:guide§r — reopen this Codex anytime.\n" +
           "• §f/meridian:locate_structures§r — coords for Abyss citadels, villages & shrines.\n" +
@@ -104,7 +108,7 @@ export function openGuideMenu(player) {
 
 function giveCodexOnce(player) {
   try {
-    player.sendMessage(`§8[Ancient Abyss v2.4.0 active] §7Codex: §f/meridian:guide`);
+    player.sendMessage(`§8[Ancient Abyss v2.5.0 active] §7Codex: §f/meridian:guide`);
     if (player.getDynamicProperty(CODEX_GIVEN_PROP) === true) return;
     player.setDynamicProperty(CODEX_GIVEN_PROP, true);
     const inv = player.getComponent(EntityComponentTypes.Inventory)?.container;

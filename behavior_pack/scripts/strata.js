@@ -1,15 +1,17 @@
-// The Ancient Abyss — v2.1.0 Overworld-tier world-generation overhaul.
+// The Ancient Abyss — v2.5.0 Calculated Overworld-style world generation.
 //
 // IMPORTANT ENGINE LIMITATION:
 // A Bedrock custom dimension currently has a void generator and one default biome.
-// This module creates deterministic, player-proximal 1x1 terrain with smooth biome blending,
-// multi-layer stone strata, giant custom trees, lush/dripstone caves, amethyst geodes,
-// collapsed mineshafts, Overworld-relic micro-structures, and sealed stone-basin rivers.
+// This module creates deterministic, player-proximal 1x1 terrain using multi-noise
+// climate & tectonic splines (Temperature, Humidity, Continentalness, Erosion,
+// Peaks & Valleys / Weirdness), smooth biome blending, giant custom trees,
+// lush/dripstone caves, amethyst geodes, collapsed mineshafts, Overworld-relic
+// micro-structures, and valley-locked sealed stone-basin rivers.
 
 import { world, system, BlockVolume, BlockPermutation, ItemStack } from "@minecraft/server";
 import { getAbyss, isInAbyss } from "./dimension.js";
 import { sanctuarySteps } from "./sanctuary.js";
-import { biomeForChunk, sampleBiomeBlend } from "./terrain/biome_selector.js";
+import { biomeForChunk, sampleBiomeBlend, sampleWorldClimate, sampleWorldFields } from "./terrain/biome_selector.js";
 import { generateAbyssalGardenFloor } from "./terrain/generators/abyssal_garden.js";
 import { generateShatteredShelfFloor } from "./terrain/generators/shattered_shelf.js";
 import { generateSulfuricCalderaFloor } from "./terrain/generators/sulfuric_caldera.js";
@@ -33,7 +35,8 @@ const CEILING_ROOF_Y = 58;
 const PROTECT_RADIUS = 36;
 const PROTECTED_PROPERTY = "meridian:protected_centers";
 const RIVER_WATER_LEVEL_OFFSET = -2;
-const RIVER_CHANNEL_THRESHOLD = 0.0085;
+const RIVER_CHANNEL_THRESHOLD = 0.042;
+const WORLD_SEED_PROP = "meridian:world_seed_hash";
 
 const TILE_SIZE = 2;
 const TILES_PER_CHUNK = 16 / TILE_SIZE;
@@ -62,6 +65,7 @@ let protectedLoaded = false;
 let queueWorkersRunning = 0;
 let tickingAreaCounter = 0;
 let worldSeed = 0;
+let worldSeedLoaded = false;
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
@@ -78,11 +82,28 @@ function mixSeed(value) {
 }
 
 function loadWorldSeed() {
+  if (worldSeedLoaded) return;
+  worldSeedLoaded = true;
   try {
-    worldSeed = mixSeed(world.seed);
+    if (world.seed !== undefined && world.seed !== null) {
+      worldSeed = mixSeed(world.seed);
+      return;
+    }
   } catch (error) {
-    worldSeed = 0;
-    console.warn("[meridian] Could not read world seed; using deterministic fallback: " + error);
+    // Bedrock Script API does not always expose world.seed; fall through to persistent per-world hash.
+  }
+  try {
+    const saved = world.getDynamicProperty(WORLD_SEED_PROP);
+    if (typeof saved === "number" && Number.isFinite(saved)) {
+      worldSeed = saved >>> 0;
+      return;
+    }
+    const generated = (((Math.random() * 0x100000000) >>> 0) ^ (Date.now() >>> 0)) >>> 0;
+    worldSeed = generated === 0 ? 0x51a7beef : generated;
+    world.setDynamicProperty(WORLD_SEED_PROP, worldSeed);
+  } catch (error) {
+    worldSeed = 0x51a7beef;
+    console.warn("[meridian] Could not persist world seed hash; using deterministic fallback: " + error);
   }
 }
 
@@ -97,26 +118,27 @@ function hash01(x, z, salt = 0) {
 
 // Shared region lookup for atmosphere and other biome-aware systems.
 export function getTerrainBiomeAt(x, z) {
+  if (!worldSeedLoaded) loadWorldSeed();
   return biomeForChunk(Math.floor(x / 16), Math.floor(z / 16), hash01);
 }
 
 export function getWorldSeedHash() {
-  if (worldSeed === 0) loadWorldSeed();
+  if (!worldSeedLoaded) loadWorldSeed();
   return worldSeed;
 }
 
-// Deterministic per-seed Abyss height & ceiling lookup for structures and grounded spawn.
+// Deterministic per-seed Abyss height, ceiling & climate lookup for structures and grounded spawn.
 export function getSurfaceInfo(x, z) {
-  if (worldSeed === 0) loadWorldSeed();
-  const { primary } = sampleBiomeBlend(x, z, hash01);
-  const floorY = floorTopAtBlended(x, z);
+  if (!worldSeedLoaded) loadWorldSeed();
+  const { fields, primary, weights } = sampleWorldClimate(x, z, hash01);
+  const floorY = computeCalculatedHeight(x, z, fields, weights);
   const ceilingY = ceilingBottomAt(x, z, primary);
-  return { biome: primary, floorY, ceilingY };
+  return { biome: primary, floorY, ceilingY, climate: fields };
 }
 
 // Deterministic per-seed offset so each new world spawns at a fresh Abyss location.
 export function getAbyssSpawnPoint(origin) {
-  if (worldSeed === 0) loadWorldSeed();
+  if (!worldSeedLoaded) loadWorldSeed();
   const baseX = Math.floor(origin.x / 16);
   const baseZ = Math.floor(origin.z / 16);
   const offsetX = Math.floor((hash01(0, 0, 901) - 0.5) * 160);
@@ -162,55 +184,87 @@ function ridgeNoise(x, z, scale, salt) {
   return 1 - Math.abs(value * 2 - 1);
 }
 
-function floorTopAt(x, z) {
-  const continental = fractalNoise(x, z, 192, 11, 4);
-  const basin = fractalNoise(x, z, 72, 12, 4);
-  const detail = fractalNoise(x, z, 26, 13, 3);
-  const ridges = ridgeNoise(x, z, 104, 14);
-  const trench = fractalNoise(x, z, 156, 15, 3);
-  let height = -36
-    + (continental - 0.5) * 50
-    + (basin - 0.5) * 30
-    + (detail - 0.5) * 14
-    + (ridges - 0.48) * 15;
-  if (trench > 0.72) height -= (trench - 0.72) * 50;
-  return Math.floor(clamp(height, -60, HADAL_MAX_Y));
+// Piecewise-linear Overworld-style spline evaluator.
+function evalSpline(t, points) {
+  if (t <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i++) {
+    const [x1, y1] = points[i];
+    if (t <= x1) {
+      const [x0, y0] = points[i - 1];
+      const u = (t - x0) / Math.max(0.0001, x1 - x0);
+      const s = u * u * (3 - 2 * u); // smooth cubic transition between spline knots
+      return y0 + (y1 - y0) * s;
+    }
+  }
+  return points[points.length - 1][1];
 }
 
+// Continentalness spline: deep hadal basins -> broad rolling plains -> elevated plateaus.
+const CONTINENTAL_SPLINE = [
+  [0.00, -48],
+  [0.24, -40],
+  [0.44, -31],
+  [0.64, -24],
+  [0.82, -16],
+  [1.00, -10],
+];
+
+// Erosion flattens relief into wide buildable valleys/plains when high, dramatic ridges when low.
+const EROSION_AMP_SPLINE = [
+  [0.00, 1.05],
+  [0.30, 0.80],
+  [0.58, 0.45],
+  [0.82, 0.24],
+  [1.00, 0.16],
+];
+
+const BIOME_HEIGHT_BIAS = {
+  abyssal_garden: 0.5,
+  shattered_shelf: 5.0,
+  sulfuric_caldera: -4.5,
+  petrified_necropolis: 1.5,
+};
+
+function floorTopAt(x, z) {
+  const { fields, weights } = sampleWorldClimate(x, z, hash01);
+  return computeCalculatedHeight(x, z, fields, weights);
+}
+
+function computeCalculatedHeight(x, z, fields, weights) {
+  const base = evalSpline(fields.continentalness, CONTINENTAL_SPLINE);
+  const reliefAmp = evalSpline(fields.erosion, EROSION_AMP_SPLINE);
+  const detail = (fractalNoise(x, z, 28, 13, 3) - 0.5) * 4.5;
+  const micro = (fractalNoise(x, z, 64, 14, 2) - 0.5) * 7.0 * reliefAmp;
+
+  // Peaks & Valleys: carves gentle river basins at pv < 0, raises hills/ridges at pv > 0.
+  const pvShape = fields.pv < 0
+    ? fields.pv * 8.0 * (0.45 + 0.55 * reliefAmp)
+    : fields.pv * 13.0 * reliefAmp;
+
+  // Blend subtle biome elevation offsets seamlessly using the climate partition of unity.
+  let biomeBias = 0;
+  for (const b of ["abyssal_garden", "shattered_shelf", "sulfuric_caldera", "petrified_necropolis"]) {
+    biomeBias += (BIOME_HEIGHT_BIAS[b] ?? 0) * weights[b];
+  }
+
+  // Caldera bowls settle subtly in hot, eroded basins; glacial ridges crisp up in low erosion.
+  const calderaDip = weights.sulfuric_caldera > 0.1
+    ? -Math.max(0, fractalNoise(x, z, 112, 214, 3) - 0.62) * 18 * weights.sulfuric_caldera
+    : 0;
+  const shelfRidge = weights.shattered_shelf > 0.1
+    ? (ridgeNoise(x, z, 86, 213) - 0.48) * 9 * reliefAmp * weights.shattered_shelf
+    : 0;
+
+  // Necropolis gently levels local micro-noise for grand buildable ruined boulevards.
+  const flatScale = 1 - weights.petrified_necropolis * 0.42;
+
+  const height = base + biomeBias + pvShape + (micro + detail) * flatScale + calderaDip + shelfRidge;
+  return Math.floor(clamp(height, -58, 16));
+}
 
 function floorTopAtBlended(x, z) {
-  const { weights } = sampleBiomeBlend(x, z, hash01);
-  let blended = 0;
-  for (const b of ["abyssal_garden", "shattered_shelf", "sulfuric_caldera", "petrified_necropolis"]) {
-    const w = weights[b];
-    if (w > 0.001) blended += floorTopAtRaw(x, z, b) * w;
-  }
-  return Math.floor(clamp(blended, -60, 20));
-}
-
-function floorTopAtRaw(x, z, biome) {
-  if (biome === "abyssal_garden") return floorTopAt(x, z);
-
-  const continental = fractalNoise(x, z, 192, 211, 3);
-  const detail = fractalNoise(x, z, 38, 212, 3);
-  const ridges = ridgeNoise(x, z, 88, 213);
-
-  if (biome === "shattered_shelf") {
-    const height = -25 + (continental - 0.5) * 28 + (ridges - 0.45) * 28 + (detail - 0.5) * 8;
-    return Math.floor(clamp(height, -56, 18));
-  }
-
-  if (biome === "sulfuric_caldera") {
-    const caldera = fractalNoise(x, z, 116, 214, 3);
-    let height = -42 + (continental - 0.5) * 22 + (detail - 0.5) * 10;
-    if (caldera > 0.62) height -= (caldera - 0.62) * 54;
-    if (ridges > 0.78) height += (ridges - 0.78) * 34;
-    return Math.floor(clamp(height, -61, 12));
-  }
-
-  // Petrified Necropolis: broad, relatively level foundations with broken ridges.
-  const height = -28 + (continental - 0.5) * 20 + (ridges - 0.5) * 18 + (detail - 0.5) * 6;
-  return Math.floor(clamp(height, -52, 16));
+  const { fields, weights } = sampleWorldClimate(x, z, hash01);
+  return computeCalculatedHeight(x, z, fields, weights);
 }
 
 function floorTopAtForBiome(x, z) {
@@ -784,12 +838,13 @@ function* generateUndergroundCaves(dimension, chunkX, chunkZ, biome) {
   }
 }
 
-// Domain-warped continuous river channel noise across chunk boundaries.
+// Valley-locked continuous river distance field reusing the exact weirdness zero-crossing
+// that carves Peaks & Valleys (so rivers always flow along natural valley floors!).
 function riverFieldAt(x, z) {
-  const warpX = (fractalNoise(x, z, 130, 601, 2) - 0.5) * 48;
-  const warpZ = (fractalNoise(x, z, 130, 602, 2) - 0.5) * 48;
-  const stream = fractalNoise(x + warpX, z + warpZ, 260, 603, 3);
-  return Math.abs(stream - 0.5);
+  const fields = sampleWorldFields(x, z, hash01);
+  // Rivers naturally fade out across deep basins or sheer low-erosion mountain ridges.
+  if (fields.continentalness < 0.20 || fields.erosion < 0.22) return 1.0;
+  return Math.abs(fields.weirdness);
 }
 
 const CARVABLE_RIVER_TERRAIN = new Set([
@@ -826,10 +881,10 @@ function* generateRiversAndWaterfalls(dimension, chunkX, chunkZ, biome) {
     : biome === "petrified_necropolis" ? "minecraft:mossy_stone_bricks"
     : "minecraft:moss_block";
 
-  // Smooth 1x1 sealed stone-basin rivers: waterY sits BELOW all 4 cardinal neighbors
-  // (zero floating cubes, zero waterfalls draining into caves, zero void leaks!).
-  for (let lx = 2; lx <= 13; lx++) {
-    for (let lz = 2; lz <= 13; lz++) {
+  // Smooth 1x1 sealed stone-basin rivers spanning edge-to-edge (0..15) so channels connect
+  // seamlessly across chunk boundaries without dry 4-block seams!
+  for (let lx = 0; lx <= 15; lx++) {
+    for (let lz = 0; lz <= 15; lz++) {
       const sx = originX + lx;
       const sz = originZ + lz;
       if (isProtected(sx, sz)) continue;
@@ -853,12 +908,13 @@ function* generateRiversAndWaterfalls(dimension, chunkX, chunkZ, biome) {
         const waterY = lowestRim + RIVER_WATER_LEVEL_OFFSET;
         const bedY = Math.max(WORLD_MIN_Y + 5, waterY - 1);
         const liquid = biome === "sulfuric_caldera" ? "minecraft:lava" : "minecraft:water";
-        // Seal floor directly underneath & retaining walls only where non-liquid!
+        // Seal floor directly underneath & retaining walls only on non-river bank edges!
         put(dimension, sx - 1, bedY - 1, sz - 1, sx + 1, bedY - 1, sz + 1, basinWall, originX, originZ);
         for (const [nx, nz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
           const rx = sx + nx;
           const rz = sz + nz;
           if (rx < originX || rx > originX + 15 || rz < originZ || rz > originZ + 15) continue;
+          if (riverFieldAt(rx, rz) < RIVER_CHANNEL_THRESHOLD) continue;
           try {
             const nb = dimension.getBlock({ x: rx, y: waterY, z: rz });
             if (nb && nb.typeId !== liquid && nb.isAir) nb.setType(basinWall);
@@ -869,26 +925,29 @@ function* generateRiversAndWaterfalls(dimension, chunkX, chunkZ, biome) {
         if (hash01(sx, sz, 615) < 0.08) {
           put(dimension, sx, bedY - 1, sz, sx, bedY - 1, sz, "meridian:gloomstone", originX, originZ);
         }
-      } else if (field < RIVER_CHANNEL_THRESHOLD * 2.4) {
+      } else if (field < RIVER_CHANNEL_THRESHOLD * 2.2) {
         const sy = floorTopAtBlended(sx, sz);
-        if (hash01(sx, sz, 610) < 0.36) {
-          put(dimension, sx, sy, sz, sx, sy, sz, bankMat);
-        }
-        if (hash01(sx, sz, 611) < 0.14) {
-          const prop = biome === "petrified_necropolis" ? "meridian:void_lantern"
-            : biome === "sulfuric_caldera" ? "meridian:gloomstone"
-            : hash01(sx, sz, 612) < 0.45 ? "meridian:glow_polyps"
-            : hash01(sx, sz, 613) < 0.72 ? "meridian:tendril_coral" : "minecraft:big_dripleaf";
-          try {
-            const base = dimension.getBlock({ x: sx, y: sy, z: sz });
-            const above = dimension.getBlock({ x: sx, y: sy + 1, z: sz });
-            if (base && !base.isAir && base.typeId !== "minecraft:water" && base.typeId !== "minecraft:lava" && above?.isAir) {
-              // Guarantee valid vanilla soil beneath big_dripleaf so it NEVER breaks or refuses re-placement!
-              if (prop === "minecraft:big_dripleaf") base.setType("minecraft:moss_block");
-              above.setType(prop);
+        try {
+          const cur = dimension.getBlock({ x: sx, y: sy, z: sz });
+          if (cur && CARVABLE_RIVER_TERRAIN.has(cur.typeId) && cur.typeId !== "minecraft:water" && cur.typeId !== "minecraft:lava") {
+            if (hash01(sx, sz, 610) < 0.36) {
+              put(dimension, sx, sy, sz, sx, sy, sz, bankMat, originX, originZ);
             }
-          } catch (e) {}
-        }
+            if (hash01(sx, sz, 611) < 0.14) {
+              const prop = biome === "petrified_necropolis" ? "meridian:void_lantern"
+                : biome === "sulfuric_caldera" ? "meridian:gloomstone"
+                : hash01(sx, sz, 612) < 0.45 ? "meridian:glow_polyps"
+                : hash01(sx, sz, 613) < 0.72 ? "meridian:tendril_coral" : "minecraft:big_dripleaf";
+              const base = dimension.getBlock({ x: sx, y: sy, z: sz });
+              const above = dimension.getBlock({ x: sx, y: sy + 1, z: sz });
+              if (base && !base.isAir && base.typeId !== "minecraft:water" && base.typeId !== "minecraft:lava" && above?.isAir) {
+                // Guarantee valid vanilla soil beneath big_dripleaf so it NEVER breaks or refuses re-placement!
+                if (prop === "minecraft:big_dripleaf") base.setType("minecraft:moss_block");
+                above.setType(prop);
+              }
+            }
+          }
+        } catch (e) {}
       }
     }
     if (lx % 2 === 0) yield;
@@ -1127,8 +1186,8 @@ function* buildInvertedCathedral(dimension, chunkX, chunkZ, biome) {
   yield;
   put(dimension, centerX - 1, lowerY, centerZ - 1, centerX + 1, anchorY - 9, centerZ + 1, "meridian:polished_slate");
   yield;
-  put(dimension, centerX, anchorY - 12, centerZ, centerX, anchorY - 10, centerZ, "meridian:obsidian_chain");
-  put(dimension, centerX, anchorY - 13, centerZ, centerX, anchorY - 13, centerZ, "meridian:void_lantern");
+  put(dimension, centerX + 3, anchorY - 10, centerZ, centerX + 3, anchorY - 9, centerZ, "meridian:obsidian_chain");
+  put(dimension, centerX + 3, anchorY - 11, centerZ, centerX + 3, anchorY - 11, centerZ, "meridian:void_lantern");
   // Ruined Inverted Necropolis vault chest (PRD: rare Abyss Upgrade Templates & Resonant Cores!)
   try {
     const chestPos = { x: centerX, y: lowerY, z: centerZ + 2 };
@@ -1415,6 +1474,6 @@ export function initStrata() {
     loadWorldSeed();
     loadProtected();
     system.runInterval(scanPlayers, SCAN_INTERVAL_TICKS);
-    console.info("[meridian] Living Depths terrain generator ready (v2.4.0). World seed hash: " + worldSeed);
+    console.info("[meridian] Calculated Depths terrain generator ready (v2.5.0). World seed hash: " + worldSeed);
   });
 }
