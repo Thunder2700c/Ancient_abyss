@@ -145,6 +145,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
         player.removeEffect("darkness");
         player.removeEffect("blindness");
         player.removeEffect("slowness");
+        player.removeEffect("wither");
 
         player.addEffect("regeneration", 600, { amplifier: 1, showParticles: true });
         player.addEffect("absorption", 600, { amplifier: 0, showParticles: true });

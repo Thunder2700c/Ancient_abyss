@@ -91,12 +91,74 @@ const TRUE_SIGHT_ORES = new Set([
 const TICK_INTERVAL = 8;
 const MAX_ABYSS_HIT = 20;
 const DODGE_EVERY_HITS = 3;
+const HB_CAGES_PROP = "meridian:hb_temp_cages";
 let tick = 0;
 let barrierReentry = false;
+let cageCache = null;
 const bossState = new Map();
 const observeTicks = new Map();
 const cloneBornTick = new Map();
 const CLONE_MAX_LIFE_TICKS = 600;
+
+function readCages() {
+  if (cageCache !== null) return cageCache;
+  cageCache = [];
+  try {
+    const raw = world.getDynamicProperty(HB_CAGES_PROP);
+    if (typeof raw === "string" && raw.length > 0) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) {
+        cageCache = arr.filter((c) => c && typeof c.d === "string" && Number.isFinite(c.x) && Number.isFinite(c.y) && Number.isFinite(c.z));
+      }
+    }
+  } catch (e) {}
+  return cageCache;
+}
+
+function saveCages(list) {
+  cageCache = list;
+  try {
+    const raw = JSON.stringify(list);
+    if (raw.length <= 28000) world.setDynamicProperty(HB_CAGES_PROP, raw);
+  } catch (e) {}
+}
+
+function trackCageBlock(dimId, loc) {
+  const list = readCages();
+  if (!list.some((c) => c.d === dimId && c.x === loc.x && c.y === loc.y && c.z === loc.z)) {
+    list.push({ d: dimId, x: loc.x, y: loc.y, z: loc.z });
+    saveCages(list);
+  }
+}
+
+function untrackCageBlock(dimId, loc) {
+  const list = readCages();
+  const next = list.filter((c) => !(c.d === dimId && c.x === loc.x && c.y === loc.y && c.z === loc.z));
+  if (next.length !== list.length) saveCages(next);
+}
+
+export function clearTrackedCages() {
+  const list = readCages();
+  if (list.length === 0) return;
+  const keep = [];
+  for (const c of list) {
+    try {
+      const dim = world.getDimension(c.d);
+      const b = dim.getBlock({ x: c.x, y: c.y, z: c.z });
+      if (!b) {
+        // Chunk currently unloaded — keep until loaded so it gets cleaned up!
+        keep.push(c);
+        continue;
+      }
+      if (b.typeId === "minecraft:cobblestone") {
+        b.setType("minecraft:air");
+      }
+    } catch (e) {
+      keep.push(c);
+    }
+  }
+  saveCages(keep);
+}
 
 function dist2(a, b) {
   const dx = a.x - b.x;
@@ -108,18 +170,31 @@ function dist2(a, b) {
 function getState(entity) {
   let s = bossState.get(entity.id);
   if (!s) {
+    let phase = 1;
+    let flying = false;
+    let inCombat = false;
+    let secondWindDone = false;
+    let clonesSpawned = false;
+    try {
+      const p = entity.getDynamicProperty("meridian:hb_phase");
+      if (p === 1 || p === 2 || p === 3) phase = p;
+      flying = entity.getDynamicProperty("meridian:hb_flying") === true;
+      inCombat = entity.getDynamicProperty("meridian:hb_in_combat") === true;
+      secondWindDone = entity.getDynamicProperty("meridian:hb_second_wind") === true;
+      clonesSpawned = entity.getDynamicProperty("meridian:hb_clones_spawned") === true;
+    } catch (e) {}
     s = {
-      inCombat: false,
-      phase: 1,
-      flying: false,
+      inCombat,
+      phase,
+      flying,
       nextFlightToggle: tick + 120,
       nextAttack: tick + 40,
       nextBlink: tick + 56,
       nextSeal: tick + 180,
       sealedUntil: 0,
       hitsTaken: 0,
-      secondWindDone: false,
-      clonesSpawned: false,
+      secondWindDone,
+      clonesSpawned,
       cloneIds: [],
     };
     bossState.set(entity.id, s);
@@ -133,6 +208,8 @@ function setBossProps(boss, st) {
     boss.setDynamicProperty("meridian:hb_flying", st.flying);
     boss.setDynamicProperty("meridian:hb_sealed", st.sealedUntil > tick);
     boss.setDynamicProperty("meridian:hb_in_combat", st.inCombat);
+    boss.setDynamicProperty("meridian:hb_second_wind", st.secondWindDone === true);
+    boss.setDynamicProperty("meridian:hb_clones_spawned", st.clonesSpawned === true);
   } catch (e) {}
 }
 
@@ -230,16 +307,18 @@ function triggerEventSafe(entity, name) {
   } catch (e) {}
 }
 
-function tempBlock(dimension, pos, typeId, lifetimeTicks) {
+function tempBlock(dimension, pos, typeId, lifetimeTicks, trackCage = false) {
   try {
     const loc = { x: Math.floor(pos.x), y: Math.floor(pos.y), z: Math.floor(pos.z) };
     const b = dimension.getBlock(loc);
     if (!b?.isAir) return false;
     b.setType(typeId);
+    if (trackCage) trackCageBlock(dimension.id, loc);
     system.runTimeout(() => {
       try {
         const cur = dimension.getBlock(loc);
         if (cur?.typeId === typeId) cur.setType("minecraft:air");
+        if (trackCage) untrackCageBlock(dimension.id, loc);
       } catch (e) {}
     }, lifetimeTicks);
     return true;
@@ -450,11 +529,11 @@ function cobbleTrapCage(boss, target) {
   for (let dx = -1; dx <= 1; dx++) {
     for (let dz = -1; dz <= 1; dz++) {
       if (dx === 0 && dz === 0) {
-        tempBlock(dim, { x: bx, y: by + 2, z: bz }, "minecraft:cobblestone", 90);
+        tempBlock(dim, { x: bx, y: by + 2, z: bz }, "minecraft:cobblestone", 90, true);
         continue;
       }
-      tempBlock(dim, { x: bx + dx, y: by, z: bz + dz }, "minecraft:cobblestone", 90);
-      tempBlock(dim, { x: bx + dx, y: by + 1, z: bz + dz }, "minecraft:cobblestone", 90);
+      tempBlock(dim, { x: bx + dx, y: by, z: bz + dz }, "minecraft:cobblestone", 90, true);
+      tempBlock(dim, { x: bx + dx, y: by + 1, z: bz + dz }, "minecraft:cobblestone", 90, true);
     }
   }
   try {
@@ -467,6 +546,7 @@ function spawnPhantomClones(boss, target) {
   const st = getState(boss);
   if (st.clonesSpawned) return;
   st.clonesSpawned = true;
+  setBossProps(boss, st);
   flashCastPose(boss, 28);
   const dim = boss.dimension;
   const angles = [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5];
@@ -598,6 +678,7 @@ function updateBoss(boss) {
     st.inCombat = false;
     st.sealedUntil = 0;
     cleanupClones(boss);
+    clearTrackedCages();
     setFlightMode(boss, st, false);
     setBossProps(boss, st);
     triggerEventSafe(boss, "meridian:set_neutral");
@@ -635,6 +716,7 @@ function updateBoss(boss) {
   // One-time desperate second-wind heal seal at 12% HP
   if (st.phase === 3 && !st.secondWindDone && hpRatio <= 0.12 && health) {
     st.secondWindDone = true;
+    setBossProps(boss, st);
     health.setCurrentValue(Math.min(health.effectiveMax, health.currentValue + 120));
     activateVoidSeal(boss, st, 80, "§4§l[HEROBRINE]§r §cReality tears shut — I refuse to fall!");
     try {
@@ -974,6 +1056,7 @@ export function initHerobrine() {
       const dim = dead.dimension;
       const loc = dead.location;
       cleanupClones(dead);
+      clearTrackedCages();
       bossState.delete(dead.id);
       try { dead.setDynamicProperty("meridian:hb_in_combat", false); } catch (e) {}
       world.setDynamicProperty("herobrine_alive", false);
@@ -1015,6 +1098,7 @@ export function initHerobrine() {
       observeTicks.delete(event.playerId);
     });
 
+    clearTrackedCages();
     system.runInterval(tickLoop, TICK_INTERVAL);
   });
 }

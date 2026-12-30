@@ -11,6 +11,7 @@
 
 import { world, system, EquipmentSlot, GameMode, BlockVolume } from "@minecraft/server";
 import { SOVEREIGN_ID } from "./sovereign_realm.js";
+import { clearTrackedCages } from "./herobrine.js";
 import { getAbyss } from "./dimension.js";
 import { SURVIVOR_ARENA_CENTER } from "./structures/abyss_structures.js";
 
@@ -112,6 +113,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
       };
 
       // Clear leftover clones & remove any duplicate idle boss before spawning fresh
+      clearTrackedCages();
       try {
         for (const old of dim.getEntities({ type: "meridian:herobrine" })) {
           try { old.remove(); } catch (err) {}

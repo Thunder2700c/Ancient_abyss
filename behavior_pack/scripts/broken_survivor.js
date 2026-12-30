@@ -128,9 +128,25 @@ function ensureSurvivorLoadout(survivor) {
   }
 }
 
+function isSurvivorYielded(entity) {
+  try {
+    const mode = entity.getDynamicProperty("meridian:survivor_mode");
+    if (mode === "yield") return true;
+    if (mode === "waiting" || mode === "combat") return false;
+    // Legacy v1.6 / v2.1 fallback when meridian:survivor_mode was never written on the entity.
+    return world.getDynamicProperty("survivor_yielded") === true;
+  } catch (e) {
+    return false;
+  }
+}
+
 function getState(entity) {
   let s = stateMap.get(entity.id);
   if (!s) {
+    let savedWeapon = "axe";
+    try {
+      if (entity.getDynamicProperty(WEAPON_PROP) === "sword") savedWeapon = "sword";
+    } catch (e) {}
     s = {
       nextMove: tick + 24,
       nextParry: tick + 60,
@@ -139,8 +155,8 @@ function getState(entity) {
       nextGap: tick + 90,
       parryUntil: 0,
       parryHits: 0,
-      yielding: false,
-      weapon: "axe",
+      yielding: isSurvivorYielded(entity),
+      weapon: savedWeapon,
       equippedOnce: false,
       hitsTaken: 0,
       gapsLeft: MAX_GAPS_PER_LIFE,
@@ -842,7 +858,9 @@ function updateSurvivor(survivor) {
 
   let localMode = survivor.getDynamicProperty("meridian:survivor_mode");
   if (typeof localMode !== "string") {
-    localMode = world.getDynamicProperty("meridian:survivor_waiting") === true ? "waiting" : (st.yielding ? "yield" : "combat");
+    localMode = isSurvivorYielded(survivor)
+      ? "yield"
+      : (world.getDynamicProperty("meridian:survivor_waiting") === true ? "waiting" : (st.yielding ? "yield" : "combat"));
     try { survivor.setDynamicProperty("meridian:survivor_mode", localMode); } catch (e) {}
   }
 
@@ -1086,8 +1104,9 @@ export function initBrokenSurvivor() {
         }
       }
 
-      // Immune while surrendered/yielding (only talk to him!)
-      if (st.yielding) {
+      // Immune while surrendered/yielding (check persisted property too for chunk-reload safety!)
+      if (st.yielding || isSurvivorYielded(hurt)) {
+        st.yielding = true;
         event.cancel = true;
         return;
       }
@@ -1205,8 +1224,9 @@ export function initBrokenSurvivor() {
     world.beforeEvents.playerInteractWithEntity.subscribe((event) => {
       if (event.target.typeId !== SURVIVOR_ID) return;
       const st = getState(event.target);
-      const waiting = event.target.getDynamicProperty("meridian:survivor_mode") === "waiting";
-      if (!st.yielding && !waiting) return;
+      const yielded = st.yielding || isSurvivorYielded(event.target);
+      const waiting = !yielded && event.target.getDynamicProperty("meridian:survivor_mode") === "waiting";
+      if (!yielded && !waiting) return;
       event.cancel = true;
       if (!event.isFirstEvent) return;
       const player = event.player;
@@ -1237,7 +1257,15 @@ export function initBrokenSurvivor() {
       if (event.entity?.typeId === SURVIVOR_ID) {
         ensureNameTag(event.entity);
         system.run(() => {
-          if (event.entity.isValid) ensureSurvivorLoadout(event.entity);
+          if (!event.entity.isValid) return;
+          ensureSurvivorLoadout(event.entity);
+          const st = getState(event.entity);
+          if (isSurvivorYielded(event.entity)) {
+            st.yielding = true;
+            setMode(event.entity, "meridian:set_yield");
+          } else if (event.entity.getDynamicProperty("meridian:survivor_mode") === "waiting") {
+            setMode(event.entity, "meridian:set_yield");
+          }
         });
       }
     });
