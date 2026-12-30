@@ -20,6 +20,22 @@
       "minecraft:durability": {
         "max_durability": 420
       },
+      "minecraft:repairable": {
+        "repair_items": [
+          {
+            "items": [
+              "minecraft:phantom_membrane"
+            ],
+            "repair_amount": "context.other->query.remaining_durability + 140"
+          },
+          {
+            "items": [
+              "minecraft:white_wool"
+            ],
+            "repair_amount": "context.other->query.remaining_durability + 70"
+          }
+        ]
+      },
       "minecraft:enchantable": {
         "slot": "armor_feet",
         "value": 12

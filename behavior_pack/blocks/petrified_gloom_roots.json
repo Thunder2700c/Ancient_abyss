@@ -39,7 +39,8 @@
       },
       "minecraft:tags": [
         "minecraft:is_axe_item_destructible"
-      ]
+      ],
+      "minecraft:map_color": "#2F263A"
     },
     "permutations": [
       {

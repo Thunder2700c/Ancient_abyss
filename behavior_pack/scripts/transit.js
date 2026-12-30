@@ -29,8 +29,6 @@ import {
   BlockPermutation,
   CommandPermissionLevel,
   CustomCommandStatus,
-  EntityComponentTypes,
-  GameMode,
   ItemStack,
 } from "@minecraft/server";
 import {

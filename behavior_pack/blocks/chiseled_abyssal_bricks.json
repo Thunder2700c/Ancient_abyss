@@ -25,7 +25,8 @@
       "minecraft:tags": [
         "minecraft:is_pickaxe_item_destructible",
         "meridian:abyss_stone"
-      ]
+      ],
+      "minecraft:map_color": "#2B3847"
     }
   }
 }

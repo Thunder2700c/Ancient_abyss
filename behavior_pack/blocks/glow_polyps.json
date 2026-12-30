@@ -41,7 +41,8 @@
       },
       "minecraft:tags": [
         "meridian:abyss_flora"
-      ]
+      ],
+      "minecraft:map_color": "#37C8D4"
     }
   }
 }

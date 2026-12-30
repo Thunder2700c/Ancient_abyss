@@ -22,7 +22,6 @@ import {
   world,
   system,
   EntityComponentTypes,
-  EquipmentSlot,
   CommandPermissionLevel,
   CustomCommandStatus,
   GameMode,

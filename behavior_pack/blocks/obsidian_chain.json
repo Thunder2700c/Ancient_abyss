@@ -8,7 +8,11 @@
         "group": "meridian:itemGroup.name.abyss_blocks"
       },
       "states": {
-        "meridian:axis": ["x", "y", "z"]
+        "meridian:axis": [
+          "x",
+          "y",
+          "z"
+        ]
       }
     },
     "components": {
@@ -25,14 +29,19 @@
           "face_dimming": false,
           "ambient_occlusion": 0
         }
-      }
+      },
+      "minecraft:map_color": "#1B1628"
     },
     "permutations": [
       {
         "condition": "q.block_state('meridian:axis') == 'x'",
         "components": {
           "minecraft:transformation": {
-            "rotation": [0, 90, 0]
+            "rotation": [
+              0,
+              90,
+              0
+            ]
           }
         }
       },
@@ -40,7 +49,11 @@
         "condition": "q.block_state('meridian:axis') == 'y'",
         "components": {
           "minecraft:transformation": {
-            "rotation": [90, 0, 0]
+            "rotation": [
+              90,
+              0,
+              0
+            ]
           }
         }
       }

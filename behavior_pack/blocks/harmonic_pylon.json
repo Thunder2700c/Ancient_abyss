@@ -34,7 +34,8 @@
         "minecraft:is_pickaxe_item_destructible",
         "meridian:abyss_stone"
       ],
-      "minecraft:light_emission": 12
+      "minecraft:light_emission": 12,
+      "minecraft:map_color": "#2FA4B8"
     }
   }
 }

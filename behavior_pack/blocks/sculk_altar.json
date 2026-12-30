@@ -35,7 +35,8 @@
           "texture": "sculk_altar_bottom",
           "render_method": "opaque"
         }
-      }
+      },
+      "minecraft:map_color": "#1B4B5A"
     }
   }
 }

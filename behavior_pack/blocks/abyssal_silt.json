@@ -26,7 +26,8 @@
       "minecraft:tags": [
         "minecraft:is_shovel_item_destructible",
         "dirt"
-      ]
+      ],
+      "minecraft:map_color": "#2C3D4A"
     }
   }
 }

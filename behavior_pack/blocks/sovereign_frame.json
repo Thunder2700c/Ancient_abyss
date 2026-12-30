@@ -20,7 +20,8 @@
       },
       "minecraft:tags": [
         "meridian:unbreakable"
-      ]
+      ],
+      "minecraft:map_color": "#B88924"
     }
   }
 }

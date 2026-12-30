@@ -75,7 +75,8 @@
       "minecraft:custom_components": [
         "meridian:gloom_door_interact"
       ],
-      "minecraft:light_dampening": 0
+      "minecraft:light_dampening": 0,
+      "minecraft:map_color": "#3B2F4A"
     },
     "permutations": [
       {
@@ -98,30 +99,6 @@
               180,
               0
             ]
-          },
-          "minecraft:collision_box": {
-            "origin": [
-              -8,
-              0,
-              -8
-            ],
-            "size": [
-              16,
-              16,
-              2
-            ]
-          },
-          "minecraft:selection_box": {
-            "origin": [
-              -8,
-              0,
-              -8
-            ],
-            "size": [
-              16,
-              16,
-              2
-            ]
           }
         }
       },
@@ -133,30 +110,6 @@
               0,
               0,
               0
-            ]
-          },
-          "minecraft:collision_box": {
-            "origin": [
-              -8,
-              0,
-              -8
-            ],
-            "size": [
-              16,
-              16,
-              2
-            ]
-          },
-          "minecraft:selection_box": {
-            "origin": [
-              -8,
-              0,
-              -8
-            ],
-            "size": [
-              16,
-              16,
-              2
             ]
           }
         }
@@ -170,30 +123,6 @@
               90,
               0
             ]
-          },
-          "minecraft:collision_box": {
-            "origin": [
-              -8,
-              0,
-              -8
-            ],
-            "size": [
-              2,
-              16,
-              16
-            ]
-          },
-          "minecraft:selection_box": {
-            "origin": [
-              -8,
-              0,
-              -8
-            ],
-            "size": [
-              2,
-              16,
-              16
-            ]
           }
         }
       },
@@ -205,30 +134,6 @@
               0,
               270,
               0
-            ]
-          },
-          "minecraft:collision_box": {
-            "origin": [
-              -8,
-              0,
-              -8
-            ],
-            "size": [
-              2,
-              16,
-              16
-            ]
-          },
-          "minecraft:selection_box": {
-            "origin": [
-              -8,
-              0,
-              -8
-            ],
-            "size": [
-              2,
-              16,
-              16
             ]
           }
         }
@@ -242,30 +147,6 @@
               270,
               0
             ]
-          },
-          "minecraft:collision_box": {
-            "origin": [
-              -8,
-              0,
-              -8
-            ],
-            "size": [
-              2,
-              16,
-              16
-            ]
-          },
-          "minecraft:selection_box": {
-            "origin": [
-              -8,
-              0,
-              -8
-            ],
-            "size": [
-              2,
-              16,
-              16
-            ]
           }
         }
       },
@@ -277,30 +158,6 @@
               0,
               90,
               0
-            ]
-          },
-          "minecraft:collision_box": {
-            "origin": [
-              -8,
-              0,
-              -8
-            ],
-            "size": [
-              2,
-              16,
-              16
-            ]
-          },
-          "minecraft:selection_box": {
-            "origin": [
-              -8,
-              0,
-              -8
-            ],
-            "size": [
-              2,
-              16,
-              16
             ]
           }
         }
@@ -314,30 +171,6 @@
               180,
               0
             ]
-          },
-          "minecraft:collision_box": {
-            "origin": [
-              -8,
-              0,
-              -8
-            ],
-            "size": [
-              16,
-              16,
-              2
-            ]
-          },
-          "minecraft:selection_box": {
-            "origin": [
-              -8,
-              0,
-              -8
-            ],
-            "size": [
-              16,
-              16,
-              2
-            ]
           }
         }
       },
@@ -349,30 +182,6 @@
               0,
               0,
               0
-            ]
-          },
-          "minecraft:collision_box": {
-            "origin": [
-              -8,
-              0,
-              -8
-            ],
-            "size": [
-              16,
-              16,
-              2
-            ]
-          },
-          "minecraft:selection_box": {
-            "origin": [
-              -8,
-              0,
-              -8
-            ],
-            "size": [
-              16,
-              16,
-              2
             ]
           }
         }
