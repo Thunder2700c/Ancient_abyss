@@ -1,15 +1,15 @@
 {
   "loading_messages": [
-    "§3The Dragon Egg is never consumed by the Ancient City portal ritual.",
+    "§3The Dragon Egg is never consumed by the 7×7 Spiral Abyss Ring ritual — first gate only!",
     "§bSearch behind the Elytra frame in End Ships for 4 Null Cores.",
     "§cBeds and Nether Respawn Anchors explode inside the Ancient Abyss — craft a Resonance Cocoon.",
     "§6Sneak while mining Sulfuric Basalt to avoid scalding thermal steam.",
-    "§bOnly Abyssalite tools and weapons pierce Herobrine's 80% Glitch Barrier.",
+    "§bOnly Abyssalite tools and weapons pierce Herobrine's 95% Glitch Barrier.",
     "§3Crushing atmospheric pressure destroys Elytra rocket thrust inside the Abyss.",
     "§bDonate Amethyst, Echo Shards, or Wool at a Harmonic Pylon to earn Echo Dweller trust.",
     "§3Assemble Sculk → Catalyst → Calibrated Sensor + 2 Sensors + Echo Shard to awaken a Resonant Warden.",
     "§5Defeating the Singularity Warden drops the Inverted Recall Sigil.",
-    "§cThe Broken Survivor fights with 2 Totems of Undying — watch for his shield parry!",
+    "§cThe Broken Survivor fights with 3 Totems of Undying (4 lives) — watch for his shield parry!",
     "§4Do not strike Herobrine first. Observe quietly in Adventure/Spectator for Specter's Clarity.",
     "§4Never attack Herobrine in Creative mode. You have been warned.",
     "§3Use /meridian:locate_structures inside the Abyss to find Echo Villages and Boss Citadels.",
@@ -17,6 +17,8 @@
     "§5Inserting the Heart of Herobrine into the Hollow Receptacle resets the eternal loop.",
     "§bSmelt Raw Abyssal Silt in a Blast Furnace to refine Abyssal Slag for Abyssalite Ingots.",
     "§3Follow winding rivers through the gloom — water in the Gardens, molten lava in the Caldera.",
-    "§dAfter defeating Herobrine, an Abyssalite Pickaxe can finally break Reinforced Deepslate."
+    "§dAfter defeating Herobrine, an Abyssalite Pickaxe can finally break Reinforced Deepslate.",
+    "§bSneak + Use the Abyssal Anchor to bind a Soul-Tether; tap Use to recall home (60s cooldown).",
+    "§6Place Boss Trophies for passive auras: Broken Aegis (Resistance I) & Crown of the Null (Haste I + Night Vision)."
   ]
 }

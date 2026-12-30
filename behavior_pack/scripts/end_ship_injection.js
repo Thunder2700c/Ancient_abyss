@@ -130,59 +130,61 @@ function processElytraFrame(dimension, frameBlock) {
   }
 }
 
-system.runInterval(() => {
-  let endDim;
-  try {
-    endDim = world.getDimension(END_ID);
-  } catch (error) {
-    return;
-  }
-
-  for (const player of world.getAllPlayers()) {
-    if (player.dimension.id !== END_ID) {
-      continue;
-    }
-
-    const center = player.location;
-    const cx = Math.floor(center.x);
-    const cy = Math.floor(center.y);
-    const cz = Math.floor(center.z);
-
-    // Fast native C++ block filter (~100x faster than iterating 18,513 getBlock calls)
-    let foundFrames = false;
+world.afterEvents.worldLoad.subscribe(() => {
+  system.runInterval(() => {
+    let endDim;
     try {
-      const vol = new BlockVolume(
-        { x: cx - SCAN_RADIUS_XZ, y: cy - SCAN_RADIUS_Y, z: cz - SCAN_RADIUS_XZ },
-        { x: cx + SCAN_RADIUS_XZ, y: cy + SCAN_RADIUS_Y, z: cz + SCAN_RADIUS_XZ }
-      );
-      const matches = endDim.getBlocks(vol, { includeTypes: [FRAME_BLOCK_ID] }, true);
-      foundFrames = true;
-      for (const pos of matches.getBlockLocationIterator()) {
-        try {
-          const block = endDim.getBlock(pos);
-          if (block?.typeId === FRAME_BLOCK_ID) processElytraFrame(endDim, block);
-        } catch (err) {}
-      }
+      endDim = world.getDimension(END_ID);
     } catch (error) {
-      foundFrames = false;
+      return;
     }
 
-    if (!foundFrames) {
-      for (let x = cx - FALLBACK_RADIUS_XZ; x <= cx + FALLBACK_RADIUS_XZ; x++) {
-        for (let y = cy - FALLBACK_RADIUS_Y; y <= cy + FALLBACK_RADIUS_Y; y++) {
-          for (let z = cz - FALLBACK_RADIUS_XZ; z <= cz + FALLBACK_RADIUS_XZ; z++) {
-            let block;
-            try {
-              block = endDim.getBlock({ x, y, z });
-            } catch (error) {
-              continue;
-            }
-            if (block?.typeId === FRAME_BLOCK_ID) {
-              processElytraFrame(endDim, block);
+    for (const player of world.getAllPlayers()) {
+      if (player.dimension.id !== END_ID) {
+        continue;
+      }
+
+      const center = player.location;
+      const cx = Math.floor(center.x);
+      const cy = Math.floor(center.y);
+      const cz = Math.floor(center.z);
+
+      // Fast native C++ block filter (~100x faster than iterating 18,513 getBlock calls)
+      let foundFrames = false;
+      try {
+        const vol = new BlockVolume(
+          { x: cx - SCAN_RADIUS_XZ, y: cy - SCAN_RADIUS_Y, z: cz - SCAN_RADIUS_XZ },
+          { x: cx + SCAN_RADIUS_XZ, y: cy + SCAN_RADIUS_Y, z: cz + SCAN_RADIUS_XZ }
+        );
+        const matches = endDim.getBlocks(vol, { includeTypes: [FRAME_BLOCK_ID] }, true);
+        foundFrames = true;
+        for (const pos of matches.getBlockLocationIterator()) {
+          try {
+            const block = endDim.getBlock(pos);
+            if (block?.typeId === FRAME_BLOCK_ID) processElytraFrame(endDim, block);
+          } catch (err) {}
+        }
+      } catch (error) {
+        foundFrames = false;
+      }
+
+      if (!foundFrames) {
+        for (let x = cx - FALLBACK_RADIUS_XZ; x <= cx + FALLBACK_RADIUS_XZ; x++) {
+          for (let y = cy - FALLBACK_RADIUS_Y; y <= cy + FALLBACK_RADIUS_Y; y++) {
+            for (let z = cz - FALLBACK_RADIUS_XZ; z <= cz + FALLBACK_RADIUS_XZ; z++) {
+              let block;
+              try {
+                block = endDim.getBlock({ x, y, z });
+              } catch (error) {
+                continue;
+              }
+              if (block?.typeId === FRAME_BLOCK_ID) {
+                processElytraFrame(endDim, block);
+              }
             }
           }
         }
       }
     }
-  }
-}, SCAN_INTERVAL_TICKS);
+  }, SCAN_INTERVAL_TICKS);
+});

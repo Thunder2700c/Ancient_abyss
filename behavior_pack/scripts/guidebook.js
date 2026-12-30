@@ -27,7 +27,7 @@ function showPage(player, title, body, back = true) {
 export function openGuideMenu(player) {
   if (!player?.isValid) return;
   const form = new ActionFormData()
-    .title("§5§lANCIENT ABYSS CODEX §8v2.5.0")
+    .title("§5§lANCIENT ABYSS CODEX §8v2.6.0")
     .body("§7Your field guide to opening the gate, surviving the depths, and facing §4Him§7.")
     .button("§b1. Opening the Portal\n§87×7 Spiral Ring & pedestals", "textures/blocks/sculk_altar_top")
     .button("§d2. Keys & Abyssalite Gear\n§8Dragon Egg, Null Cores & forging", "textures/items/null_core")
@@ -93,6 +93,7 @@ export function openGuideMenu(player) {
         "§a4. Visuals & Commands",
         "§lRecommended World Settings§r\n" +
           "• §eBeta APIs:§r ON (required for scripts).\n" +
+          "• §bMinimum Engine:§r Minecraft Bedrock §f1.26.50 / 26.50+§r (matches custom dimensions & item catalog).\n" +
           "• §bVideo → Graphics Mode:§r §lVibrant Visuals§r (enables 64×64 PBR normals, glowing ores, soft shadows, caustics, and colored lights).\n" +
           "• §8Content Log GUI:§r ON when testing betas.\n" +
           "• §3Calculated Depths:§r multi-noise climate & tectonic splines order biomes smoothly (no Caldera-next-to-Ice whiplash) with continuous valley-locked rivers!\n\n" +
@@ -108,7 +109,7 @@ export function openGuideMenu(player) {
 
 function giveCodexOnce(player) {
   try {
-    player.sendMessage(`§8[Ancient Abyss v2.5.0 active] §7Codex: §f/meridian:guide`);
+    player.sendMessage(`§8[Ancient Abyss v2.6.0 active] §7Codex: §f/meridian:guide`);
     if (player.getDynamicProperty(CODEX_GIVEN_PROP) === true) return;
     player.setDynamicProperty(CODEX_GIVEN_PROP, true);
     const inv = player.getComponent(EntityComponentTypes.Inventory)?.container;

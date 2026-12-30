@@ -1,5 +1,5 @@
 // behavior_pack/scripts/ritual.js
-// v2.5.0 — The Spiral Abyss: True Buildable 7x7 Octagonal Celestial Conduit Gate
+// v2.6.0 — The Spiral Abyss: True Buildable 7x7 Octagonal Celestial Conduit Gate
 // (100% independent of vanilla Ancient Cities / The Sift 2027!).
 //
 // EXACT BUILDABLE 7x7 OCTAGONAL LAYOUT (X or Z axis — facing any direction):
