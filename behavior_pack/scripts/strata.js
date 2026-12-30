@@ -1410,6 +1410,6 @@ export function initStrata() {
     loadWorldSeed();
     loadProtected();
     system.runInterval(scanPlayers, SCAN_INTERVAL_TICKS);
-    console.info("[meridian] v2.1.0 Living Depths terrain generator ready. World seed hash: " + worldSeed);
+    console.info("[meridian] Living Depths terrain generator ready (v2.4.0). World seed hash: " + worldSeed);
   });
 }

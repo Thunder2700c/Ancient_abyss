@@ -47,7 +47,7 @@ const MATERIAL_BEATS = [
     item: "meridian:null_core",
     minCount: 4,
     title: "§b§lKEYS ASSEMBLED",
-    subtitle: "§7Forge the Conduit Gate.",
+    subtitle: "§7Build the Spiral Ring.",
     sound: "mob.warden.heartbeat",
     pitch: 0.85,
     lines: [

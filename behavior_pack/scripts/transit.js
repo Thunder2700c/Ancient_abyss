@@ -20,10 +20,7 @@
 // - Portal block orientation (bug 1): a custom block that defines an axis / cardinal direction state renders skewed when
 //   placed with default states. portalPermutation(axis) sets any such state it finds. It can only fix what the block
 //   defines: if the skew comes from the geometry or transformation in blocks/abyssal_portal.json, that file must change.
-// - PHASE 9 fallback: right-click a block on a complete 30x30 Reinforced Deepslate frame while holding an Echo Shard. Sonic boom effect, a
-//   1.5 second frame charge, then the player enters the Abyss (Y=32, 16:1 mapping) or, when already in the Abyss,
-//   returns to the stored return point. One Echo Shard is consumed only after transit succeeds (outside Creative).
-// - Return gate on the Abyss arrival platform matches the standalone 5x5 Crying Obsidian + Sculk Altar Conduit Gate.
+// - Return gate on the Abyss arrival platform matches the standalone 7x7 Octagonal Spiral Abyss Ring.
 
 import {
   world,
@@ -575,157 +572,6 @@ export function registerTransitCommands(customCommandRegistry) {
   }
 }
 
-const ECHO_SHARD_ID = "minecraft:echo_shard";
-const FRAME_BLOCK_ID = "minecraft:reinforced_deepslate";
-const ECHO_CHARGE_TICKS = 30;
-const ECHO_SHARD_COST = 1;
-const echoCharging = new Set();
-
-function heldItemAvailable(player, typeId, amount) {
-  if (amount <= 0 || player.matches({ gameMode: GameMode.Creative })) {
-    return true;
-  }
-  const container = player.getComponent(EntityComponentTypes.Inventory)?.container;
-  if (!container) {
-    return false;
-  }
-  const item = container.getItem(player.selectedSlotIndex);
-  return !!item && item.typeId === typeId && item.amount >= amount;
-}
-
-function consumeHeldItem(player, typeId, amount, slotIndex) {
-  if (amount <= 0 || player.matches({ gameMode: GameMode.Creative })) {
-    return true;
-  }
-  const container = player.getComponent(EntityComponentTypes.Inventory)?.container;
-  if (!container) {
-    return false;
-  }
-  const slot = Number.isInteger(slotIndex) ? slotIndex : player.selectedSlotIndex;
-  const item = container.getItem(slot);
-  if (!item || item.typeId !== typeId || item.amount < amount) {
-    return false;
-  }
-  if (item.amount > amount) {
-    item.amount -= amount;
-    container.setItem(slot, item);
-  } else {
-    container.setItem(slot, undefined);
-  }
-  return true;
-}
-
-function isOnCompleteRitualFrame(dimension, location) {
-  // Check exact vanilla Ancient City frame (22x8) AND legacy 30x30 square frame.
-  const SIZES = [[22, 8], [30, 30]];
-  for (const [FW, FH] of SIZES) {
-    for (const axis of ["x", "z"]) {
-      const a = Math.floor(axis === "x" ? location.x : location.z);
-      const fixed = Math.floor(axis === "x" ? location.z : location.x);
-      const y = Math.floor(location.y);
-      for (let a0 = a - FW + 1; a0 <= a; a0++) {
-        for (let y0 = y - FH + 1; y0 <= y; y0++) {
-          const onPerimeter = a === a0 || a === a0 + FW - 1 || y === y0 || y === y0 + FH - 1;
-          if (!onPerimeter) continue;
-          let complete = true;
-          for (let i = 0; i < FW && complete; i++) {
-            const low = axis === "x" ? { x: a0 + i, y: y0, z: fixed } : { x: fixed, y: y0, z: a0 + i };
-            const high = axis === "x" ? { x: a0 + i, y: y0 + FH - 1, z: fixed } : { x: fixed, y: y0 + FH - 1, z: a0 + i };
-            try {
-              if (dimension.getBlock(low)?.typeId !== FRAME_BLOCK_ID ||
-                  dimension.getBlock(high)?.typeId !== FRAME_BLOCK_ID) complete = false;
-            } catch (error) { complete = false; }
-          }
-          for (let j = 0; j < FH && complete; j++) {
-            const left = axis === "x" ? { x: a0, y: y0 + j, z: fixed } : { x: fixed, y: y0 + j, z: a0 };
-            const right = axis === "x" ? { x: a0 + FW - 1, y: y0 + j, z: fixed } : { x: fixed, y: y0 + j, z: a0 + FW - 1 };
-            try {
-              if (dimension.getBlock(left)?.typeId !== FRAME_BLOCK_ID ||
-                  dimension.getBlock(right)?.typeId !== FRAME_BLOCK_ID) complete = false;
-            } catch (error) { complete = false; }
-          }
-          if (complete) {
-            let interiorClear = true;
-            for (let innerA = 1; innerA < FW - 1 && interiorClear; innerA++) {
-              for (let innerY = 1; innerY < FH - 1; innerY++) {
-                const interior = axis === "x"
-                  ? { x: a0 + innerA, y: y0 + innerY, z: fixed }
-                  : { x: fixed, y: y0 + innerY, z: a0 + innerA };
-                try {
-                  const block = dimension.getBlock(interior);
-                  if (!block || (!block.isAir && block.typeId !== PORTAL_BLOCK_ID &&
-                      block.typeId !== "minecraft:sculk_vein")) {
-                    interiorClear = false;
-                    break;
-                  }
-                } catch (error) {
-                  interiorClear = false;
-                  break;
-                }
-              }
-            }
-            if (interiorClear) return true;
-          }
-        }
-      }
-    }
-  }
-  return false;
-}
-
-function startEchoTransit(player, block) {
-  if (echoCharging.has(player.id) || transitBusy.has(player.id)) {
-    return;
-  }
-  if (!heldItemAvailable(player, ECHO_SHARD_ID, ECHO_SHARD_COST)) {
-    return;
-  }
-  const shardSlot = player.selectedSlotIndex;
-  echoCharging.add(player.id);
-
-  const dimension = block.dimension;
-  const center = { x: block.location.x + 0.5, y: block.location.y + 0.5, z: block.location.z + 0.5 };
-  try {
-    dimension.spawnParticle("minecraft:sonic_explosion", center);
-    dimension.playSound("mob.warden.sonic_boom", center);
-  } catch (error) {
-    console.warn("[meridian] Echo Shard effects failed: " + error);
-  }
-
-  const pulse = system.runInterval(() => {
-    try {
-      dimension.spawnParticle("minecraft:dragon_breath_trail", center);
-    } catch (error) {
-      system.clearRun(pulse);
-    }
-  }, 5);
-
-  system.runTimeout(async () => {
-    system.clearRun(pulse);
-    try {
-      const succeeded = isInAbyss(player)
-        ? await leaveAbyss(player)
-        : await enterAbyss(player);
-      if (succeeded) {
-        // Consume only after the transit routine reports success, using the slot
-        // captured when the charge began so switching the hotbar cannot bypass the cost.
-        if (!consumeHeldItem(player, ECHO_SHARD_ID, ECHO_SHARD_COST, shardSlot)) {
-          player.sendMessage("§e[Abyss] Transit succeeded, but the Echo Shard was not consumed because it is no longer in its original inventory slot.");
-        }
-      } else {
-        player.sendMessage("§c[Abyss] Transit failed. Your Echo Shard was not consumed.");
-      }
-    } catch (error) {
-      console.warn("[meridian] Echo Shard transit skipped: " + error);
-      try {
-        player.sendMessage("§c[Abyss] Transit failed. Your Echo Shard was not consumed.");
-      } catch (messageError) {}
-    } finally {
-      echoCharging.delete(player.id);
-    }
-  }, ECHO_CHARGE_TICKS);
-}
-
 export function initTransit() {
   world.afterEvents.worldLoad.subscribe(() => {
     loadPlatforms();
@@ -733,11 +579,10 @@ export function initTransit() {
       transitLocks.delete(event.playerId);
       transitBusy.delete(event.playerId);
       needsPortalExit.delete(event.playerId);
-      echoCharging.delete(event.playerId);
       portalParticleTicks.delete(event.playerId);
     });
-    // Ancient City Reinforced Deepslate frames are intentionally left 100% untouched
-    // for vanilla Minecraft (The Sift 2027). Players build their own 5x5 Conduit Gate in ritual.js!
+    // Vanilla Ancient City Reinforced Deepslate frames are intentionally left 100% untouched
+    // for Mojang's The Sift (2027). Players build their own 7x7 Spiral Abyss Ring in ritual.js!
     system.runInterval(scanPortalContact, PORTAL_SCAN_INTERVAL_TICKS);
   });
 }

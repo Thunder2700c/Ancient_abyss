@@ -3,7 +3,7 @@
 // area around each End player, inspect the documented BlockItemFrameComponent,
 // and only inject into a chest next to a frame that actually displays an Elytra.
 
-import { world, system, ItemStack } from "@minecraft/server";
+import { world, system, ItemStack, BlockVolume } from "@minecraft/server";
 
 const END_ID = "minecraft:the_end";
 const FRAME_BLOCK_ID = "minecraft:frame";
@@ -15,7 +15,9 @@ const CORE_ID = "meridian:null_core";
 
 const SCAN_RADIUS_XZ = 16;
 const SCAN_RADIUS_Y = 8;
-const SCAN_INTERVAL_TICKS = 40;
+const SCAN_INTERVAL_TICKS = 60;
+const FALLBACK_RADIUS_XZ = 12;
+const FALLBACK_RADIUS_Y = 6;
 const CHEST_SEARCH_XZ = 6;
 const CHEST_SEARCH_Y = 3;
 
@@ -146,17 +148,38 @@ system.runInterval(() => {
     const cy = Math.floor(center.y);
     const cz = Math.floor(center.z);
 
-    for (let x = cx - SCAN_RADIUS_XZ; x <= cx + SCAN_RADIUS_XZ; x++) {
-      for (let y = cy - SCAN_RADIUS_Y; y <= cy + SCAN_RADIUS_Y; y++) {
-        for (let z = cz - SCAN_RADIUS_XZ; z <= cz + SCAN_RADIUS_XZ; z++) {
-          let block;
-          try {
-            block = endDim.getBlock({ x: x, y: y, z: z });
-          } catch (error) {
-            continue;
-          }
-          if (block?.typeId === FRAME_BLOCK_ID) {
-            processElytraFrame(endDim, block);
+    // Fast native C++ block filter (~100x faster than iterating 18,513 getBlock calls)
+    let foundFrames = false;
+    try {
+      const vol = new BlockVolume(
+        { x: cx - SCAN_RADIUS_XZ, y: cy - SCAN_RADIUS_Y, z: cz - SCAN_RADIUS_XZ },
+        { x: cx + SCAN_RADIUS_XZ, y: cy + SCAN_RADIUS_Y, z: cz + SCAN_RADIUS_XZ }
+      );
+      const matches = endDim.getBlocks(vol, { includeTypes: [FRAME_BLOCK_ID] }, true);
+      foundFrames = true;
+      for (const pos of matches.getBlockLocationIterator()) {
+        try {
+          const block = endDim.getBlock(pos);
+          if (block?.typeId === FRAME_BLOCK_ID) processElytraFrame(endDim, block);
+        } catch (err) {}
+      }
+    } catch (error) {
+      foundFrames = false;
+    }
+
+    if (!foundFrames) {
+      for (let x = cx - FALLBACK_RADIUS_XZ; x <= cx + FALLBACK_RADIUS_XZ; x++) {
+        for (let y = cy - FALLBACK_RADIUS_Y; y <= cy + FALLBACK_RADIUS_Y; y++) {
+          for (let z = cz - FALLBACK_RADIUS_XZ; z <= cz + FALLBACK_RADIUS_XZ; z++) {
+            let block;
+            try {
+              block = endDim.getBlock({ x, y, z });
+            } catch (error) {
+              continue;
+            }
+            if (block?.typeId === FRAME_BLOCK_ID) {
+              processElytraFrame(endDim, block);
+            }
           }
         }
       }

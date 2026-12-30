@@ -84,8 +84,13 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
         }
 
         system.runTimeout(() => {
-          block.setType("minecraft:air");
-          dim.createExplosion(center, 4, { causesFire: false, breaksBlocks: true });
+          try {
+            const cur = dim.getBlock(block.location);
+            if (!cur || cur.typeId !== "meridian:resonance_cocoon") return;
+            world.setDynamicProperty(getCocoonKey(cur), undefined);
+            cur.setType("minecraft:air");
+            dim.createExplosion(center, 4, { causesFire: false, breaksBlocks: true });
+          } catch (e) {}
         }, 20);
       });
       return;
@@ -96,21 +101,27 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
       const chargeKey = getCocoonKey(block);
       let charges = world.getDynamicProperty(chargeKey) ?? 0;
 
-      // Charge with Echo Shard
+      // Charge with Echo Shard (re-read live mainhand item so beforeEvent snapshots are never mutated)
       if (itemStack && itemStack.typeId === "minecraft:echo_shard") {
         if (charges < 4) {
-          charges += 1;
-          world.setDynamicProperty(chargeKey, charges);
-
           const equippable = player.getComponent("minecraft:equippable");
-          if (equippable && player.getGameMode() !== GameMode.Creative) {
-            if (itemStack.amount > 1) {
-              itemStack.amount -= 1;
-              equippable.setEquipment(EquipmentSlot.Mainhand, itemStack);
+          if (player.getGameMode() !== GameMode.Creative) {
+            const live = equippable?.getEquipment(EquipmentSlot.Mainhand);
+            if (!live || live.typeId !== "minecraft:echo_shard" || live.amount < 1) {
+              player.sendMessage("§c[Resonance Cocoon]§r §7Hold an Echo Shard to charge the Cocoon.");
+              return;
+            }
+            if (live.amount > 1) {
+              const updated = live.clone();
+              updated.amount -= 1;
+              equippable.setEquipment(EquipmentSlot.Mainhand, updated);
             } else {
               equippable.setEquipment(EquipmentSlot.Mainhand, undefined);
             }
           }
+
+          charges += 1;
+          world.setDynamicProperty(chargeKey, charges);
 
           dim.playSound("respawn_anchor.charge", block.location, { volume: 1.0, pitch: 1.2 });
           const meter = "§b" + "■".repeat(charges) + "§8" + "□".repeat(4 - charges);
@@ -164,10 +175,18 @@ world.afterEvents.playerSpawn.subscribe((event) => {
     world.setDynamicProperty(activeKey, charges);
     player.sendMessage(`§b[Resonance Cocoon]§r §7Spawn anchor consumed. Remaining charges: §e${charges}/4§7.`);
     if (charges === 0) {
-      // Clear the personal Abyss spawn so the next death uses the default Overworld spawn.
+      // Clear the depleted dynamic property & personal Abyss spawn so next death uses Overworld spawn.
+      world.setDynamicProperty(activeKey, undefined);
       player.setSpawnPoint(undefined);
       player.setDynamicProperty("active_cocoon_key", undefined);
       player.sendMessage("§c[Resonance Cocoon]§r §7Your anchor has exhausted all charges. Your next death will return you to the Overworld spawn.");
     }
+  }
+});
+
+world.afterEvents.playerBreakBlock.subscribe((event) => {
+  if (event.brokenBlockPermutation.type.id === "meridian:resonance_cocoon") {
+    const loc = event.block.location;
+    world.setDynamicProperty(`cocoon_charges_${event.dimension.id}_${loc.x}_${loc.y}_${loc.z}`, undefined);
   }
 });

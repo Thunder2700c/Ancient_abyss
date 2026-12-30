@@ -9,10 +9,16 @@
       }
     },
     "components": {
-      "minecraft:destructible_by_mining": false,
-      "minecraft:destructible_by_explosion": {
-        "explosion_resistance": 3600000
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 3.0
       },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 1200
+      },
+      "minecraft:tags": [
+        "minecraft:is_pickaxe_item_destructible",
+        "meridian:abyss_stone"
+      ],
       "minecraft:light_emission": 10,
       "minecraft:light_dampening": 15,
       "minecraft:geometry": "geometry.sculk_altar",

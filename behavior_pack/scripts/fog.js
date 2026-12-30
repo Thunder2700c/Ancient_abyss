@@ -29,7 +29,7 @@ const SNOW_PER_BURST = 6;
 const SNOW_RADIUS = 12;
 const SNOW_HEIGHT = 6;
 
-let snowAvailable = true;
+let snowWarned = false;
 
 function removeFogTags(player) {
   for (const tag of FOG_TAGS) {
@@ -86,9 +86,6 @@ function syncFog() {
 }
 
 function spawnSnow() {
-  if (!snowAvailable) {
-    return;
-  }
   for (const player of world.getAllPlayers()) {
     try {
       if (!isInAbyss(player)) {
@@ -103,9 +100,10 @@ function spawnSnow() {
         });
       }
     } catch (error) {
-      snowAvailable = false;
-      console.warn("[meridian] Marine snow disabled, particle " + SNOW_PARTICLE + " failed: " + error);
-      return;
+      if (!snowWarned) {
+        snowWarned = true;
+        console.warn("[meridian] Marine snow transient failure (will keep retrying): " + error);
+      }
     }
   }
 }

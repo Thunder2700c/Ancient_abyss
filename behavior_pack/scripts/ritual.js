@@ -88,7 +88,10 @@ function loadSet(property, target) {
 }
 
 function saveSet(property, source) {
-  world.setDynamicProperty(property, JSON.stringify(Array.from(source)));
+  try {
+    const raw = JSON.stringify(Array.from(source));
+    if (raw.length <= 28000) world.setDynamicProperty(property, raw);
+  } catch (e) {}
 }
 
 function keyOf(dimensionId, x, y, z) {
@@ -199,18 +202,58 @@ function findAltarNear(dimension, origin) {
   return undefined;
 }
 
-function slotCore(player, pedestal) {
+function isFrameAccentOfSpiralRing(dimension, pos) {
+  // Exact check for the 3 frame accents [-3,0], [+3,0], and [0,+6] relative to meridian:sculk_altar
+  // (avoids blocking pedestals placed 3 blocks directly in front of the gate!)
+  const sideChecks = [
+    [3, 0, 1, 0, 2, 0],
+    [-3, 0, -1, 0, -2, 0],
+    [0, 3, 0, 1, 0, 2],
+    [0, -3, 0, -1, 0, -2],
+  ];
+  for (const [ax, az, c1x, c1z, c2x, c2z] of sideChecks) {
+    if (
+      safeBlock(dimension, { x: pos.x + ax, y: pos.y, z: pos.z + az })?.typeId === ALTAR_ID &&
+      safeBlock(dimension, { x: pos.x + c1x, y: pos.y, z: pos.z + c1z })?.typeId === FRAME_ID &&
+      safeBlock(dimension, { x: pos.x + c2x, y: pos.y, z: pos.z + c2z })?.typeId === FRAME_ID
+    ) {
+      return true;
+    }
+  }
+  if (
+    safeBlock(dimension, { x: pos.x, y: pos.y - 6, z: pos.z })?.typeId === ALTAR_ID &&
+    (
+      (safeBlock(dimension, { x: pos.x - 1, y: pos.y, z: pos.z })?.typeId === FRAME_ID &&
+        safeBlock(dimension, { x: pos.x + 1, y: pos.y, z: pos.z })?.typeId === FRAME_ID) ||
+      (safeBlock(dimension, { x: pos.x, y: pos.y, z: pos.z - 1 })?.typeId === FRAME_ID &&
+        safeBlock(dimension, { x: pos.x, y: pos.y, z: pos.z + 1 })?.typeId === FRAME_ID)
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function slotCore(player, pedestal, heldItemId = CORE_ITEM) {
+  const dimension = pedestal.dimension;
+  if (isFrameAccentOfSpiralRing(dimension, pedestal.location)) {
+    tell(player, "§3[Spiral Abyss]§r §7Place §f4 separate Chiseled Deepslate§7 pedestals within 12 blocks — not on the ring frame itself!");
+    return;
+  }
   const above = pedestal.above();
   if (!above?.isAir) {
     tell(player, "§3[Spiral Abyss]§r §7Something blocks the pedestal.");
     return;
   }
-  const dimension = pedestal.dimension;
   const key = keyOf(dimension.id, pedestal.location.x, pedestal.location.y, pedestal.location.z);
   if (coreKeys.has(key)) return;
 
+  // Consume BEFORE placing so switching slots mid-tick can never dupe Null Cores!
+  if (!consumeHeldItem(player, heldItemId)) {
+    tell(player, "§c[Spiral Abyss]§r §7Hold a Null Core to slot onto the pedestal.");
+    return;
+  }
   above.setType(CORE_MARKER);
-  consumeHeldItem(player, CORE_ITEM);
   coreKeys.add(key);
   saveSet(CORES_PROPERTY, coreKeys);
   try {
@@ -258,7 +301,7 @@ function floatConstellationPedestals(dimension, pedestals) {
     const below = safeBlock(dimension, { x: p.x, y: p.y - 1, z: p.z });
     const destCore = safeBlock(dimension, { x: p.x, y: p.y + 2, z: p.z });
     const alreadyFloating = below?.isAir;
-    if (!alreadyFloating && destCore?.isAir) {
+    if (!alreadyFloating && destCore?.isAir && !isFrameAccentOfSpiralRing(dimension, p)) {
       try {
         dimension.getBlock({ x: p.x, y: p.y + 1, z: p.z })?.setType(PEDESTAL_ID);
         destCore.setType(CORE_MARKER);
@@ -422,34 +465,65 @@ async function tryIgnite(dimension, altar, player, viaEchoShard = false) {
   }, BEAM_TICKS);
 }
 
+// Clear only meridian:abyssal_portal interior cells belonging to an altar position
+function clearPortalInteriorAt(dimension, altar) {
+  let cleared = 0;
+  for (const axis of ["x", "z"]) {
+    for (const [off, dy] of PORTAL_INTERIOR) {
+      const pos = axis === "x"
+        ? { x: altar.x + off, y: altar.y + dy, z: altar.z }
+        : { x: altar.x, y: altar.y + dy, z: altar.z + off };
+      const b = safeBlock(dimension, pos);
+      if (b?.typeId === PORTAL_ID) {
+        try { b.setType("minecraft:air"); cleared += 1; } catch (e) {}
+      }
+    }
+  }
+  return cleared;
+}
+
 // Persistent gentle double-helix starlight vortex around active Spiral Gates near players!
 function pulseActiveVortices() {
   vortexTick += 1;
   if (ignitedAltars.size === 0) return;
   const players = world.getAllPlayers();
   if (players.length === 0) return;
-  for (const key of ignitedAltars) {
+  let dirty = false;
+  for (const key of Array.from(ignitedAltars)) {
     const a = parseKey(key);
     const near = players.some((p) => p.dimension.id === a.dimensionId && Math.hypot(p.location.x - a.x, p.location.z - a.z) < 28);
     if (!near) continue;
     let dim;
     try { dim = world.getDimension(a.dimensionId); } catch (e) { continue; }
+    const altarBlock = safeBlock(dim, { x: a.x, y: a.y, z: a.z });
+    if (!altarBlock) continue; // Chunk not loaded
+    if (altarBlock.typeId !== ALTAR_ID) {
+      clearPortalInteriorAt(dim, a);
+      ignitedAltars.delete(key);
+      dirty = true;
+      continue;
+    }
     if (safeBlock(dim, { x: a.x, y: a.y + 3, z: a.z })?.typeId !== PORTAL_ID) continue;
+    const isXAxis = safeBlock(dim, { x: a.x + 1, y: a.y + 3, z: a.z })?.typeId === PORTAL_ID;
     const cx = a.x + 0.5;
     const cy = a.y + 3.5;
     const cz = a.z + 0.5;
     const ang = vortexTick * 0.35;
     for (const s of [0, Math.PI]) {
       const r = 2.15;
+      const u = Math.cos(ang + s) * r;
+      const v = Math.sin(ang + s) * r;
+      const w = Math.sin(ang * 0.5 + s) * 0.35;
       try {
         dim.spawnParticle("meridian:marine_snow", {
-          x: cx + Math.cos(ang + s) * r,
-          y: cy + Math.sin(ang + s) * r,
-          z: cz + Math.sin(ang * 0.5 + s) * 0.35,
+          x: cx + (isXAxis ? u : w),
+          y: cy + v,
+          z: cz + (isXAxis ? w : u),
         });
       } catch (e) {}
     }
   }
+  if (dirty) saveSet(ALTARS_PROPERTY, ignitedAltars);
 }
 
 async function refreshPortal(player) {
@@ -509,18 +583,22 @@ export function initRitual() {
 
     world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
       const { block, player, itemStack } = event;
-      if (block.typeId === PEDESTAL_ID && itemStack?.typeId === CORE_ITEM) {
+      const heldId = itemStack?.typeId;
+      if (block.typeId === PEDESTAL_ID && (heldId === CORE_ITEM || heldId === CORE_MARKER)) {
         event.cancel = true;
-        if (event.isFirstEvent) system.run(() => slotCore(player, block));
+        if (event.isFirstEvent) system.run(() => slotCore(player, block, heldId));
         return;
       }
       if (block.typeId === ALTAR_ID && event.isFirstEvent) {
-        const useEcho = itemStack?.typeId === ECHO_SHARD_ID;
+        const useEcho = heldId === ECHO_SHARD_ID;
         if (!itemStack || useEcho) {
           event.cancel = true;
           const dim = block.dimension;
           const loc = block.location;
           system.run(() => { void tryIgnite(dim, loc, player, useEcho); });
+        } else if (heldId !== EGG_ID && !player.isSneaking) {
+          event.cancel = true;
+          system.run(() => tell(player, "§3[Spiral Abyss]§r §7Tap with an §fempty hand§7 (or §bEcho Shard§7 once attuned) to awaken — or place the §5Dragon Egg§7 on top."));
         }
         return;
       }
@@ -542,6 +620,42 @@ export function initRitual() {
       const below = event.block.below();
       if (below?.typeId === ALTAR_ID) {
         void tryIgnite(event.block.dimension, below.location, event.player, false);
+      }
+    });
+
+    world.afterEvents.playerBreakBlock.subscribe((event) => {
+      const brokenId = event.brokenBlockPermutation.type.id;
+      const dim = event.dimension;
+      const loc = event.block.location;
+
+      if (brokenId === CORE_MARKER) {
+        const k = keyOf(dim.id, loc.x, loc.y - 1, loc.z);
+        if (coreKeys.delete(k)) saveSet(CORES_PROPERTY, coreKeys);
+        return;
+      }
+      if (brokenId === PEDESTAL_ID) {
+        const k = keyOf(dim.id, loc.x, loc.y, loc.z);
+        if (coreKeys.delete(k)) saveSet(CORES_PROPERTY, coreKeys);
+      }
+      if (brokenId === ALTAR_ID) {
+        const k = keyOf(dim.id, loc.x, loc.y, loc.z);
+        clearPortalInteriorAt(dim, loc);
+        if (ignitedAltars.delete(k)) saveSet(ALTARS_PROPERTY, ignitedAltars);
+        return;
+      }
+      if (brokenId === FRAME_ID || brokenId === PEDESTAL_ID) {
+        let dirty = false;
+        for (const key of Array.from(ignitedAltars)) {
+          const a = parseKey(key);
+          if (a.dimensionId !== dim.id) continue;
+          if (Math.abs(a.x - loc.x) > 4 || Math.abs(a.z - loc.z) > 4 || loc.y < a.y || loc.y > a.y + 6) continue;
+          if (!detectSpiralGate(dim, a)) {
+            clearPortalInteriorAt(dim, a);
+            ignitedAltars.delete(key);
+            dirty = true;
+          }
+        }
+        if (dirty) saveSet(ALTARS_PROPERTY, ignitedAltars);
       }
     });
 

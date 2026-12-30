@@ -57,7 +57,10 @@ function loadGen() {
 
 function saveGen() {
   try {
-    world.setDynamicProperty(GENERATED_PROP, JSON.stringify(Array.from(generatedChunks)));
+    const raw = JSON.stringify(Array.from(generatedChunks));
+    if (raw.length <= 28000) {
+      world.setDynamicProperty(GENERATED_PROP, raw);
+    }
   } catch (e) {}
 }
 
@@ -67,6 +70,11 @@ function fillFlatChunk(dim, cx, cz) {
   const x0 = cx * 16;
   const z0 = cz * 16;
   try {
+    // Fast skip if this chunk was already generated past the 28 KB dynamic-property cap
+    if (dim.getBlock({ x: x0, y: -1, z: z0 })?.typeId === SOVEREIGN_FRAME_ID) {
+      generatedChunks.add(key);
+      return;
+    }
     // Unbreakable bedrock-style sovereign base beneath the infinite flat arena floor!
     dim.fillBlocks(new BlockVolume({ x: x0, y: -3, z: z0 }, { x: x0 + 15, y: -1, z: z0 + 15 }), SOVEREIGN_FRAME_ID);
     // Clean obsidian & slate infinite checkerboard battleground at Y=0
@@ -104,6 +112,8 @@ export async function ensureSovereignOriginBuilt(dim) {
     dim.fillBlocks(new BlockVolume({ x: -6, y: 0, z: -6 }, { x: 6, y: 0, z: 6 }), "minecraft:obsidian");
     dim.fillBlocks(new BlockVolume({ x: -4, y: 1, z: -10 }, { x: 4, y: 2, z: -6 }), SOVEREIGN_FRAME_ID);
     dim.fillBlocks(new BlockVolume({ x: -2, y: 3, z: -10 }, { x: 2, y: 8, z: -9 }), "minecraft:obsidian");
+    // Grounded sovereign pedestal supporting the Hollow Receptacle
+    dim.fillBlocks(new BlockVolume({ x: 0, y: 3, z: -8 }, { x: 0, y: 4, z: -8 }), SOVEREIGN_FRAME_ID);
     dim.getBlock({ x: 0, y: 5, z: -8 })?.setType("meridian:hollow_receptacle");
     for (const [tx, tz] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) {
       dim.fillBlocks(new BlockVolume({ x: tx, y: 1, z: tz }, { x: tx, y: 6, z: tz }), SOVEREIGN_FRAME_ID);
@@ -261,6 +271,7 @@ export function initSovereignRealm() {
       if (event.toDimension.id === SOVEREIGN_ID) {
         try {
           p.runCommand("fog @s remove meridian_abyss");
+          p.runCommand("fog @s remove " + FOG_KEY);
           p.runCommand("fog @s push meridian:sovereign_fog " + FOG_KEY);
         } catch (e) {}
       } else if (event.fromDimension.id === SOVEREIGN_ID) {
