@@ -94,8 +94,27 @@
                   { "binding_name": "#title_text" },
                   {
                     "binding_type": "view",
-                    "source_property_name": "(#title_text - 'CODEX::')",
+                    "source_property_name": "((#title_text - 'CODEX::') - '[PORTAL]')",
                     "target_property_name": "#text"
+                  }
+                ]
+              }
+            },
+            {
+              "portal_diagram_img": {
+                "type": "image",
+                "texture": "textures/ui/codex_portal_diagram",
+                "size": [ "100%", "100% - 22px" ],
+                "anchor_from": "bottom_middle",
+                "anchor_to": "bottom_middle",
+                "keep_ratio": true,
+                "layer": 14,
+                "bindings": [
+                  { "binding_name": "#title_text" },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[PORTAL]') = #title_text))",
+                    "target_property_name": "#visible"
                   }
                 ]
               }
@@ -109,7 +128,15 @@
                 "$scroll_size": [ 4, "100% - 4px" ],
                 "$scrolling_pane_size": [ "100% - 6px", "100%" ],
                 "$scrolling_pane_offset": [ 0, 0 ],
-                "$scrolling_content": "server_form.codex_body_content"
+                "$scrolling_content": "server_form.codex_body_content",
+                "bindings": [
+                  { "binding_name": "#title_text" },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "((#title_text - '[PORTAL]') = #title_text)",
+                    "target_property_name": "#visible"
+                  }
+                ]
               }
             }
           ]
@@ -133,7 +160,7 @@
                 "offset": [ 0, 1 ],
                 "color": [ 0.24, 0.16, 0.09 ],
                 "shadow": false,
-                "text": "Chapters & Page Turn"
+                "text": "Pages, Recipes & Icons"
               }
             },
             {
@@ -205,21 +232,83 @@
 
   "codex_page_button": {
     "type": "panel",
-    "size": [ "100%", 32 ],
+    "size": [ "100%", 30 ],
     "controls": [
       {
-        "action_btn@common_buttons.light_text_button": {
+        "row": {
+          "type": "stack_panel",
           "size": [ "100%", 26 ],
           "anchor_from": "center",
           "anchor_to": "center",
-          "$pressed_button_name": "button.form_button_click",
-          "$button_text": "#form_button_text",
-          "$button_text_binding_type": "collection",
-          "$button_text_grid_collection_name": "form_buttons",
-          "bindings": [
+          "orientation": "horizontal",
+          "controls": [
             {
-              "binding_type": "collection_details",
-              "binding_collection_name": "form_buttons"
+              "icon_slot": {
+                "type": "panel",
+                "size": [ 24, 24 ],
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_texture",
+                    "binding_name_override": "#texture",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#texture = '') or (#texture = 'loading')))",
+                    "target_property_name": "#visible"
+                  }
+                ],
+                "controls": [
+                  {
+                    "icon_image": {
+                      "type": "image",
+                      "size": [ 22, 22 ],
+                      "anchor_from": "center",
+                      "anchor_to": "center",
+                      "layer": 14,
+                      "bindings": [
+                        {
+                          "binding_name": "#form_button_texture",
+                          "binding_name_override": "#texture",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        },
+                        {
+                          "binding_name": "#form_button_texture_file_system",
+                          "binding_name_override": "#texture_file_system",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "spacer": {
+                "type": "panel",
+                "size": [ 2, "100%" ]
+              }
+            },
+            {
+              "action_btn@common_buttons.light_text_button": {
+                "size": [ "fill", 26 ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "$pressed_button_name": "button.form_button_click",
+                "$button_text": "#form_button_text",
+                "$button_text_binding_type": "collection",
+                "$button_text_grid_collection_name": "form_buttons",
+                "$button_text_max_size": [ "100% - 6px", 24 ],
+                "bindings": [
+                  {
+                    "binding_type": "collection_details",
+                    "binding_collection_name": "form_buttons"
+                  }
+                ]
+              }
             }
           ]
         }
