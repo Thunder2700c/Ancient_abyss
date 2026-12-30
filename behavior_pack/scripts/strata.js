@@ -255,7 +255,8 @@ export function registerProtectedCenter(x, z) {
   if (protectedCenters.some((entry) => entry.x === center.x && entry.z === center.z)) return;
   protectedCenters.push(center);
   try {
-    world.setDynamicProperty(PROTECTED_PROPERTY, JSON.stringify(protectedCenters));
+    const raw = JSON.stringify(protectedCenters);
+    if (raw.length <= 28000) world.setDynamicProperty(PROTECTED_PROPERTY, raw);
   } catch (error) {
     console.warn("[meridian] Could not save a protected terrain center: " + error);
   }
@@ -855,8 +856,11 @@ function* generateRiversAndWaterfalls(dimension, chunkX, chunkZ, biome) {
         // Seal floor directly underneath & retaining walls only where non-liquid!
         put(dimension, sx - 1, bedY - 1, sz - 1, sx + 1, bedY - 1, sz + 1, basinWall, originX, originZ);
         for (const [nx, nz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+          const rx = sx + nx;
+          const rz = sz + nz;
+          if (rx < originX || rx > originX + 15 || rz < originZ || rz > originZ + 15) continue;
           try {
-            const nb = dimension.getBlock({ x: sx + nx, y: waterY, z: sz + nz });
+            const nb = dimension.getBlock({ x: rx, y: waterY, z: rz });
             if (nb && nb.typeId !== liquid && nb.isAir) nb.setType(basinWall);
           } catch (e) {}
         }
@@ -1123,6 +1127,7 @@ function* buildInvertedCathedral(dimension, chunkX, chunkZ, biome) {
   yield;
   put(dimension, centerX - 1, lowerY, centerZ - 1, centerX + 1, anchorY - 9, centerZ + 1, "meridian:polished_slate");
   yield;
+  put(dimension, centerX, anchorY - 12, centerZ, centerX, anchorY - 10, centerZ, "meridian:obsidian_chain");
   put(dimension, centerX, anchorY - 13, centerZ, centerX, anchorY - 13, centerZ, "meridian:void_lantern");
   // Ruined Inverted Necropolis vault chest (PRD: rare Abyss Upgrade Templates & Resonant Cores!)
   try {

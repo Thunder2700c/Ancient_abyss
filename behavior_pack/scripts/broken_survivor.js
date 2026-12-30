@@ -80,12 +80,9 @@ function dist2(a, b) {
 }
 
 function getLives(entity) {
+  // Pure read-only: safe to call inside world.beforeEvents.entityHurt!
   const v = entity.getDynamicProperty(LIVES_PROP);
-  if (typeof v !== "number") {
-    entity.setDynamicProperty(LIVES_PROP, MAX_TOTEMS);
-    return MAX_TOTEMS;
-  }
-  return v;
+  return typeof v === "number" ? v : MAX_TOTEMS;
 }
 
 function setHeldItem(entity, slot, itemId) {
@@ -118,6 +115,11 @@ function ensureSurvivorLoadout(survivor) {
   const st = getState(survivor);
   if (!st.equippedOnce) {
     st.equippedOnce = true;
+    try {
+      if (typeof survivor.getDynamicProperty(LIVES_PROP) !== "number") {
+        survivor.setDynamicProperty(LIVES_PROP, MAX_TOTEMS);
+      }
+    } catch (e) {}
     const saved = survivor.getDynamicProperty(WEAPON_PROP);
     st.weapon = saved === "sword" ? "sword" : "axe";
     try { survivor.setDynamicProperty(WEAPON_PROP, st.weapon); } catch (e) {}
@@ -646,7 +648,7 @@ function doWhirlwindCleave(survivor, targets) {
       const dist = Math.hypot(dx, dz) || 1;
       if (dist <= 5.6 && Math.abs(p.location.y - loc.y) <= 3.0) {
         p.applyDamage(dmg, { cause: EntityDamageCause.entityAttack, damagingEntity: survivor });
-        p.applyKnockback({ x: (dx / dist) * 1.45, z: (dz / dist) * 1.45 }, 0.48);
+        p.applyKnockback({ x: (dx / dist) * 1.35, z: (dz / dist) * 1.35 }, 0.28);
         p.onScreenDisplay.setActionBar("§c[SWEEP] §6360° Cleave breaks the surround!");
       }
     }
@@ -798,9 +800,10 @@ function playPreFightMonologue(survivor, target, greetKey) {
             stayDuration: 60,
             fadeOutDuration: 15,
           });
-          introPlaying.delete(greetKey);
         }
-      } catch (e) {}
+      } catch (e) {} finally {
+        introPlaying.delete(greetKey);
+      }
     }, delay);
   }
 }
@@ -817,9 +820,15 @@ function updateSurvivor(survivor) {
   if (seenGen !== loopGen) {
     try { survivor.setDynamicProperty("meridian:survivor_reset_gen", loopGen); } catch (e) {}
     st.yielding = false;
+    st.parryUntil = 0;
+    st.parryHits = 0;
+    st.nextParry = tick + 60;
+    st.nextGap = tick + 90;
     st.gapsLeft = MAX_GAPS_PER_LIFE;
     st.threatMap.clear();
+    st.menuShownFor.clear();
     st.squadWarned = false;
+    try { survivor.setDynamicProperty("meridian:survivor_sealed", false); } catch (e) {}
     survivor.setDynamicProperty(LIVES_PROP, MAX_TOTEMS);
     try { survivor.setDynamicProperty("meridian:survivor_mode", "waiting"); } catch (e) {}
     if (health) health.setCurrentValue(health.effectiveMax);
@@ -1226,6 +1235,16 @@ export function initBrokenSurvivor() {
         system.run(() => {
           if (event.entity.isValid) ensureSurvivorLoadout(event.entity);
         });
+      }
+    });
+
+    world.afterEvents.playerLeave.subscribe((event) => {
+      const suffix = ":" + event.playerId;
+      for (const k of Array.from(greetedPlayers)) {
+        if (k.endsWith(suffix)) greetedPlayers.delete(k);
+      }
+      for (const k of Array.from(introPlaying)) {
+        if (k.endsWith(suffix)) introPlaying.delete(k);
       }
     });
 

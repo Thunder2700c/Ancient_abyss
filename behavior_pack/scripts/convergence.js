@@ -58,7 +58,15 @@ function pulseSinglePearl(player, pearlId) {
   let target;
   try {
     const mages = player.dimension.getEntities({ type: meta.mob, location: player.location, maxDistance: 160 });
-    if (mages.length > 0) target = { x: mages[0].location.x, z: mages[0].location.z, label: meta.label };
+    if (mages.length > 0) {
+      let best = mages[0];
+      let bestD = Math.hypot(best.location.x - player.location.x, best.location.z - player.location.z);
+      for (let i = 1; i < mages.length; i++) {
+        const d = Math.hypot(mages[i].location.x - player.location.x, mages[i].location.z - player.location.z);
+        if (d < bestD) { best = mages[i]; bestD = d; }
+      }
+      target = { x: best.location.x, z: best.location.z, label: meta.label };
+    }
   } catch (e) {}
 
   if (!target) {
@@ -92,8 +100,9 @@ function consumeConvergencePearl(player) {
     const held = eq?.getEquipment(EquipmentSlot.Mainhand);
     if (held?.typeId === CONVERGENCE_ID) {
       if (held.amount > 1) {
-        held.amount -= 1;
-        eq.setEquipment(EquipmentSlot.Mainhand, held);
+        const updated = held.clone();
+        updated.amount -= 1;
+        eq.setEquipment(EquipmentSlot.Mainhand, updated);
       } else {
         eq.setEquipment(EquipmentSlot.Mainhand, undefined);
       }
@@ -105,8 +114,9 @@ function consumeConvergencePearl(player) {
         const it = inv.getItem(i);
         if (it?.typeId === CONVERGENCE_ID) {
           if (it.amount > 1) {
-            it.amount -= 1;
-            inv.setItem(i, it);
+            const updated = it.clone();
+            updated.amount -= 1;
+            inv.setItem(i, updated);
           } else {
             inv.setItem(i, undefined);
           }
@@ -138,6 +148,12 @@ async function useConvergencePearl(player) {
 
     // Consume immediately so the pearl vanishes snappily on tap (refunded if anything fails!)
     consumed = consumeConvergencePearl(player);
+    let isCreative = false;
+    try { isCreative = player.getGameMode() === GameMode.Creative; } catch (e) {}
+    if (!consumed && !isCreative) {
+      try { player.sendMessage("§c[Convergence Pearl]§r §7Could not find the Convergence Pearl in your pack."); } catch (e) {}
+      return;
+    }
     try {
       player.dimension.spawnParticle("minecraft:sonic_explosion", {
         x: player.location.x,
@@ -149,6 +165,7 @@ async function useConvergencePearl(player) {
     } catch (e) {}
 
     await ensureThresholdBuilt(abyss);
+    if (!player.isValid) return;
     const camp = getShatteredThresholdLocation();
 
     player.addEffect("darkness", 45, { amplifier: 0, showParticles: false });

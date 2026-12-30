@@ -119,7 +119,10 @@ function loadPlatforms() {
 }
 
 function persistPlatforms() {
-  world.setDynamicProperty(PLATFORMS_PROPERTY, JSON.stringify(Array.from(builtPlatforms)));
+  try {
+    const raw = JSON.stringify(Array.from(builtPlatforms));
+    if (raw.length <= 28000) world.setDynamicProperty(PLATFORMS_PROPERTY, raw);
+  } catch (error) {}
 }
 
 async function withLoadedArea(dimension, x, z, task) {
@@ -286,34 +289,6 @@ function readReturnPoint(player) {
   }
 }
 
-function findAncientCityReturnSpot(dimension, x, z) {
-  // The PRD targets Y=-50 in the Overworld. Never teleport into solid blocks:
-  // search a small radius for a two-block air pocket with a solid floor.
-  for (let radius = 0; radius <= 2; radius++) {
-    for (let dx = -radius; dx <= radius; dx++) {
-      for (let dz = -radius; dz <= radius; dz++) {
-        if (Math.max(Math.abs(dx), Math.abs(dz)) !== radius) {
-          continue;
-        }
-        const bx = Math.floor(x) + dx;
-        const bz = Math.floor(z) + dz;
-        try {
-          const feet = dimension.getBlock({ x: bx, y: -50, z: bz });
-          const head = dimension.getBlock({ x: bx, y: -49, z: bz });
-          const floor = dimension.getBlock({ x: bx, y: -51, z: bz });
-          if (feet?.isAir && head?.isAir && floor && !floor.isAir &&
-              floor.typeId !== "minecraft:water" && floor.typeId !== "minecraft:lava") {
-            return { x: bx + 0.5, y: -50, z: bz + 0.5 };
-          }
-        } catch (error) {
-          // An unloaded or out-of-bounds candidate is skipped.
-        }
-      }
-    }
-  }
-  return undefined;
-}
-
 function lockTransit(player) {
   transitLocks.set(player.id, system.currentTick + TRANSIT_LOCK_TICKS);
   needsPortalExit.add(player.id);
@@ -321,6 +296,7 @@ function lockTransit(player) {
 
 // Runs the teleport with content-log evidence before, right after, and 20 ticks later.
 function performTeleport(player, destination, dimension, label) {
+  if (!player?.isValid) return false;
   console.warn("[meridian] " + label + ": teleporting " + player.name + " to " + dimension.id + " (" + fmt(destination) + ") BEFORE");
   player.teleport(destination, { dimension: dimension });
   console.warn("[meridian] " + label + ": teleport call returned. Player reports " + player.dimension.id + " (" + fmt(player.location) + ") AFTER");
@@ -379,6 +355,7 @@ export async function enterAbyss(player) {
       world.setDynamicProperty(canopyKey, true);
     }
 
+    if (!player.isValid) return false;
     player.setDynamicProperty(
       RETURN_PROPERTY,
       JSON.stringify({ d: player.dimension.id, x: origin.x, y: origin.y, z: origin.z, ax: cx + 0.5, az: cz + 0.5 })

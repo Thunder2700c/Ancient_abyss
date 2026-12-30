@@ -20,7 +20,7 @@
         "meridian:abyss_stone"
       ],
       "minecraft:light_emission": 10,
-      "minecraft:light_dampening": 15,
+      "minecraft:light_dampening": 0,
       "minecraft:geometry": "geometry.sculk_altar",
       "minecraft:material_instances": {
         "*": {

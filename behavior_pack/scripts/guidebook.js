@@ -29,7 +29,7 @@ export function openGuideMenu(player) {
   const form = new ActionFormData()
     .title("§5§lANCIENT ABYSS CODEX §8v2.4.0")
     .body("§7Your field guide to opening the gate, surviving the depths, and facing §4Him§7.")
-    .button("§b1. Opening the Portal\n§8Ready-made shrine & manual layout", "textures/blocks/sculk_altar_top")
+    .button("§b1. Opening the Portal\n§87×7 Spiral Ring & pedestals", "textures/blocks/sculk_altar_top")
     .button("§d2. Keys & Abyssalite Gear\n§8Dragon Egg, Null Cores & forging", "textures/items/null_core")
     .button("§63. Bosses & Factions\n§8Echo Dwellers, Duos & Herobrine", "textures/items/heart_of_herobrine")
     .button("§a4. Visuals & Commands\n§8Vibrant Visuals & helper commands", "textures/items/inverted_recall_sigil");
@@ -60,7 +60,7 @@ export function openGuideMenu(player) {
         player,
         "§d2. Keys & Abyssalite Gear",
         "§lPortal Keys§r\n" +
-          "• §5Dragon Egg:§r kill the Ender Dragon and keep the egg. It stays locked on the altar and is never consumed.\n" +
+          "• §5Dragon Egg:§r kill the Ender Dragon and keep the egg. Required on the §afirst ring only§r — it returns safely to your pack.\n" +
           "• §b4× Null Cores:§r looted from §eEnd City Ship§r treasure chests (and ruined vault chests in §3Inverted Cathedrals§r).\n" +
           "• §bEcho Shards:§r power Resonance Cocoons (spawn anchor), heal/trade with Echo Dwellers, and craft Void Lanterns.\n\n" +
           "§lAbyssalite Progression (Post-Netherite)§r\n" +
@@ -79,7 +79,7 @@ export function openGuideMenu(player) {
           "• §bFrost Siphon Mage & Frostbitten Warden§r — drops §bCryo Sigil Pearl§7.\n" +
           "• §5Rift Arcanist Mage & Singularity Warden§r — drops §5Void Sigil Pearl§7.\n" +
           "• §d3-Pearl Key:§r combine all 3 Sigil Pearls to craft a 1-time §dConvergence Pearl§r — use it to teleport right to §cThe Shattered Threshold§7! Tap any single pearl first for a compass bearing.\n" +
-          "• §cThe Broken Survivor §4[§kKaelen§r§4]§r — guards an unbreakable §6Sealstone Gate§7 beside a charged §bResonance Cocoon (4/4)§7. He won't strike first! Save your respawn, talk to him, and challenge him to ignite the §6Golden Gate§7.\n" +
+          "• §cThe Broken Survivor §4[§kKaelen§r§4]§r — guards an unbreakable §6Sealstone Gate§7 beside a charged §bResonance Cocoon (4/4)§7. He won't strike first! Save your respawn, talk to him, and challenge him to ignite the §6Sovereign Portal§7.\n" +
           "• §4Herobrine§r — §6The Sovereign Sanctum§r. He conquered the Abyss and severed its gates from the Overworld and Nether to trap the corruption below. §cDO NOT strike first§r in Adventure/Spectator for Specter's Clarity. In combat, §bAbyssalite weapons§r pierce his Glitch Barrier. If you fall, you awaken right back beside the Broken Survivor!\n" +
           "• §3Resonant Warden (Ally):§r build Sculk → Catalyst → Calibrated Sensor with two Sculk Sensors as arms, then tap with an Echo Shard. Follows, teleports, heals with Sculk Veins/Echo Shards, and pulses nearby hostiles (deliberately ignores player footsteps, chests & chimes instead of vanilla vibration AI).\n" +
           "• §eHeart Recovery:§r if Herobrine is dead and the sole Heart of Herobrine is ever lost, offer a §fNether Star§7 to the Hollow Receptacle to reforge the loop."
@@ -112,7 +112,10 @@ function giveCodexOnce(player) {
       const book = new ItemStack("minecraft:book", 1);
       book.nameTag = CODEX_NAME;
       book.setLore(["§7Right-click / use to open", "§8Or run /meridian:guide"]);
-      inv.addItem(book);
+      const leftover = inv.addItem(book);
+      if (leftover) {
+        try { player.dimension.spawnItem(leftover, player.location); } catch (e) {}
+      }
     }
     player.sendMessage(`§5[Guide]§r §7Added ${CODEX_NAME}§7 to your pack. Use it (or run §f/meridian:guide§7) for the ritual & boss guide.`);
   } catch (e) {}
@@ -149,7 +152,7 @@ export function initGuidebook() {
     // Catch players joining an existing world before codex existed
     system.runTimeout(() => {
       for (const p of world.getAllPlayers()) {
-        giveCodexOnce(p);
+        if (p?.isValid) giveCodexOnce(p);
       }
     }, 100);
 

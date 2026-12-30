@@ -201,7 +201,8 @@ function getFlags(player) {
 
 function saveFlags(player, flags) {
   try {
-    player.setDynamicProperty(STORY_PROP, JSON.stringify(Array.from(flags)));
+    const raw = JSON.stringify(Array.from(flags));
+    if (raw.length <= 28000) player.setDynamicProperty(STORY_PROP, raw);
   } catch (e) {}
 }
 
@@ -357,7 +358,7 @@ function scanStoryProgress() {
             });
           } else if (lm.kind === "herobrine") {
             playStorySequence(player, {
-              title: "§6§lTHE GOLDEN FOLD",
+              title: "§6§lTHE SOVEREIGN SANCTUM",
               subtitle: "§8\"He conquered the Abyss to keep the surface safe.\"",
               sound: "ambient.cave",
               pitch: 0.25,
@@ -414,6 +415,7 @@ export function initStoryDirector() {
       const to = event.toDimension.id;
       if (to === "minecraft:the_end" && markFlag(p, "dim_end")) {
         system.runTimeout(() => {
+          if (!p.isValid) return;
           playStorySequence(p, {
             title: "§5§lACT II: THE END",
             subtitle: "§7\"Slay the Dragon. Claim her Egg.\"",
@@ -426,6 +428,7 @@ export function initStoryDirector() {
         }, 30);
       } else if (to === ABYSS_ID && markFlag(p, "dim_abyss")) {
         system.runTimeout(() => {
+          if (!p.isValid) return;
           playStorySequence(p, {
             title: "§3§lACT III: THE ABYSS",
             subtitle: "§7\"No wind. No sky. No mercy.\"",

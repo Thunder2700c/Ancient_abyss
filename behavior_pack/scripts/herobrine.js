@@ -366,10 +366,13 @@ function punishKill(player) {
 
 function punishTp(player) {
   const dim = player.dimension;
-  const bosses = dim.getEntities({ type: HEROBRINE_ID });
+  let realBoss;
   try {
-    const dest = bosses.length > 0 && Math.random() < 0.65
-      ? { x: bosses[0].location.x + 1.5, y: bosses[0].location.y, z: bosses[0].location.z + 1.5 }
+    realBoss = dim.getEntities({ type: HEROBRINE_ID }).find((b) => !isClone(b));
+  } catch (e) {}
+  try {
+    const dest = realBoss && Math.random() < 0.65
+      ? { x: realBoss.location.x + 1.5, y: realBoss.location.y, z: realBoss.location.z + 1.5 }
       : {
           x: player.location.x,
           y: dim.id === "meridian:ancient_abyss" ? -62 : (dim.id === "meridian:sovereign_realm" ? -24 : player.location.y - 24),
@@ -391,9 +394,11 @@ function punishGive(player) {
       inv.setItem(slot, deadSculk);
       system.runTimeout(() => {
         try {
-          const cur = inv.getItem(slot);
+          if (!player.isValid) return;
+          const liveInv = player.getComponent(EntityComponentTypes.Inventory)?.container;
+          const cur = liveInv?.getItem(slot);
           if (cur?.typeId === "minecraft:sculk_vein" && cur.nameTag === "§8§kCorrupted Remnant") {
-            inv.setItem(slot, undefined);
+            liveInv.setItem(slot, undefined);
             player.playSound("random.fizz", { volume: 0.9, pitch: 0.5 });
           }
         } catch (e) {}
@@ -467,11 +472,12 @@ function spawnPhantomClones(boss, target) {
   const angles = [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5];
   for (const a of angles) {
     try {
-      const pos = {
-        x: target.location.x + Math.cos(a) * 5.5,
-        y: target.location.y + 1.5,
-        z: target.location.z + Math.sin(a) * 5.5,
-      };
+      const cx = target.location.x + Math.cos(a) * 5.5;
+      const cz = target.location.z + Math.sin(a) * 5.5;
+      let cy = target.location.y + 1.5;
+      const feet = dim.getBlock({ x: Math.floor(cx), y: Math.floor(cy), z: Math.floor(cz) });
+      if (feet && !feet.isAir) cy = target.location.y + 0.2;
+      const pos = { x: cx, y: cy, z: cz };
       const clone = dim.spawnEntity(HEROBRINE_ID, pos);
       clone.addTag(CLONE_TAG);
       cloneBornTick.set(clone.id, tick);
@@ -590,7 +596,7 @@ function updateBoss(boss) {
   });
   if (!target) {
     st.inCombat = false;
-    st.clonesSpawned = false;
+    st.sealedUntil = 0;
     cleanupClones(boss);
     setFlightMode(boss, st, false);
     setBossProps(boss, st);
@@ -738,6 +744,9 @@ function tickLoop() {
   }
   for (const k of bossState.keys()) {
     if (!live.has(k)) bossState.delete(k);
+  }
+  for (const cid of cloneBornTick.keys()) {
+    if (!live.has(cid)) cloneBornTick.delete(cid);
   }
 }
 
@@ -1000,6 +1009,10 @@ export function initHerobrine() {
           if (!isReload && h.currentValue < h.effectiveMax) h.setCurrentValue(h.effectiveMax);
         }
       });
+    });
+
+    world.afterEvents.playerLeave.subscribe((event) => {
+      observeTicks.delete(event.playerId);
     });
 
     system.runInterval(tickLoop, TICK_INTERVAL);
