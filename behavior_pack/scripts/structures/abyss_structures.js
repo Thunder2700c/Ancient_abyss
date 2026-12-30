@@ -20,7 +20,14 @@ import {
   CustomCommandStatus,
 } from "@minecraft/server";
 import { getAbyss, isInAbyss } from "../dimension.js";
-import { getSurfaceInfo, getWorldSeedHash, registerProtectedCenter, ensureTerrainAround } from "../strata.js";
+import {
+  getSurfaceInfo,
+  getWorldSeedHash,
+  registerProtectedCenter,
+  registerBuiltStructureBounds,
+  markAreaChunksKnown,
+  ensureTerrainAround,
+} from "../strata.js";
 import { registerVoidLantern } from "../void_lantern.js";
 import { setDwellerRole } from "../echo_dweller.js";
 import {
@@ -295,7 +302,17 @@ function registerAllLandmarkProtections() {
   for (const lm of getCoreLandmarks()) {
     if (lm.kind === "village" || lm.kind === "earth" || lm.kind === "cryo" || lm.kind === "void") {
       registerProtectedCenter(lm.x, lm.z);
+      if (builtIds.has(lm.id)) {
+        const half = lm.kind === "village" ? 26 : 16;
+        registerBuiltStructureBounds(lm.x, lm.z, half);
+        markAreaChunksKnown(lm.x, lm.z, half);
+      }
     }
+  }
+  for (const vc of builtVillages) {
+    registerProtectedCenter(vc.x, vc.z);
+    registerBuiltStructureBounds(vc.x, vc.z, 26);
+    markAreaChunksKnown(vc.x, vc.z, 26);
   }
 }
 
@@ -720,10 +737,10 @@ async function generateLandmark(dim, lm) {
   if (lm.kind === "herobrine") return ensureHollowThroneBuilt(dim);
 
   buildingIds.add(lm.id);
+  const half = lm.kind === "village" ? 26 : 16;
   registerProtectedCenter(lm.x, lm.z);
   try {
-    try { await ensureTerrainAround(dim, lm.x, lm.z, 2); } catch (e) {}
-    const half = lm.kind === "village" ? 26 : 16;
+    await ensureTerrainAround(dim, lm.x, lm.z, 2);
     await withArea(dim, lm.x, lm.z, half, async () => {
       const info = getSurfaceInfo(lm.x, lm.z);
       if (lm.kind === "village") buildEchoVillage(dim, lm.x, lm.z, info.floorY, info.ceilingY);
@@ -731,6 +748,8 @@ async function generateLandmark(dim, lm) {
       else if (lm.kind === "cryo") buildCryoCitadel(dim, lm.x, lm.z, info.floorY);
       else if (lm.kind === "void") buildVoidCitadel(dim, lm.x, lm.z, info.floorY);
     });
+    registerBuiltStructureBounds(lm.x, lm.z, half);
+    markAreaChunksKnown(lm.x, lm.z, half);
     markBuilt(lm.id, lm.kind === "village" ? { x: lm.x, z: lm.z } : undefined);
     for (const p of dim.getPlayers({ location: { x: lm.x, y: 0, z: lm.z }, maxDistance: 72 })) {
       try { p.onScreenDisplay.setActionBar(`${lm.titleColor}✦ Discovered: ${lm.label}`); } catch (e) {}
@@ -757,7 +776,11 @@ function scanStructures() {
       const candidates = nearestV ? [...core, nearestV] : core;
       for (const lm of candidates) {
         if (builtIds.has(lm.id) || buildingIds.has(lm.id)) continue;
-        if (Math.hypot(lm.x - loc.x, lm.z - loc.z) <= TRIGGER_DISTANCE) {
+        const dist = Math.hypot(lm.x - loc.x, lm.z - loc.z);
+        if (dist <= TRIGGER_DISTANCE + 48) {
+          registerProtectedCenter(lm.x, lm.z);
+        }
+        if (dist <= TRIGGER_DISTANCE) {
           void generateLandmark(abyss, lm);
         }
       }
@@ -783,7 +806,7 @@ export function registerStructureCommands(customCommandRegistry) {
         const px = player.location.x;
         const pz = player.location.z;
         const anchor = getAbyssSpawnAnchor();
-        player.sendMessage("§3=== Ancient Abyss Landmarks (v2.7.1 · Spawn: " + anchor.x + ", " + anchor.z + ") ===");
+        player.sendMessage("§3=== Ancient Abyss Landmarks (v2.7.2 · Spawn: " + anchor.x + ", " + anchor.z + ") ===");
         const nearestV = getNearestVillageSite(px, pz);
         const list = nearestV ? [...getCoreLandmarks(), nearestV] : getCoreLandmarks();
         for (const lm of list) {

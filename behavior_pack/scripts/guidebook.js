@@ -189,7 +189,7 @@ export function openGuideMenu(player) {
   if (!player?.isValid) return;
   playPageTurn(player);
   const form = new ActionFormData()
-    .title(`${BOOK_MARKER}Ancient Abyss Codex §8v2.7.1`)
+    .title(`${BOOK_MARKER}Ancient Abyss Codex §8v2.7.2`)
     .body(
       "Welcome, traveler.\n\n" +
       "This field tome covers the Spiral Abyss Ring, Abyssalite forging, calculated multi-noise biomes, Echo Dwellers, the Tri-Citadels, Boss Trophy Auras, and Herobrine.\n\n" +

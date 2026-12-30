@@ -10,10 +10,10 @@ export function* generatePetrifiedNecropolisFloor(dimension, chunkX, chunkZ, ctx
 
   yield* buildBlendedBaseChunk(dimension, chunkX, chunkZ, "petrified_necropolis", (sx, sz) => {
     const ruin = fractalNoise(sx, sz, 20, 240, 3);
-    const n = hash01(sx, sz, 241);
-    if (ruin > 0.66) return n < 0.48 ? "minecraft:deepslate_bricks" : "meridian:chiseled_abyssal_bricks";
-    if (ruin > 0.54) return n < 0.45 ? "minecraft:cracked_deepslate_bricks" : "minecraft:mossy_stone_bricks";
-    if (n < 0.14) return "minecraft:cobblestone";
+    const patch = fractalNoise(sx, sz, 14, 241, 2);
+    if (ruin > 0.66) return patch < 0.48 ? "minecraft:deepslate_bricks" : "meridian:chiseled_abyssal_bricks";
+    if (ruin > 0.54) return patch < 0.45 ? "minecraft:cracked_deepslate_bricks" : "minecraft:mossy_stone_bricks";
+    if (patch < 0.24) return "minecraft:cobblestone";
     return "meridian:polished_slate";
   });
 

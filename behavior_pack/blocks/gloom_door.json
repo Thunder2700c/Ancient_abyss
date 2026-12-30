@@ -72,9 +72,7 @@
       "minecraft:tags": [
         "minecraft:is_axe_item_destructible"
       ],
-      "minecraft:custom_components": [
-        "meridian:gloom_door_interact"
-      ],
+      "meridian:gloom_door_interact": {},
       "minecraft:light_dampening": 0,
       "minecraft:map_color": "#3B2F4A"
     },

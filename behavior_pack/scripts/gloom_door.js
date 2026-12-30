@@ -1,5 +1,5 @@
 // behavior_pack/scripts/gloom_door.js
-// Upgraded to Bedrock 1.26 Block Custom Component v2 (meridian:gloom_door_interact).
+// Bedrock 1.26 Block Custom Component v2 (meridian:gloom_door_interact).
 // Handles BOTH native block.getParts() AND a safe y+1 / y-1 sibling fallback so
 // doors placed by scripts, older worlds, or multi-block edges always open & close cleanly.
 
@@ -9,24 +9,33 @@ const DOOR_ID = "meridian:gloom_door";
 const OPEN_STATE = "meridian:door_open";
 
 function collectDoorParts(block) {
+  const seen = new Set();
+  const out = [];
+  const push = (b) => {
+    if (!b || b.typeId !== DOOR_ID) return;
+    const key = `${b.location.x},${b.location.y},${b.location.z}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(b);
+  };
+
   try {
     const parts = block.getParts?.();
     if (Array.isArray(parts) && parts.length > 0) {
-      return parts.filter((p) => p && p.typeId === DOOR_ID);
+      for (const p of parts) push(p);
     }
   } catch (e) {}
 
-  // Fallback for doors placed without multi_block link metadata
-  const found = [block];
+  // Always check y+1 / y-1 fallback for doors placed without multi_block link metadata
+  push(block);
   const dim = block.dimension;
   const { x, y, z } = block.location;
   for (const dy of [1, -1]) {
     try {
-      const nb = dim.getBlock({ x, y: y + dy, z });
-      if (nb && nb.typeId === DOOR_ID) found.push(nb);
+      push(dim.getBlock({ x, y: y + dy, z }));
     } catch (e) {}
   }
-  return found;
+  return out;
 }
 
 function toggleGloomDoor(block) {
@@ -40,7 +49,10 @@ function toggleGloomDoor(block) {
     try {
       part.setPermutation(part.permutation.withState(OPEN_STATE, nextOpen));
       changed += 1;
-    } catch (e) {}
+    } catch (e) {
+      console.warn("[meridian] Failed to toggle gloom_door at " +
+        `${part.location.x},${part.location.y},${part.location.z}: ` + e);
+    }
   }
 
   if (changed > 0) {

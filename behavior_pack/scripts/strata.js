@@ -56,6 +56,7 @@ const V2_MARKER_OFFSET = { x: 15, y: -64, z: 15 };
 const BLOCK_FALLBACKS = {};
 
 const protectedCenters = [];
+const builtStructureBounds = [];
 const knownChunks = new Set();
 const pending = new Map();
 const queue = [];
@@ -326,6 +327,33 @@ function isProtected(x, z) {
   });
 }
 
+export function registerBuiltStructureBounds(cx, cz, half) {
+  const bx = Math.floor(cx);
+  const bz = Math.floor(cz);
+  const bh = Math.max(1, Math.floor(half));
+  if (builtStructureBounds.some((b) => b.x === bx && b.z === bz)) return;
+  builtStructureBounds.push({ x: bx, z: bz, half: bh });
+}
+
+export function markAreaChunksKnown(cx, cz, half) {
+  const minCx = Math.floor((cx - half) / 16);
+  const maxCx = Math.floor((cx + half) / 16);
+  const minCz = Math.floor((cz - half) / 16);
+  const maxCz = Math.floor((cz + half) / 16);
+  for (let gx = minCx; gx <= maxCx; gx++) {
+    for (let gz = minCz; gz <= maxCz; gz++) {
+      rememberChunk(getChunkKey(gx, gz));
+    }
+  }
+}
+
+function isInBuiltStructure(x, z) {
+  for (const b of builtStructureBounds) {
+    if (Math.abs(x - b.x) <= b.half && Math.abs(z - b.z) <= b.half) return true;
+  }
+  return false;
+}
+
 function put(dimension, x1, y1, z1, x2, y2, z2, id, ox, oz) {
   if (!id) return;
   let fx = Math.min(x1, x2);
@@ -436,20 +464,25 @@ function makeChunkContext(heights, chunkOx, chunkOz) {
         yield;
       }
 
-      // Emit crisp 1x1 terrain surface with Z run-length span batching + border biome dithering!
+      // Emit crisp 1x1 terrain surface with Z run-length span batching + smooth biome-border patches!
+      // Skip columns inside already-built villages/citadels so terrain can NEVER overwrite their floors.
       const underBase = Math.max(HADAL_MIN_Y, minH - 2);
       for (let lx = 0; lx < 16; lx++) {
         const wx = ox + lx;
         let lz = 0;
         while (lz < 16) {
           const wz = oz + lz;
+          if (isInBuiltStructure(wx, wz)) {
+            lz += 1;
+            continue;
+          }
           const sy = heights[lx * 16 + lz];
           let mat = surfaceMatFn(wx, wz, sy);
 
-          // Soft organic biome-border surface dither so transitions never show a straight line
+          // Organic low-frequency biome-border blending (zero single-block confetti speckles!)
           const blend = sampleBiomeBlend(wx, wz, hash01);
           if (blend.weights[primaryBiome] < 0.85) {
-            const pick = hash01(wx, wz, 290);
+            const pick = fractalNoise(wx, wz, 14, 290, 2);
             let acc = 0;
             for (const bId of ["abyssal_garden", "shattered_shelf", "sulfuric_caldera", "petrified_necropolis"]) {
               acc += blend.weights[bId];
@@ -462,11 +495,13 @@ function makeChunkContext(heights, chunkOx, chunkOz) {
 
           let endZ = lz;
           while (endZ + 1 < 16) {
+            const nextWz = oz + endZ + 1;
+            if (isInBuiltStructure(wx, nextWz)) break;
             const ny = heights[lx * 16 + endZ + 1];
             if (ny !== sy) break;
-            const nBlend = sampleBiomeBlend(wx, oz + endZ + 1, hash01);
+            const nBlend = sampleBiomeBlend(wx, nextWz, hash01);
             if (nBlend.weights[primaryBiome] < 0.85) break;
-            if (surfaceMatFn(wx, oz + endZ + 1, ny) !== mat) break;
+            if (surfaceMatFn(wx, nextWz, ny) !== mat) break;
             endZ += 1;
           }
 
@@ -707,7 +742,18 @@ function* generateSurfaceCaveMouth(dimension, chunkX, chunkZ, biome, centerX, ce
     const localDepth = localSurfaceY - caveY;
     if (localDepth < 4) continue;
     const y = Math.floor(localSurfaceY - localDepth * t);
-    put(dimension, x - radius, y, z - radius, x + radius, y, z + radius, "minecraft:air");
+    // Circular/oval opening instead of harsh square box cuts!
+    const r2 = radius * radius + 0.5;
+    for (let dx = -radius; dx <= radius; dx++) {
+      for (let dz = -radius; dz <= radius; dz++) {
+        if (dx * dx + dz * dz > r2) continue;
+        const px = x + dx;
+        const pz = z + dz;
+        if (px < originX || px > originX + 15 || pz < originZ || pz > originZ + 15) continue;
+        if (isProtected(px, pz) || isInBuiltStructure(px, pz)) continue;
+        put(dimension, px, y, pz, px, y, pz, "minecraft:air", originX, originZ);
+      }
+    }
     yield;
   }
 }
@@ -859,7 +905,7 @@ const CARVABLE_RIVER_TERRAIN = new Set([
   "minecraft:blue_ice",
   "minecraft:moss_block",
   "minecraft:moss_carpet",
-  "minecraft:rooted_dirt",
+  "minecraft:dirt_with_roots",
   "minecraft:mud",
   "minecraft:sculk",
   "minecraft:blackstone",
@@ -908,13 +954,23 @@ function* generateRiversAndWaterfalls(dimension, chunkX, chunkZ, biome) {
         const waterY = lowestRim + RIVER_WATER_LEVEL_OFFSET;
         const bedY = Math.max(WORLD_MIN_Y + 5, waterY - 1);
         const liquid = biome === "sulfuric_caldera" ? "minecraft:lava" : "minecraft:water";
+        // Terraced river cross-section: outer rim slopes gently down instead of sheer vertical box walls!
+        const innerThreshold = RIVER_CHANNEL_THRESHOLD * 0.72;
+        if (field >= innerThreshold) {
+          const bankY = Math.min(hC, waterY + 1);
+          if (hC > bankY) {
+            put(dimension, sx, bankY + 1, sz, sx, hC + 2, sz, "minecraft:air", originX, originZ);
+            put(dimension, sx, bankY, sz, sx, bankY, sz, bankMat, originX, originZ);
+          }
+          continue;
+        }
         // Seal floor directly underneath & retaining walls only on non-river bank edges!
         put(dimension, sx - 1, bedY - 1, sz - 1, sx + 1, bedY - 1, sz + 1, basinWall, originX, originZ);
         for (const [nx, nz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
           const rx = sx + nx;
           const rz = sz + nz;
           if (rx < originX || rx > originX + 15 || rz < originZ || rz > originZ + 15) continue;
-          if (riverFieldAt(rx, rz) < RIVER_CHANNEL_THRESHOLD) continue;
+          if (riverFieldAt(rx, rz) < innerThreshold) continue;
           try {
             const nb = dimension.getBlock({ x: rx, y: waterY, z: rz });
             if (nb && nb.typeId !== liquid && nb.isAir) nb.setType(basinWall);
@@ -1474,6 +1530,6 @@ export function initStrata() {
     loadWorldSeed();
     loadProtected();
     system.runInterval(scanPlayers, SCAN_INTERVAL_TICKS);
-    console.info("[meridian] Calculated Depths terrain generator ready (v2.7.1). World seed hash: " + worldSeed);
+    console.info("[meridian] Calculated Depths terrain generator ready (v2.7.2). World seed hash: " + worldSeed);
   });
 }

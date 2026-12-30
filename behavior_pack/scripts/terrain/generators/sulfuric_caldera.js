@@ -11,11 +11,11 @@ export function* generateSulfuricCalderaFloor(dimension, chunkX, chunkZ, ctx) {
   yield* buildBlendedBaseChunk(dimension, chunkX, chunkZ, "sulfuric_caldera", (sx, sz) => {
     const heat = fractalNoise(sx, sz, 24, 230, 3);
     const fissure = ridgeNoise(sx, sz, 32, 231);
-    const n = hash01(sx, sz, 232);
-    if (fissure > 0.88 && heat > 0.45) return n < 0.35 ? "meridian:gloomstone" : "minecraft:magma";
+    const patch = fractalNoise(sx, sz, 16, 232, 2);
+    if (fissure > 0.88 && heat > 0.45) return patch < 0.35 ? "meridian:gloomstone" : "minecraft:magma";
     if (heat > 0.68) return "minecraft:blackstone";
-    if (n < 0.14) return "minecraft:basalt";
-    if (n > 0.90) return "minecraft:obsidian";
+    if (patch < 0.26) return "minecraft:basalt";
+    if (patch > 0.78) return "minecraft:obsidian";
     return "meridian:sulfuric_basalt";
   });
 

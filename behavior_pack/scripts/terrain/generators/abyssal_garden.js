@@ -14,10 +14,10 @@ export function* generateAbyssalGardenFloor(dimension, chunkX, chunkZ, ctx) {
     const patch = fractalNoise(sx, sz, 22, 40, 3);
     const n = hash01(sx, sz, 41);
     if (patch > 0.68) return "minecraft:moss_block";
-    if (patch > 0.56 && n < 0.45) return "minecraft:rooted_dirt";
-    if (patch < 0.28 && n < 0.55) return "minecraft:mud";
-    if (patch < 0.22 && n > 0.72) return "minecraft:sculk";
-    return n > 0.86 ? "meridian:fractured_slate" : "meridian:abyssal_silt";
+    if (patch > 0.54) return "minecraft:dirt_with_roots";
+    if (patch < 0.28) return n < 0.22 ? "minecraft:sculk" : "minecraft:mud";
+    if (fractalNoise(sx, sz, 14, 42, 2) > 0.72) return "meridian:fractured_slate";
+    return "meridian:abyssal_silt";
   });
 
   // Rich ground flora & undergrowth (1x1 organic scatter!)
@@ -34,7 +34,7 @@ export function* generateAbyssalGardenFloor(dimension, chunkX, chunkZ, ctx) {
       let groundId;
       try { groundId = dimension.getBlock({ x: sx, y: sy, z: sz })?.typeId; } catch (e) {}
       if (!groundId || groundId === "minecraft:water" || groundId === "minecraft:lava") continue;
-      const canHoldAzalea = groundId === "minecraft:moss_block" || groundId === "minecraft:rooted_dirt" || groundId === "minecraft:mud" || groundId === "meridian:abyssal_silt";
+      const canHoldAzalea = groundId === "minecraft:moss_block" || groundId === "minecraft:dirt_with_roots" || groundId === "minecraft:mud" || groundId === "meridian:abyssal_silt";
       let flora;
       if (ecology > 0.54) {
         flora = r < 0.03 ? (canHoldAzalea ? "minecraft:flowering_azalea" : "meridian:glow_polyps")
