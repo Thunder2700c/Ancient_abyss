@@ -31,6 +31,7 @@ import {
 } from "../sovereign_realm.js";
 
 export const SURVIVOR_ARENA_CENTER = { x: 6000, y: 10, z: 6000 };
+export const RETURN_PEDESTAL_POS = { x: 6000, y: 11, z: 6025 };
 
 const BUILT_PROP = "meridian:built_structures_v3";
 const VILLAGE_LIST_PROP = "meridian:village_centers_v3";
@@ -570,13 +571,45 @@ function buildVoidCitadel(dim, cx, cz, floorY) {
 export async function ensureThresholdBuilt(dim) {
   loadBuilt();
   const id = "shattered_threshold";
-  if (builtIds.has(id) || buildingIds.has(id)) return;
-  buildingIds.add(id);
   const { x: cx, y, z: cz } = SURVIVOR_ARENA_CENTER;
+  if (builtIds.has(id)) {
+    // Upgrade legacy v2.x already-built Iron Arenas with unbreakable Sealstone outer shell + Return Pedestal!
+    if (!buildingIds.has(id)) {
+      buildingIds.add(id);
+      try {
+        await withArea(dim, cx, cz, 33, async () => {
+          fillSafe(dim, cx - 31, y - 3, cz - 31, cx + 31, y - 1, cz + 31, SOVEREIGN_FRAME_ID);
+          for (const dz of [-31, 31]) {
+            fillSafe(dim, cx - 31, y, cz + dz, cx + 31, y + 15, cz + dz, SOVEREIGN_FRAME_ID);
+          }
+          for (const dx of [-31, 31]) {
+            fillSafe(dim, cx + dx, y, cz - 31, cx + dx, y + 15, cz + 31, SOVEREIGN_FRAME_ID);
+          }
+          fillSafe(dim, cx - 31, y + 15, cz - 31, cx + 31, y + 15, cz + 31, SOVEREIGN_FRAME_ID);
+          setSingle(dim, RETURN_PEDESTAL_POS.x, RETURN_PEDESTAL_POS.y, RETURN_PEDESTAL_POS.z, "minecraft:lodestone");
+          setSingle(dim, RETURN_PEDESTAL_POS.x, RETURN_PEDESTAL_POS.y + 1, RETURN_PEDESTAL_POS.z, "minecraft:soul_lantern");
+        });
+      } catch (e) {} finally {
+        buildingIds.delete(id);
+      }
+    }
+    return;
+  }
+  if (buildingIds.has(id)) return;
+  buildingIds.add(id);
   try {
-    await withArea(dim, cx, cz, 32, async () => {
-      // Solid 60x60 IRON BLOCK fortress (NO wooden planks, NO external mobs!)
-      fillSafe(dim, cx - 30, y - 2, cz - 30, cx + 30, y, cz + 30, "minecraft:iron_block");
+    await withArea(dim, cx, cz, 33, async () => {
+      // Unbreakable Sovereign Sealstone OUTER shell around the 60x60 Iron Arena so nobody can mine into void!
+      fillSafe(dim, cx - 31, y - 3, cz - 31, cx + 31, y - 1, cz + 31, SOVEREIGN_FRAME_ID);
+      for (const dz of [-31, 31]) {
+        fillSafe(dim, cx - 31, y, cz + dz, cx + 31, y + 15, cz + dz, SOVEREIGN_FRAME_ID);
+      }
+      for (const dx of [-31, 31]) {
+        fillSafe(dim, cx + dx, y, cz - 31, cx + dx, y + 15, cz + 31, SOVEREIGN_FRAME_ID);
+      }
+      fillSafe(dim, cx - 31, y + 15, cz - 31, cx + 31, y + 15, cz + 31, SOVEREIGN_FRAME_ID);
+      // Solid 60x60 IRON BLOCK interior fortress (NO wooden planks, NO external mobs!)
+      fillSafe(dim, cx - 30, y, cz - 30, cx + 30, y, cz + 30, "minecraft:iron_block");
       fillSafe(dim, cx - 30, y + 1, cz - 30, cx + 30, y + 18, cz + 30, "minecraft:air");
       // Accent ring & steel dueling circle
       fillSafe(dim, cx - 22, y, cz - 22, cx + 22, y, cz + 22, "minecraft:polished_deepslate");
@@ -614,6 +647,11 @@ export async function ensureThresholdBuilt(dim) {
         world.setDynamicProperty(`cocoon_charges_${dim.id}_${cocoon.x}_${cocoon.y}_${cocoon.z}`, 4);
       } catch (e) {}
       setSingle(dim, cx + 5, y + 1, cz + 18, "minecraft:smithing_table");
+      // Glowing south-wall Lodestone Return Pedestal (returns you to your saved position even without the item!)
+      setSingle(dim, RETURN_PEDESTAL_POS.x, RETURN_PEDESTAL_POS.y, RETURN_PEDESTAL_POS.z, "minecraft:lodestone");
+      setSingle(dim, RETURN_PEDESTAL_POS.x, RETURN_PEDESTAL_POS.y + 1, RETURN_PEDESTAL_POS.z, "minecraft:soul_lantern");
+      setSingle(dim, RETURN_PEDESTAL_POS.x - 1, RETURN_PEDESTAL_POS.y, RETURN_PEDESTAL_POS.z, SOVEREIGN_FRAME_ID);
+      setSingle(dim, RETURN_PEDESTAL_POS.x + 1, RETURN_PEDESTAL_POS.y, RETURN_PEDESTAL_POS.z, SOVEREIGN_FRAME_ID);
       placeChest(dim, cx + 7, y + 1, cz + 18, [
         ["minecraft:golden_apple", 6],
         ["minecraft:shield", 1],
@@ -745,7 +783,7 @@ export function registerStructureCommands(customCommandRegistry) {
         const px = player.location.x;
         const pz = player.location.z;
         const anchor = getAbyssSpawnAnchor();
-        player.sendMessage("§3=== Ancient Abyss Landmarks (v2.7.0 · Spawn: " + anchor.x + ", " + anchor.z + ") ===");
+        player.sendMessage("§3=== Ancient Abyss Landmarks (v2.7.1 · Spawn: " + anchor.x + ", " + anchor.z + ") ===");
         const nearestV = getNearestVillageSite(px, pz);
         const list = nearestV ? [...getCoreLandmarks(), nearestV] : getCoreLandmarks();
         for (const lm of list) {

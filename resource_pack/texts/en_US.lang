@@ -122,6 +122,7 @@ item.meridian:tectonic_pearl.name=Tectonic Sigil Pearl
 item.meridian:frost_pearl.name=Cryo Sigil Pearl
 item.meridian:void_pearl.name=Void Sigil Pearl
 item.meridian:convergence_pearl.name=Convergence Pearl
+item.meridian:threshold_return_seal.name=Threshold Return Seal
 tile.meridian:broken_aegis_block.name=Broken Aegis Trophy
 tile.meridian:herobrine_trophy.name=Crown of the Null
 tile.meridian:sovereign_frame.name=Sovereign Sealstone

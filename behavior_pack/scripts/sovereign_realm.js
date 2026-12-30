@@ -152,19 +152,7 @@ export async function enterSovereignRealm(player) {
       return;
     }
 
-    // Guarantee respawn point inside the Broken Survivor's Iron Arena in the Abyss if player dies!
-    const abyss = getAbyss();
-    if (abyss && !player.getDynamicProperty("active_cocoon_key")) {
-      try {
-        player.setSpawnPoint({
-          dimension: abyss,
-          x: SURVIVOR_ARENA_CENTER.x,
-          y: SURVIVOR_ARENA_CENTER.y + 1,
-          z: SURVIVOR_ARENA_CENTER.z + 18,
-        });
-      } catch (e) {}
-    }
-
+    // Respawns are controlled ONLY by the 4/4 Resonance Cocoon (never permanently hijack Overworld spawn!).
     await ensureSovereignOriginBuilt(dim);
     needsExit.add(player.id);
     player.teleport(
@@ -258,6 +246,22 @@ function pollGoldenPortals() {
         void leaveSovereignRealm(p);
       } else if (p.dimension.id === ABYSS_ID) {
         void enterSovereignRealm(p);
+      }
+    } catch (e) {}
+  }
+  // Void Safety Catch for the isolated 60x60 Iron Arena (6000, 10, 6000) in legacy v2.x worlds!
+  for (const p of world.getAllPlayers()) {
+    try {
+      if (p.dimension.id !== ABYSS_ID) continue;
+      if (p.location.y >= -5) continue;
+      if (Math.hypot(p.location.x - SURVIVOR_ARENA_CENTER.x, p.location.z - SURVIVOR_ARENA_CENTER.z) <= 130) {
+        p.clearVelocity();
+        p.addEffect("resistance", 60, { amplifier: 4, showParticles: false });
+        p.teleport(
+          { x: SURVIVOR_ARENA_CENTER.x + 0.5, y: SURVIVOR_ARENA_CENTER.y + 1, z: SURVIVOR_ARENA_CENTER.z + 18.5 },
+          { dimension: p.dimension, facingLocation: { x: SURVIVOR_ARENA_CENTER.x + 0.5, y: SURVIVOR_ARENA_CENTER.y + 2, z: SURVIVOR_ARENA_CENTER.z } }
+        );
+        p.onScreenDisplay.setActionBar("§3[Arena Ward]§r §7Spatial seal caught you above the void!");
       }
     } catch (e) {}
   }

@@ -121,9 +121,12 @@ const CHAPTERS = [
       "Compass Pulse:\n" +
       "Tap any single Sigil Pearl to send a particle bearing toward the nearest matching Mage or Citadel.\n\n" +
       "Convergence Pearl:\n" +
-      "Combine all 3 Sigil Pearls at a Crafting Table to craft a 1-time Convergence Pearl — use it to warp directly to The Iron Threshold (60×60 arena)!",
+      "Combine all 3 Sigil Pearls at a Crafting Table to forge a reusable Convergence Pearl — warps you to The Iron Threshold (60×60 unbreakable-shelled arena) and saves your return spot!\n\n" +
+      "Threshold Return Seal:\n" +
+      "Granted upon arriving at the Iron Threshold (plus a south-wall Lodestone Return Pedestal). Use it anytime to return to your saved position to re-gear between boss waves. Both seals drop on death if keepInventory is off, and dissolve when the Heart of Herobrine resets the Abyss.",
     gallery: [
-      ["Convergence Pearl\n§8Warps to Iron Threshold", "textures/items/convergence_pearl"],
+      ["Convergence Pearl\n§8Reusable Threshold key", "textures/items/convergence_pearl"],
+      ["Threshold Return Seal\n§8Return to saved spot", "textures/items/threshold_return_seal"],
       ["Tectonic Pearl\n§8Earth Citadel drop", "textures/items/tectonic_pearl"],
       ["Cryo Pearl\n§8Cryo Citadel drop", "textures/items/frost_pearl"],
       ["Void Pearl\n§8Void Citadel drop", "textures/items/void_pearl"],
@@ -186,7 +189,7 @@ export function openGuideMenu(player) {
   if (!player?.isValid) return;
   playPageTurn(player);
   const form = new ActionFormData()
-    .title(`${BOOK_MARKER}Ancient Abyss Codex §8v2.7.0`)
+    .title(`${BOOK_MARKER}Ancient Abyss Codex §8v2.7.1`)
     .body(
       "Welcome, traveler.\n\n" +
       "This field tome covers the Spiral Abyss Ring, Abyssalite forging, calculated multi-noise biomes, Echo Dwellers, the Tri-Citadels, Boss Trophy Auras, and Herobrine.\n\n" +

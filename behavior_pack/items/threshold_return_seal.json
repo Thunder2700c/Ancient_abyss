@@ -1,0 +1,27 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:item": {
+    "description": {
+      "identifier": "meridian:threshold_return_seal",
+      "menu_category": {
+        "category": "items",
+        "group": "meridian:itemGroup.name.abyss_items"
+      }
+    },
+    "components": {
+      "minecraft:icon": "threshold_return_seal",
+      "minecraft:max_stack_size": 1,
+      "minecraft:hover_text_color": "aqua",
+      "minecraft:glint": true,
+      "minecraft:hand_equipped": true,
+      "minecraft:use_modifiers": {
+        "use_duration": 0.1,
+        "movement_modifier": 1.0
+      },
+      "minecraft:cooldown": {
+        "category": "meridian_return_seal",
+        "duration": 1.0
+      }
+    }
+  }
+}

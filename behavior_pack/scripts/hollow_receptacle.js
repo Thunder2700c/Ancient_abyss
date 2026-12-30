@@ -12,6 +12,7 @@
 import { world, system, EquipmentSlot, GameMode, BlockVolume } from "@minecraft/server";
 import { SOVEREIGN_ID } from "./sovereign_realm.js";
 import { clearTrackedCages } from "./herobrine.js";
+import { clearPlayerRaidKeysAndSpawn } from "./convergence.js";
 import { getAbyss } from "./dimension.js";
 import { SURVIVOR_ARENA_CENTER } from "./structures/abyss_structures.js";
 
@@ -162,6 +163,26 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
       const nextGen = (Number(world.getDynamicProperty("meridian:loop_generation")) || 0) + 1;
       world.setDynamicProperty("meridian:loop_generation", nextGen);
 
+      // Clear ALL Abyss Resonance Cocoon anchors/charges (re-seed only the fresh Iron Arena starter cocoon!)
+      try {
+        for (const propId of world.getDynamicPropertyIds()) {
+          if (propId.startsWith("cocoon_charges_meridian:ancient_abyss_") || propId.startsWith("meridian:threshold_return_")) {
+            world.setDynamicProperty(propId, undefined);
+          }
+        }
+        const arenaCocoonKey = `cocoon_charges_meridian:ancient_abyss_${SURVIVOR_ARENA_CENTER.x - 5}_${SURVIVOR_ARENA_CENTER.y + 1}_${SURVIVOR_ARENA_CENTER.z + 18}`;
+        world.setDynamicProperty(arenaCocoonKey, 4);
+      } catch (e) {}
+
+      // Remove Convergence Pearl & Return Seal + clear Abyss spawn anchors for all online players!
+      // (Offline players auto-sync via meridian:loop_generation on next join!)
+      try {
+        for (const pl of world.getAllPlayers()) {
+          clearPlayerRaidKeysAndSpawn(pl);
+          try { pl.setDynamicProperty("meridian:cleared_loop_gen", nextGen); } catch (e) {}
+        }
+      } catch (e) {}
+
       try {
         const abyss = getAbyss();
         if (abyss) {
@@ -173,13 +194,23 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
         }
       } catch (e) {}
 
-      // Scoped ejection: ONLY eject players inside Sovereign Sanctum (or within 48m elsewhere!)
+      // Return ALL players inside Sovereign Sanctum OR the Iron Arena straight to Overworld spawn!
       system.runTimeout(() => {
+        const overworld = world.getDimension("minecraft:overworld");
+        const owSpawn = getDefaultOverworldSpawn(overworld);
         let targets = [];
         try {
-          targets = dim.id === SOVEREIGN_ID
-            ? dim.getPlayers()
-            : dim.getPlayers({ location: center, maxDistance: SCOPED_EJECT_RADIUS });
+          if (dim.id === SOVEREIGN_ID) {
+            targets = [...dim.getPlayers()];
+          } else {
+            targets = [...dim.getPlayers({ location: center, maxDistance: SCOPED_EJECT_RADIUS })];
+          }
+          const abyss = getAbyss();
+          if (abyss) {
+            for (const ap of abyss.getPlayers({ location: SURVIVOR_ARENA_CENTER, maxDistance: 96 })) {
+              if (!targets.some((t) => t.id === ap.id)) targets.push(ap);
+            }
+          }
         } catch (e) {}
 
         for (const p of targets) {
@@ -187,18 +218,10 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
             p.addEffect("blindness", 60, { amplifier: 0, showParticles: false });
             p.addEffect("darkness", 100, { amplifier: 0, showParticles: false });
             p.playSound("respawn_anchor.deplete", { volume: 2.0, pitch: 0.6 });
-
-            const spawn = p.getSpawnPoint();
-            if (spawn) {
-              p.teleport(
-                { x: spawn.x, y: spawn.y, z: spawn.z },
-                { dimension: spawn.dimension, checkForBlocks: false }
-              );
-            } else {
-              const overworld = world.getDimension("minecraft:overworld");
-              p.teleport(getDefaultOverworldSpawn(overworld), { dimension: overworld, checkForBlocks: false });
-            }
-            p.sendMessage("§4[Temporal Ejection]§r §7Reality snaps shut, returning you to your anchor!");
+            try { p.runCommand("fog @s remove meridian_sovereign"); } catch (e) {}
+            try { p.runCommand("fog @s remove meridian_abyss"); } catch (e) {}
+            p.teleport(owSpawn, { dimension: overworld, checkForBlocks: false });
+            p.sendMessage("§4[Loop Reset]§r §7All Abyss anchors, Convergence Pearls & Return Seals dissolved. Returned to the Overworld!");
           } catch (e) {}
         }
       }, 30);

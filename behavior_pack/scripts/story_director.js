@@ -134,7 +134,7 @@ const MATERIAL_BEATS = [
     sound: "block.amethyst_block.chime",
     pitch: 1.25,
     lines: [
-      [0, "§b[Quest]§r §7You claimed the §bCryo Sigil Pearl§7! Combine Tectonic, Cryo & Void Pearls into a 1-time §dConvergence Pearl§7."],
+      [0, "§b[Quest]§r §7You claimed the §bCryo Sigil Pearl§7! Combine Tectonic, Cryo & Void Pearls into a reusable §dConvergence Pearl§7."],
     ],
   },
   {
@@ -154,11 +154,11 @@ const MATERIAL_BEATS = [
     item: "meridian:convergence_pearl",
     minCount: 1,
     title: "§d§lCONVERGENCE PEARL",
-    subtitle: "§7One use — straight to the Threshold.",
+    subtitle: "§7Reusable multi-wave Threshold key.",
     sound: "mob.warden.heartbeat",
     pitch: 0.8,
     lines: [
-      [0, "§d[Final Key]§r §7Tap your §dConvergence Pearl§7 when ready! It warps you to §cThe Shattered Threshold§7 beside a charged §bResonance Cocoon (4/4)§7 and §cThe Broken Survivor§7."],
+      [0, "§d[Raid Key]§r §7Tap your §dConvergence Pearl§7 to warp to §cThe Iron Threshold§7 (saves your return spot!). Use the §bReturn Seal§7 or south-wall §eLodestone Pedestal§7 anytime to re-gear between waves."],
     ],
   },
   {
