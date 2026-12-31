@@ -8,7 +8,7 @@
       "air": {
         "fog_start": 64,
         "fog_end": 240,
-        "fog_color": "#2a2344",
+        "fog_color": "#2a2042",
         "render_distance_type": "fixed"
       },
       "water": {
@@ -39,7 +39,7 @@
     "volumetric": {
       "density": {
         "air": {
-          "max_density": 0.0018,
+          "max_density": 0.003,
           "zero_density_height": 180.0,
           "max_density_height": 32.0
         },
@@ -51,9 +51,9 @@
       "media_coefficients": {
         "air": {
           "scattering": [
-            0.00032,
-            0.00026,
-            0.00048
+            0.0005,
+            0.0004,
+            0.0006
           ],
           "absorption": [
             0.012,
