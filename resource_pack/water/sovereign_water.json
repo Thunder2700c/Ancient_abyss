@@ -14,6 +14,17 @@
       "frame_length": 0.035,
       "power": 4
     },
+    "waves": {
+      "enabled": true,
+      "depth": 0.45,
+      "frequency": 0.04,
+      "speed": 1.8,
+      "pull": 0.35,
+      "mix": 0.45,
+      "octaves": 8,
+      "frequency_scaling": 1.9,
+      "direction_increment": 42.0
+    },
     "biome_water_color_contribution": 0.55
   }
 }

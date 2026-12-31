@@ -1,5 +1,5 @@
 {
-  "format_version": "1.16.100",
+  "format_version": "1.21.90",
   "minecraft:fog_settings": {
     "description": {
       "identifier": "meridian:heaven_herobrine_fog"
@@ -72,6 +72,14 @@
             0.1,
             0.05
           ]
+        }
+      },
+      "henyey_greenstein_g": {
+        "air": {
+          "henyey_greenstein_g": 0.9
+        },
+        "water": {
+          "henyey_greenstein_g": 0.68
         }
       }
     }
