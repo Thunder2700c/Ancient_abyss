@@ -1,0 +1,8 @@
+{
+  "format_version": "1.21.30",
+  "minecraft:texture_set": {
+    "color": "herobrine",
+    "normal": "herobrine_normal",
+    "metalness_emissive_roughness_subsurface": "herobrine_mers"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "format_version": "1.21.30",
+  "minecraft:texture_set": {
+    "color": "void_pearl",
+    "normal": "void_pearl_normal",
+    "metalness_emissive_roughness_subsurface": "void_pearl_mers"
+  }
+}

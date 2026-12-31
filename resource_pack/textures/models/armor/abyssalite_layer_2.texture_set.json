@@ -1,0 +1,8 @@
+{
+  "format_version": "1.21.30",
+  "minecraft:texture_set": {
+    "color": "abyssalite_layer_2",
+    "normal": "abyssalite_layer_2_normal",
+    "metalness_emissive_roughness_subsurface": "abyssalite_layer_2_mers"
+  }
+}

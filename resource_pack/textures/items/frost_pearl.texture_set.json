@@ -1,0 +1,8 @@
+{
+  "format_version": "1.21.30",
+  "minecraft:texture_set": {
+    "color": "frost_pearl",
+    "normal": "frost_pearl_normal",
+    "metalness_emissive_roughness_subsurface": "frost_pearl_mers"
+  }
+}

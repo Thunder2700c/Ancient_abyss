@@ -1,0 +1,8 @@
+{
+  "format_version": "1.21.30",
+  "minecraft:texture_set": {
+    "color": "resonant_core",
+    "normal": "resonant_core_normal",
+    "metalness_emissive_roughness_subsurface": "resonant_core_mers"
+  }
+}

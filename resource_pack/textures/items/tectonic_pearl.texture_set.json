@@ -1,0 +1,8 @@
+{
+  "format_version": "1.21.30",
+  "minecraft:texture_set": {
+    "color": "tectonic_pearl",
+    "normal": "tectonic_pearl_normal",
+    "metalness_emissive_roughness_subsurface": "tectonic_pearl_mers"
+  }
+}

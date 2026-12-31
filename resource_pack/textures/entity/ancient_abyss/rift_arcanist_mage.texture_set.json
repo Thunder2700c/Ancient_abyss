@@ -1,0 +1,8 @@
+{
+  "format_version": "1.21.30",
+  "minecraft:texture_set": {
+    "color": "rift_arcanist_mage",
+    "normal": "rift_arcanist_mage_normal",
+    "metalness_emissive_roughness_subsurface": "rift_arcanist_mage_mers"
+  }
+}

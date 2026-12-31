@@ -1,0 +1,8 @@
+{
+  "format_version": "1.21.30",
+  "minecraft:texture_set": {
+    "color": "inverted_recall_sigil",
+    "normal": "inverted_recall_sigil_normal",
+    "metalness_emissive_roughness_subsurface": "inverted_recall_sigil_mers"
+  }
+}

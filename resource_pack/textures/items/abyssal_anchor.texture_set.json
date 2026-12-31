@@ -1,0 +1,8 @@
+{
+  "format_version": "1.21.30",
+  "minecraft:texture_set": {
+    "color": "abyssal_anchor",
+    "normal": "abyssal_anchor_normal",
+    "metalness_emissive_roughness_subsurface": "abyssal_anchor_mers"
+  }
+}

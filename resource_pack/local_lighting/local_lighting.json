@@ -2,164 +2,120 @@
   "format_version": "1.21.120",
   "minecraft:local_light_settings": {
     "minecraft:torch": {
-      "light_color": [
-        255,
-        178,
-        96
-      ],
+      "light_color": "#ffb258",
       "light_type": "point_light"
     },
     "minecraft:lantern": {
-      "light_color": [
-        255,
-        190,
-        108
-      ],
+      "light_color": "#ffbe68",
       "light_type": "point_light"
     },
     "minecraft:soul_torch": {
-      "light_color": [
-        72,
-        224,
-        255
-      ],
+      "light_color": "#46e4ff",
       "light_type": "point_light"
     },
     "minecraft:soul_lantern": {
-      "light_color": [
-        82,
-        232,
-        255
-      ],
+      "light_color": "#52ecff",
       "light_type": "point_light"
     },
     "minecraft:sea_lantern": {
-      "light_color": [
-        132,
-        240,
-        245
-      ],
-      "light_type": "static_light"
+      "light_color": "#88f4ff",
+      "light_type": "point_light"
     },
     "minecraft:glowstone": {
-      "light_color": [
-        255,
-        212,
-        134
-      ],
+      "light_color": "#ffd27e",
       "light_type": "point_light"
     },
     "minecraft:amethyst_cluster": {
-      "light_color": [
-        182,
-        104,
-        255
-      ],
-      "light_type": "static_light"
+      "light_color": "#c06cff",
+      "light_type": "point_light"
+    },
+    "minecraft:crying_obsidian": {
+      "light_color": "#9442ff",
+      "light_type": "point_light"
     },
     "meridian:void_lantern": {
-      "light_color": [
-        92,
-        218,
-        255
-      ],
+      "light_color": "#52e4ff",
+      "light_type": "point_light"
+    },
+    "meridian:gloomstone": {
+      "light_color": "#42dcd8",
       "light_type": "point_light"
     },
     "meridian:null_core_block": {
-      "light_color": [
-        118,
-        176,
-        255
-      ],
+      "light_color": "#6cbaff",
       "light_type": "point_light"
     },
     "meridian:glow_polyps": {
-      "light_color": [
-        64,
-        236,
-        216
-      ],
-      "light_type": "static_light"
+      "light_color": "#38f0d8",
+      "light_type": "point_light"
     },
     "meridian:tendril_coral": {
-      "light_color": [
-        168,
-        102,
-        255
-      ],
-      "light_type": "static_light"
+      "light_color": "#b462ff",
+      "light_type": "point_light"
     },
     "meridian:hollow_receptacle": {
-      "light_color": [
-        162,
-        68,
-        255
-      ],
+      "light_color": "#a844ff",
       "light_type": "point_light"
     },
     "meridian:resonance_cocoon": {
-      "light_color": [
-        58,
-        224,
-        245
-      ],
+      "light_color": "#38e8ff",
+      "light_type": "point_light"
+    },
+    "meridian:resonance_ward": {
+      "light_color": "#46d8c8",
       "light_type": "point_light"
     },
     "meridian:abyssal_portal": {
-      "light_color": [
-        110,
-        178,
-        255
-      ],
-      "light_type": "static_light"
+      "light_color": "#8866ff",
+      "light_type": "point_light"
     },
     "meridian:sulfuric_basalt": {
-      "light_color": [
-        255,
-        166,
-        64
-      ],
-      "light_type": "static_light"
+      "light_color": "#ff9e38",
+      "light_type": "point_light"
     },
     "meridian:harmonic_pylon": {
-      "light_color": [
-        86,
-        238,
-        255
-      ],
+      "light_color": "#4cf2ff",
+      "light_type": "point_light"
+    },
+    "meridian:sculk_altar": {
+      "light_color": "#32d4c8",
+      "light_type": "point_light"
+    },
+    "meridian:raw_abyssal_silt_ore": {
+      "light_color": "#4ad4ff",
       "light_type": "point_light"
     },
     "meridian:broken_aegis_block": {
-      "light_color": [
-        92,
-        224,
-        255
-      ],
+      "light_color": "#3ee6ff",
       "light_type": "point_light"
     },
     "meridian:herobrine_trophy": {
-      "light_color": [
-        255,
-        62,
-        62
-      ],
+      "light_color": "#ff3c28",
       "light_type": "point_light"
     },
     "meridian:sovereign_portal": {
-      "light_color": [
-        255,
-        204,
-        72
-      ],
-      "light_type": "static_light"
+      "light_color": "#ffca46",
+      "light_type": "point_light"
     },
     "meridian:sovereign_frame": {
-      "light_color": [
-        224,
-        168,
-        52
-      ],
-      "light_type": "static_light"
+      "light_color": "#e8a836",
+      "light_type": "point_light"
+    },
+    "meridian:abyssalite_ore_garden": {
+      "light_color": "#48d8ff",
+      "light_type": "point_light"
+    },
+    "meridian:abyssalite_ore_shelf": {
+      "light_color": "#48d8ff",
+      "light_type": "point_light"
+    },
+    "meridian:abyssalite_ore_caldera": {
+      "light_color": "#48d8ff",
+      "light_type": "point_light"
+    },
+    "meridian:abyssalite_ore_necropolis": {
+      "light_color": "#48d8ff",
+      "light_type": "point_light"
     }
   }
 }

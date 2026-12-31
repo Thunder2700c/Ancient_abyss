@@ -1,0 +1,8 @@
+{
+  "format_version": "1.21.30",
+  "minecraft:texture_set": {
+    "color": "abyss_upgrade_smithing_template",
+    "normal": "abyss_upgrade_smithing_template_normal",
+    "metalness_emissive_roughness_subsurface": "abyss_upgrade_smithing_template_mers"
+  }
+}

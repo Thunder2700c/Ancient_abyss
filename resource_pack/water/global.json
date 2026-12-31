@@ -5,15 +5,15 @@
       "identifier": "minecraft:default_water"
     },
     "particle_concentrations": {
-      "cdom": 0.28,
-      "chlorophyll": 0.42,
-      "suspended_sediment": 0.18
+      "cdom": 0.22,
+      "chlorophyll": 0.36,
+      "suspended_sediment": 0.14
     },
     "caustics": {
       "enabled": true,
-      "frame_length": 0.05,
-      "power": 2
+      "frame_length": 0.045,
+      "power": 3
     },
-    "biome_water_color_contribution": 0.35
+    "biome_water_color_contribution": 0.42
   }
 }

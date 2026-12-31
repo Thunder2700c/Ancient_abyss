@@ -1,0 +1,8 @@
+{
+  "format_version": "1.21.30",
+  "minecraft:texture_set": {
+    "color": "frost_siphon_mage",
+    "normal": "frost_siphon_mage_normal",
+    "metalness_emissive_roughness_subsurface": "frost_siphon_mage_mers"
+  }
+}
