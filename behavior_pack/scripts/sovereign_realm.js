@@ -183,7 +183,10 @@ export async function leaveSovereignRealm(player) {
     const abyss = getAbyss();
     if (!abyss) return;
     needsExit.add(player.id);
-    try { player.runCommand("fog @s remove " + FOG_KEY); } catch (e) {}
+    try {
+      player.runCommand("fog @s remove " + FOG_KEY);
+      player.runCommand("fog @s remove meridian_heaven_fog");
+    } catch (e) {}
     player.teleport(
       { x: SURVIVOR_ARENA_CENTER.x + 0.5, y: SURVIVOR_ARENA_CENTER.y + 1, z: SURVIVOR_ARENA_CENTER.z - 22 },
       { dimension: abyss, facingLocation: { x: SURVIVOR_ARENA_CENTER.x + 0.5, y: SURVIVOR_ARENA_CENTER.y + 2, z: SURVIVOR_ARENA_CENTER.z } }
@@ -299,7 +302,10 @@ export function initSovereignRealm() {
           p.runCommand("fog @s push meridian:sovereign_fog " + FOG_KEY);
         } catch (e) {}
       } else if (event.fromDimension.id === SOVEREIGN_ID) {
-        try { p.runCommand("fog @s remove " + FOG_KEY); } catch (e) {}
+        try {
+          p.runCommand("fog @s remove " + FOG_KEY);
+          p.runCommand("fog @s remove meridian_heaven_fog");
+        } catch (e) {}
       }
     });
     world.afterEvents.playerLeave.subscribe((event) => {

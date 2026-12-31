@@ -219,6 +219,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
             p.addEffect("darkness", 100, { amplifier: 0, showParticles: false });
             p.playSound("respawn_anchor.deplete", { volume: 2.0, pitch: 0.6 });
             try { p.runCommand("fog @s remove meridian_sovereign"); } catch (e) {}
+            try { p.runCommand("fog @s remove meridian_heaven_fog"); } catch (e) {}
             try { p.runCommand("fog @s remove meridian_abyss"); } catch (e) {}
             p.teleport(owSpawn, { dimension: overworld, checkForBlocks: false });
             p.sendMessage("§4[Loop Reset]§r §7All Abyss anchors, Convergence Pearls & Return Seals dissolved. Returned to the Overworld!");

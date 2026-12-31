@@ -29,6 +29,7 @@ import { initConvergence } from "./convergence.js";
 import { initLivingAbyss } from "./living_abyss.js";
 import { initCutscenes } from "./cutscenes.js";
 import { initSovereignRealm } from "./sovereign_realm.js";
+import { initHeavenLightingController } from "./heaven_lighting_controller.js";
 import { initAbyssalAnchor } from "./abyssal_anchor.js";
 import { initTrophyAuras } from "./trophy_auras.js";
 
@@ -77,5 +78,6 @@ initConvergence();
 initLivingAbyss();
 initCutscenes();
 initSovereignRealm();
+initHeavenLightingController();
 initAbyssalAnchor();
 initTrophyAuras();

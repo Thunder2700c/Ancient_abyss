@@ -264,6 +264,7 @@ export async function useThresholdReturnSeal(player) {
     player.addEffect("resistance", 80, { amplifier: 4, showParticles: false });
     player.clearVelocity();
     try { player.runCommand("fog @s remove meridian_sovereign"); } catch (e) {}
+    try { player.runCommand("fog @s remove meridian_heaven_fog"); } catch (e) {}
     player.teleport(destPos, { dimension: destDim, checkForBlocks: false });
     player.playSound("mob.endermen.portal", { volume: 1.0, pitch: 1.1 });
     player.playSound("block.amethyst_block.chime", { volume: 0.9, pitch: 1.3 });

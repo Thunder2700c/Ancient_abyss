@@ -1,0 +1,79 @@
+{
+  "format_version": "1.16.100",
+  "minecraft:fog_settings": {
+    "description": {
+      "identifier": "meridian:heaven_herobrine_fog"
+    },
+    "distance": {
+      "air": {
+        "fog_start": 22,
+        "fog_end": 96,
+        "fog_color": "#382a68",
+        "render_distance_type": "fixed"
+      },
+      "water": {
+        "fog_start": 0,
+        "fog_end": 18,
+        "fog_color": "#1a143e",
+        "render_distance_type": "fixed"
+      },
+      "weather": {
+        "fog_start": 16,
+        "fog_end": 74,
+        "fog_color": "#4f3a84",
+        "render_distance_type": "fixed"
+      },
+      "lava": {
+        "fog_start": 0,
+        "fog_end": 6,
+        "fog_color": "#6e1c04",
+        "render_distance_type": "fixed"
+      },
+      "lava_resistance": {
+        "fog_start": 2,
+        "fog_end": 8,
+        "fog_color": "#6e1c04",
+        "render_distance_type": "fixed"
+      }
+    },
+    "volumetric": {
+      "density": {
+        "air": {
+          "max_density": 0.036,
+          "zero_density_height": 240.0,
+          "max_density_height": 2.0
+        },
+        "water": {
+          "max_density": 0.2,
+          "uniform": true
+        }
+      },
+      "media_coefficients": {
+        "air": {
+          "scattering": [
+            0.014,
+            0.012,
+            0.011
+          ],
+          "absorption": [
+            0.008,
+            0.007,
+            0.015
+          ]
+        },
+        "water": {
+          "scattering": [
+            0.005,
+            0.005,
+            0.014
+          ],
+          "absorption": [
+            0.13,
+            0.1,
+            0.05
+          ]
+        }
+      }
+    }
+  }
+}
