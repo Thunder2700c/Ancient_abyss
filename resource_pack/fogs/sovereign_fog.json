@@ -1,26 +1,26 @@
 {
-  "format_version": "1.21.90",
+  "format_version": "1.16.100",
   "minecraft:fog_settings": {
     "description": {
       "identifier": "meridian:sovereign_fog"
     },
     "distance": {
       "air": {
-        "fog_start": 30,
-        "fog_end": 112,
-        "fog_color": "#26204c",
+        "fog_start": 38,
+        "fog_end": 120,
+        "fog_color": "#1b1636",
         "render_distance_type": "fixed"
       },
       "water": {
         "fog_start": 0,
         "fog_end": 22,
-        "fog_color": "#161436",
+        "fog_color": "#12102a",
         "render_distance_type": "fixed"
       },
       "weather": {
-        "fog_start": 24,
-        "fog_end": 92,
-        "fog_color": "#382c64",
+        "fog_start": 28,
+        "fog_end": 96,
+        "fog_color": "#241d46",
         "render_distance_type": "fixed"
       },
       "lava": {
@@ -39,47 +39,39 @@
     "volumetric": {
       "density": {
         "air": {
-          "max_density": 0.022,
-          "zero_density_height": 220.0,
-          "max_density_height": 8.0
+          "max_density": 0.008,
+          "zero_density_height": 180.0,
+          "max_density_height": 24.0
         },
         "water": {
-          "max_density": 0.18,
+          "max_density": 0.16,
           "uniform": true
         }
       },
       "media_coefficients": {
         "air": {
           "scattering": [
-            0.0085,
-            0.0076,
-            0.0068
+            0.0014,
+            0.0012,
+            0.0018
           ],
           "absorption": [
-            0.006,
-            0.0055,
-            0.011
+            0.008,
+            0.008,
+            0.01
           ]
         },
         "water": {
           "scattering": [
-            0.004,
-            0.0045,
-            0.012
+            0.003,
+            0.0035,
+            0.009
           ],
           "absorption": [
             0.12,
             0.1,
             0.06
           ]
-        }
-      },
-      "henyey_greenstein_g": {
-        "air": {
-          "henyey_greenstein_g": 0.84
-        },
-        "water": {
-          "henyey_greenstein_g": 0.65
         }
       }
     }

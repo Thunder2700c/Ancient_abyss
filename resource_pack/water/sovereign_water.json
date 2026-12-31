@@ -16,7 +16,7 @@
     },
     "waves": {
       "enabled": true,
-      "depth": 0.45,
+      "depth": 0.3,
       "frequency": 0.04,
       "speed": 1.8,
       "pull": 0.35,
