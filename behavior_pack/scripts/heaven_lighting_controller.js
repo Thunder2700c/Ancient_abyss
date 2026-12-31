@@ -37,6 +37,8 @@ const PARTICLE_CLOCK = "meridian:heaven_clock_ring";
 const PARTICLE_PULSE = "meridian:heaven_singularity_pulse";
 const PARTICLE_PILLAR = "meridian:heaven_pillar_beam";
 const PARTICLE_TRAIL = "meridian:herobrine_ascension_trail";
+const PARTICLE_NEBULA = "meridian:heaven_nebula_ring";
+const PARTICLE_BABYLON = "meridian:babylon_ripple";
 
 // Corner beacon coordinates matching ensureSovereignOriginBuilt() in sovereign_realm.js
 const DAIS_PILLARS = [
@@ -61,8 +63,9 @@ const PHASE_TIME_STEP = [0, 20, 118, 290]; // base ticks added per 4-tick cycle
 const PHASE_STREAK_EVERY = [20, 14, 8, 4]; // cycles (×4 ticks)
 const PHASE_STRIKE_EVERY = [72, 48, 22, 11]; // cycles (×4 ticks)
 const PHASE_CLOCK_TICK_EVERY = [0, 12, 6, 3]; // cycles (×4 ticks)
-const PHASE_HALO_EVERY = [8, 8, 8, 6]; // cycles (×4 ticks)
+const PHASE_HALO_EVERY = [10, 10, 10, 8]; // cycles (×4 ticks)
 const PHASE_PILLAR_EVERY = [12, 10, 7, 5]; // cycles (×4 ticks)
+const PHASE_BABYLON_EVERY = [14, 10, 7, 5]; // cycles (×4 ticks)
 
 let heartbeatCount = 0;
 let savedTimeOfDay = null;
@@ -268,10 +271,26 @@ function spawnDaisPillars(dim) {
 
 function spawnOverheadClock(dim, phase) {
   try {
-    // Rotating golden astronomical clock ring high above the Sovereign Dais
-    dim.spawnParticle(PARTICLE_CLOCK, { x: 0.5, y: clampY(dim, 20.0), z: 0.5 });
+    // Rotating cosmic nebula vortex framing the ornate golden astronomical clock high above the Dais
+    dim.spawnParticle(PARTICLE_NEBULA, { x: 0.5, y: clampY(dim, 22.0), z: 0.5 });
+    dim.spawnParticle(PARTICLE_CLOCK, { x: 0.5, y: clampY(dim, 20.5), z: 0.5 });
     if (phase >= 2) {
-      dim.spawnParticle(PARTICLE_CLOCK, { x: 0.5, y: clampY(dim, 23.0), z: 0.5 });
+      dim.spawnParticle(PARTICLE_CLOCK, { x: 0.5, y: clampY(dim, 24.0), z: 0.5 });
+    }
+  } catch (e) {}
+}
+
+function spawnBabylonPortals(dim, bossLoc, phase) {
+  try {
+    // Floating golden Gate of Babylon summoning portals flanking Herobrine!
+    const count = phase >= 3 ? 4 : phase >= 2 ? 3 : 2;
+    const radius = phase >= 2 ? 4.2 : 3.4;
+    for (let i = 0; i < count; i++) {
+      const angle = (i * Math.PI * 2) / count + heartbeatCount * 0.17;
+      const px = bossLoc.x + Math.cos(angle) * radius;
+      const pz = bossLoc.z + Math.sin(angle) * radius;
+      const py = clampY(dim, bossLoc.y + 2.4 + (i % 2) * 1.1);
+      dim.spawnParticle(PARTICLE_BABYLON, { x: px, y: py, z: pz });
     }
   } catch (e) {}
 }
@@ -383,13 +402,19 @@ function updateHeavenLighting() {
       if (phase > daisHighestPhase) daisHighestPhase = phase;
     }
 
-    // Ascension trail & astronomical clock halo on real Herobrine (or player when preview-tagged)
-    if (phase >= 1) {
-      if (realBoss?.isValid && !seenBossIds.has(realBoss.id)) {
-        seenBossIds.add(realBoss.id);
+    // Ascension trail, Gate of Babylon portals & astronomical clock halo on real Herobrine
+    if (realBoss?.isValid && !seenBossIds.has(realBoss.id)) {
+      seenBossIds.add(realBoss.id);
+      if (heartbeatCount % (PHASE_BABYLON_EVERY[phase] ?? 14) === 0) {
+        spawnBabylonPortals(realBoss.dimension, realBoss.location, phase);
+      }
+      if (phase >= 1) {
         spawnBossHaloAndTrail(realBoss.dimension, realBoss.location, phase);
-      } else if (!realBoss && manualPhase >= 2) {
-        spawnBossHaloAndTrail(player.dimension, player.location, phase);
+      }
+    } else if (!realBoss && manualPhase >= 2) {
+      spawnBossHaloAndTrail(player.dimension, player.location, phase);
+      if (heartbeatCount % (PHASE_BABYLON_EVERY[phase] ?? 7) === 0) {
+        spawnBabylonPortals(player.dimension, player.location, phase);
       }
     }
 

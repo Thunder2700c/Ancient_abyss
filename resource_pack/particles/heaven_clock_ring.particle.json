@@ -4,7 +4,7 @@
     "description": {
       "identifier": "meridian:heaven_clock_ring",
       "basic_render_parameters": {
-        "material": "particles_add",
+        "material": "particles_blend",
         "texture": "textures/particle/heaven_clock"
       }
     },
@@ -13,7 +13,7 @@
         "num_particles": 1
       },
       "minecraft:emitter_lifetime_once": {
-        "active_time": 1.6
+        "active_time": 2.4
       },
       "minecraft:emitter_shape_point": {
         "offset": [
@@ -23,29 +23,29 @@
         ]
       },
       "minecraft:particle_lifetime_expression": {
-        "max_lifetime": 1.55
+        "max_lifetime": 2.3
       },
       "minecraft:particle_initial_speed": 0.0,
       "minecraft:particle_initial_spin": {
         "rotation": "math.random(0, 360)",
-        "rotation_rate": 65
+        "rotation_rate": 32
       },
       "minecraft:particle_appearance_billboard": {
         "size": [
-          "9.0 + 1.5 * math.sin((variable.particle_age / variable.particle_lifetime) * 3.14159)",
-          "9.0 + 1.5 * math.sin((variable.particle_age / variable.particle_lifetime) * 3.14159)"
+          "15.5 + 1.5 * math.sin((variable.particle_age / variable.particle_lifetime) * 3.14159)",
+          "15.5 + 1.5 * math.sin((variable.particle_age / variable.particle_lifetime) * 3.14159)"
         ],
         "facing_camera_mode": "emitter_transform_xz",
         "uv": {
-          "texture_width": 64,
-          "texture_height": 64,
+          "texture_width": 512,
+          "texture_height": 512,
           "uv": [
             0,
             0
           ],
           "uv_size": [
-            64,
-            64
+            512,
+            512
           ]
         }
       },
@@ -53,10 +53,10 @@
         "color": {
           "interpolant": "variable.particle_age / variable.particle_lifetime",
           "gradient": {
-            "0.0": "#00c98e4b",
-            "0.2": "#d8f0b868",
-            "0.68": "#b08a68cc",
-            "1.0": "#00000000"
+            "0.0": "#00ffffff",
+            "0.16": "#e8ffffff",
+            "0.82": "#e8ffffff",
+            "1.0": "#00ffffff"
           }
         }
       }
