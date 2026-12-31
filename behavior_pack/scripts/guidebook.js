@@ -1,7 +1,8 @@
 // behavior_pack/scripts/guidebook.js
-// v2.7.6 — The Ancient Abyss Journal (Beat the Bedrock-inspired 2-page Journal UI):
-// - Left page: scrollable chapter/recipe/navigation list with real mod block & item icons.
-// - Right page: page showcase with 7×7 portal blueprint PNG ([PORTAL]) or recipe/guide body.
+// v2.7.7 — The Illustrated Journal Codex (AI leather journal + 17 baked visual cards):
+// - Left page: scrollable chapter, recipe & navigation list with real mod block/item icons.
+// - Right page: full-page visual 7×7 portal diagram ([IMG][PORTAL]) & 16 baked 3×3 / Furnace /
+//   Smithing recipe-card PNGs ([IMG][R:<id>]), or clean parchment lore/guide text!
 // - All recipes synced directly to behavior_pack/recipes/*.json via codex_pages.js.
 // - 10-tick per-player open debounce across itemUse + playerInteractWithBlock on Android touch.
 
@@ -21,6 +22,7 @@ const CODEX_GIVEN_PROP = "meridian:codex_given_v2";
 const LEGACY_CODEX_NAME = "§5§lAncient Abyss Codex";
 // Plain ASCII markers recognized by resource_pack/ui/server_form.json (zero § in JSON UI!)
 const BOOK_MARKER = "CODEX::";
+const IMG_MARKER = "[IMG]";
 const PORTAL_MARKER = "[PORTAL]";
 const OPEN_COOLDOWN_TICKS = 10;
 const lastOpenTickByPlayer = new Map();
@@ -192,7 +194,7 @@ export function openGuideMenu(player) {
   if (!player?.isValid) return;
   playPageTurn(player);
   const form = new ActionFormData()
-    .title(`${BOOK_MARKER}Ancient Abyss Codex v2.7.6`)
+    .title(`${BOOK_MARKER}Ancient Abyss Codex v2.7.7`)
     .body(
       "Welcome, traveler!\n\n" +
       "Choose a chapter on the left page to see:\n" +
@@ -222,7 +224,7 @@ function openChapterPage(player, idx) {
   if (!ch) return;
   playPageTurn(player);
 
-  const marker = ch.portalDiagram ? `${BOOK_MARKER}${PORTAL_MARKER}` : BOOK_MARKER;
+  const marker = ch.portalDiagram ? `${BOOK_MARKER}${IMG_MARKER}${PORTAL_MARKER}` : BOOK_MARKER;
   const form = new ActionFormData()
     .title(`${marker}${ch.pageTitle} (${idx + 1}/${CHAPTERS.length})`)
     .body(ch.body);
@@ -272,7 +274,7 @@ function openRecipeDetail(player, rec, category, backChapterIdx) {
   const backIdx = backChapterIdx ?? (category === "forging" ? 2 : 1);
 
   const form = new ActionFormData()
-    .title(`${BOOK_MARKER}${rec.name}`)
+    .title(`${BOOK_MARKER}${IMG_MARKER}[R:${rec.id}]${rec.name}`)
     .body(
       `Station: ${rec.station}\n\n` +
       `Pattern:\n${rec.pattern}\n\n` +

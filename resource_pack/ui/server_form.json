@@ -1,29 +1,47 @@
 {
   "namespace": "server_form",
-
   "codex_close_button@common_buttons.light_text_button": {
-    "size": [ 20, 20 ],
+    "size": [
+      22,
+      22
+    ],
     "$pressed_button_name": "button.menu_exit",
     "$button_text": "X",
-    "$button_text_max_size": [ 16, 16 ]
+    "$button_text_max_size": [
+      16,
+      16
+    ]
   },
-
   "long_form": {
     "type": "panel",
-    "size": [ "100%", "100%" ],
+    "size": [
+      "100%",
+      "100%"
+    ],
     "controls": [
       {
         "vanilla_long_form@common_dialogs.main_panel_no_buttons": {
           "$title_panel": "common_dialogs.standard_title_label",
-          "$title_size": [ "100% - 15px", 10 ],
-          "$title_max_size": [ "100% - 15px", 10 ],
-          "size": [ 225, 200 ],
+          "$title_size": [
+            "100% - 15px",
+            10
+          ],
+          "$title_max_size": [
+            "100% - 15px",
+            10
+          ],
+          "size": [
+            225,
+            200
+          ],
           "$text_name": "#title_text",
           "$title_text_binding_type": "none",
           "$child_control": "server_form.long_form_panel",
           "layer": 2,
           "bindings": [
-            { "binding_name": "#title_text" },
+            {
+              "binding_name": "#title_text"
+            },
             {
               "binding_type": "view",
               "source_property_name": "((#title_text - 'CODEX::') = #title_text)",
@@ -37,16 +55,23 @@
       }
     ]
   },
-
   "abyss_codex_journal_panel": {
     "type": "panel",
-    "size": [ "94%", "90%" ],
-    "max_size": [ 480, 288 ],
+    "size": [
+      "94%",
+      "92%"
+    ],
+    "max_size": [
+      512,
+      344
+    ],
     "anchor_from": "center",
     "anchor_to": "center",
     "layer": 10,
     "bindings": [
-      { "binding_name": "#title_text" },
+      {
+        "binding_name": "#title_text"
+      },
       {
         "binding_type": "view",
         "source_property_name": "(not ((#title_text - 'CODEX::') = #title_text))",
@@ -58,7 +83,10 @@
         "journal_backdrop": {
           "type": "image",
           "texture": "textures/ui/codex_journal_bg",
-          "size": [ "100%", "100%" ],
+          "size": [
+            "100%",
+            "100%"
+          ],
           "keep_ratio": false,
           "layer": 1
         }
@@ -66,32 +94,57 @@
       {
         "left_nav_panel": {
           "type": "panel",
-          "size": [ "40.5%", "79%" ],
+          "size": [
+            "36.5%",
+            "71%"
+          ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
-          "offset": [ "8.5%", "10.5%" ],
+          "offset": [
+            "10.5%",
+            "17%"
+          ],
           "layer": 12,
           "controls": [
             {
               "left_header": {
                 "type": "label",
-                "size": [ "100%", 18 ],
+                "size": [
+                  "100%",
+                  16
+                ],
                 "anchor_from": "top_left",
                 "anchor_to": "top_left",
-                "color": [ 0.22, 0.14, 0.08 ],
+                "color": [
+                  0.22,
+                  0.14,
+                  0.08
+                ],
                 "shadow": false,
                 "text": "Chapters & Recipes"
               }
             },
             {
               "left_nav_scroll@common.scrolling_panel": {
-                "size": [ "100%", "100% - 24px" ],
+                "size": [
+                  "100%",
+                  "100% - 20px"
+                ],
                 "anchor_from": "bottom_left",
                 "anchor_to": "bottom_left",
                 "$show_background": false,
-                "$scroll_size": [ 4, "100% - 4px" ],
-                "$scrolling_pane_size": [ "100% - 6px", "100%" ],
-                "$scrolling_pane_offset": [ 0, 0 ],
+                "$scroll_size": [
+                  4,
+                  "100% - 4px"
+                ],
+                "$scrolling_pane_size": [
+                  "100% - 6px",
+                  "100%"
+                ],
+                "$scrolling_pane_offset": [
+                  0,
+                  0
+                ],
                 "$scrolling_content": "server_form.codex_nav_list"
               }
             }
@@ -101,27 +154,47 @@
       {
         "right_detail_panel": {
           "type": "panel",
-          "size": [ "40.4%", "79%" ],
+          "size": [
+            "37.5%",
+            "71%"
+          ],
           "anchor_from": "top_left",
           "anchor_to": "top_left",
-          "offset": [ "54%", "10.5%" ],
+          "offset": [
+            "53%",
+            "17%"
+          ],
           "layer": 12,
           "controls": [
             {
               "right_title": {
                 "type": "label",
-                "size": [ "100%", 18 ],
+                "size": [
+                  "100%",
+                  18
+                ],
                 "anchor_from": "top_left",
                 "anchor_to": "top_left",
-                "color": [ 0.16, 0.09, 0.05 ],
+                "color": [
+                  0.16,
+                  0.09,
+                  0.05
+                ],
                 "shadow": false,
                 "text": "#text",
                 "bindings": [
-                  { "binding_name": "#title_text" },
+                  {
+                    "binding_name": "#title_text"
+                  },
                   {
                     "binding_type": "view",
-                    "source_property_name": "((#title_text - 'CODEX::') - '[PORTAL]')",
+                    "source_property_name": "(#title_text - 'CODEX::')",
                     "target_property_name": "#text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "((#title_text - '[IMG]') = #title_text)",
+                    "target_property_name": "#visible"
                   }
                 ]
               }
@@ -130,13 +203,18 @@
               "portal_diagram_img": {
                 "type": "image",
                 "texture": "textures/ui/codex_portal_diagram",
-                "size": [ "100%", "100% - 24px" ],
-                "anchor_from": "bottom_middle",
-                "anchor_to": "bottom_middle",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
                 "keep_ratio": true,
                 "layer": 14,
                 "bindings": [
-                  { "binding_name": "#title_text" },
+                  {
+                    "binding_name": "#title_text"
+                  },
                   {
                     "binding_type": "view",
                     "source_property_name": "(not ((#title_text - '[PORTAL]') = #title_text))",
@@ -146,20 +224,418 @@
               }
             },
             {
+              "rec_img_sculk_altar": {
+                "type": "image",
+                "texture": "textures/ui/codex_rec_sculk_altar",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 14,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:sculk_altar]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "rec_img_resonance_cocoon": {
+                "type": "image",
+                "texture": "textures/ui/codex_rec_resonance_cocoon",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 14,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:resonance_cocoon]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "rec_img_resonance_ward": {
+                "type": "image",
+                "texture": "textures/ui/codex_rec_resonance_ward",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 14,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:resonance_ward]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "rec_img_gloomstone": {
+                "type": "image",
+                "texture": "textures/ui/codex_rec_gloomstone",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 14,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:gloomstone]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "rec_img_void_lantern": {
+                "type": "image",
+                "texture": "textures/ui/codex_rec_void_lantern",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 14,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:void_lantern]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "rec_img_gloom_planks": {
+                "type": "image",
+                "texture": "textures/ui/codex_rec_gloom_planks",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 14,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:gloom_planks]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "rec_img_gloom_door": {
+                "type": "image",
+                "texture": "textures/ui/codex_rec_gloom_door",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 14,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:gloom_door]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "rec_img_gloom_stick": {
+                "type": "image",
+                "texture": "textures/ui/codex_rec_gloom_stick",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 14,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:gloom_stick]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "rec_img_slate_blocks": {
+                "type": "image",
+                "texture": "textures/ui/codex_rec_slate_blocks",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 14,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:slate_blocks]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "rec_img_abyss_codex": {
+                "type": "image",
+                "texture": "textures/ui/codex_rec_abyss_codex",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 14,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:abyss_codex]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "rec_img_convergence_pearl": {
+                "type": "image",
+                "texture": "textures/ui/codex_rec_convergence_pearl",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 14,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:convergence_pearl]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "rec_img_abyssal_slag": {
+                "type": "image",
+                "texture": "textures/ui/codex_rec_abyssal_slag",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 14,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:abyssal_slag]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "rec_img_abyssalite_ingot": {
+                "type": "image",
+                "texture": "textures/ui/codex_rec_abyssalite_ingot",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 14,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:abyssalite_ingot]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "rec_img_template_dup": {
+                "type": "image",
+                "texture": "textures/ui/codex_rec_template_dup",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 14,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:template_dup]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "rec_img_smithing_weapons": {
+                "type": "image",
+                "texture": "textures/ui/codex_rec_smithing_weapons",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 14,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:smithing_weapons]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "rec_img_smithing_armor": {
+                "type": "image",
+                "texture": "textures/ui/codex_rec_smithing_armor",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 14,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:smithing_armor]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
               "right_body_scroll@common.scrolling_panel": {
-                "size": [ "100%", "100% - 24px" ],
+                "size": [
+                  "100%",
+                  "100% - 22px"
+                ],
                 "anchor_from": "bottom_left",
                 "anchor_to": "bottom_left",
                 "$show_background": false,
-                "$scroll_size": [ 4, "100% - 4px" ],
-                "$scrolling_pane_size": [ "100% - 6px", "100%" ],
-                "$scrolling_pane_offset": [ 0, 0 ],
+                "$scroll_size": [
+                  4,
+                  "100% - 4px"
+                ],
+                "$scrolling_pane_size": [
+                  "100% - 6px",
+                  "100%"
+                ],
+                "$scrolling_pane_offset": [
+                  0,
+                  0
+                ],
                 "$scrolling_content": "server_form.codex_body_content",
                 "bindings": [
-                  { "binding_name": "#title_text" },
+                  {
+                    "binding_name": "#title_text"
+                  },
                   {
                     "binding_type": "view",
-                    "source_property_name": "((#title_text - '[PORTAL]') = #title_text)",
+                    "source_property_name": "((#title_text - '[IMG]') = #title_text)",
                     "target_property_name": "#visible"
                   }
                 ]
@@ -172,23 +648,35 @@
         "close_button@server_form.codex_close_button": {
           "anchor_from": "bottom_right",
           "anchor_to": "bottom_right",
-          "offset": [ -14, -14 ],
+          "offset": [
+            "-8.5%",
+            "-10.5%"
+          ],
           "layer": 24
         }
       }
     ]
   },
-
   "codex_body_content": {
     "type": "stack_panel",
-    "size": [ "100%", "100%c" ],
+    "size": [
+      "100%",
+      "100%c"
+    ],
     "orientation": "vertical",
     "controls": [
       {
         "body_label": {
           "type": "label",
-          "size": [ "100%", "default" ],
-          "color": [ 0.18, 0.12, 0.07 ],
+          "size": [
+            "100%",
+            "default"
+          ],
+          "color": [
+            0.18,
+            0.12,
+            0.07
+          ],
           "shadow": false,
           "text": "#form_text",
           "bindings": [
@@ -202,21 +690,29 @@
       {
         "bottom_pad": {
           "type": "panel",
-          "size": [ "100%", 10 ]
+          "size": [
+            "100%",
+            10
+          ]
         }
       }
     ]
   },
-
   "codex_nav_list": {
     "type": "stack_panel",
-    "size": [ "100%", "100%c" ],
+    "size": [
+      "100%",
+      "100%c"
+    ],
     "orientation": "vertical",
     "controls": [
       {
         "dynamic_panel": {
           "type": "stack_panel",
-          "size": [ "100%", "100%c" ],
+          "size": [
+            "100%",
+            "100%c"
+          ],
           "orientation": "vertical",
           "collection_name": "form_buttons",
           "factory": {
@@ -233,15 +729,20 @@
       }
     ]
   },
-
   "codex_nav_button": {
     "type": "panel",
-    "size": [ "100%", 28 ],
+    "size": [
+      "100%",
+      28
+    ],
     "controls": [
       {
         "row": {
           "type": "stack_panel",
-          "size": [ "100%", 25 ],
+          "size": [
+            "100%",
+            25
+          ],
           "anchor_from": "center",
           "anchor_to": "center",
           "orientation": "horizontal",
@@ -249,7 +750,10 @@
             {
               "icon_slot": {
                 "type": "panel",
-                "size": [ 22, 22 ],
+                "size": [
+                  22,
+                  22
+                ],
                 "bindings": [
                   {
                     "binding_name": "#form_button_texture",
@@ -267,7 +771,10 @@
                   {
                     "icon_image": {
                       "type": "image",
-                      "size": [ 20, 20 ],
+                      "size": [
+                        20,
+                        20
+                      ],
                       "anchor_from": "center",
                       "anchor_to": "center",
                       "layer": 14,
@@ -293,19 +800,28 @@
             {
               "spacer": {
                 "type": "panel",
-                "size": [ 2, "100%" ]
+                "size": [
+                  2,
+                  "100%"
+                ]
               }
             },
             {
               "action_btn@common_buttons.light_text_button": {
-                "size": [ "fill", 24 ],
+                "size": [
+                  "fill",
+                  24
+                ],
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "$pressed_button_name": "button.form_button_click",
                 "$button_text": "#form_button_text",
                 "$button_text_binding_type": "collection",
                 "$button_text_grid_collection_name": "form_buttons",
-                "$button_text_max_size": [ "100% - 6px", 22 ],
+                "$button_text_max_size": [
+                  "100% - 6px",
+                  22
+                ],
                 "bindings": [
                   {
                     "binding_type": "collection_details",
