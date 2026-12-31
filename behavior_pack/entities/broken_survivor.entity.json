@@ -91,7 +91,7 @@
       "minecraft:persistent": {},
       "minecraft:nameable": {
         "always_show": true,
-        "allow_name_tagging": false
+        "allow_name_tag_renaming": false
       },
       "minecraft:follow_range": {
         "value": 32,

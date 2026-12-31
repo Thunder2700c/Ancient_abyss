@@ -1,8 +1,7 @@
 // behavior_pack/scripts/guidebook.js
-// v2.7.7 — The Illustrated Journal Codex (AI leather journal + 17 baked visual cards):
-// - Left page: scrollable chapter, recipe & navigation list with real mod block/item icons.
-// - Right page: full-page visual 7×7 portal diagram ([IMG][PORTAL]) & 16 baked 3×3 / Furnace /
-//   Smithing recipe-card PNGs ([IMG][R:<id>]), or clean parchment lore/guide text!
+// v2.7.8 — Ancient Abyss Codex (clean native vanilla ActionFormData UI on Android/PC/console):
+// - Removes the custom server_form.json override & title markers so every chapter, recipe,
+//   and real mod block/item icon renders reliably without layout lockups.
 // - All recipes synced directly to behavior_pack/recipes/*.json via codex_pages.js.
 // - 10-tick per-player open debounce across itemUse + playerInteractWithBlock on Android touch.
 
@@ -20,10 +19,6 @@ import { BLOCK_RECIPES, FORGING_RECIPES } from "./codex_pages.js";
 const CODEX_ITEM_ID = "meridian:abyss_codex";
 const CODEX_GIVEN_PROP = "meridian:codex_given_v2";
 const LEGACY_CODEX_NAME = "§5§lAncient Abyss Codex";
-// Plain ASCII markers recognized by resource_pack/ui/server_form.json (zero § in JSON UI!)
-const BOOK_MARKER = "CODEX::";
-const IMG_MARKER = "[IMG]";
-const PORTAL_MARKER = "[PORTAL]";
 const OPEN_COOLDOWN_TICKS = 10;
 const lastOpenTickByPlayer = new Map();
 
@@ -35,10 +30,17 @@ const CHAPTERS = [
     portalDiagram: true,
     pageTitle: "7×7 Spiral Abyss Ring",
     body:
-      "Visual diagram on the right page! Build the ring in the Overworld:\n\n" +
-      "• 16× Crying Obsidian (outer ring)\n" +
-      "• 3× Chiseled Deepslate (top + corners)\n" +
-      "• 1× Sculk Altar (bottom center)\n" +
+      "7×7 Spiral Abyss Ring (build in the Overworld):\n" +
+      "      [O][C][O]\n" +
+      "   [O] .  .  . [O]\n" +
+      "[O] .  .  .  .  . [O]\n" +
+      "[O] .  .  .  .  . [O]\n" +
+      "[O] .  .  .  .  . [O]\n" +
+      "   [O] .  .  . [O]\n" +
+      "[C][O][O][A][O][O][C]\n\n" +
+      "• O = 16× Crying Obsidian (outer ring)\n" +
+      "• C = 3× Chiseled Deepslate (top + corners)\n" +
+      "• A = 1× Sculk Altar (bottom center)\n" +
       "• 4× Chiseled Deepslate pedestals within 12 blocks + 1× Null Core on each\n\n" +
       "First ring: place Dragon Egg on the Sculk Altar (returned safely!). Later rings ignite with NO Egg using 4 Null Cores or 1 Echo Shard.",
     gallery: [
@@ -194,13 +196,13 @@ export function openGuideMenu(player) {
   if (!player?.isValid) return;
   playPageTurn(player);
   const form = new ActionFormData()
-    .title(`${BOOK_MARKER}Ancient Abyss Codex v2.7.7`)
+    .title("§3§lAncient Abyss Codex §8v2.7.8")
     .body(
       "Welcome, traveler!\n\n" +
-      "Choose a chapter on the left page to see:\n" +
-      "• Visual 7×7 Spiral Abyss Portal diagram\n" +
+      "Choose a chapter below to see:\n" +
+      "• 7×7 Spiral Abyss Portal blueprint & Egg rule\n" +
       "• Every crafting, smelting & smithing recipe\n" +
-      "• Real block & item textures\n" +
+      "• Real block & item icons\n" +
       "• How to survive, travel & fight bosses\n\n" +
       "Re-craft: 1× Book + 1× Lapis Lazuli\n" +
       "Command: /meridian:guide"
@@ -224,9 +226,8 @@ function openChapterPage(player, idx) {
   if (!ch) return;
   playPageTurn(player);
 
-  const marker = ch.portalDiagram ? `${BOOK_MARKER}${IMG_MARKER}${PORTAL_MARKER}` : BOOK_MARKER;
   const form = new ActionFormData()
-    .title(`${marker}${ch.pageTitle} (${idx + 1}/${CHAPTERS.length})`)
+    .title(`§3${ch.pageTitle} §8(${idx + 1}/${CHAPTERS.length})`)
     .body(ch.body);
 
   const actions = [];
@@ -274,7 +275,7 @@ function openRecipeDetail(player, rec, category, backChapterIdx) {
   const backIdx = backChapterIdx ?? (category === "forging" ? 2 : 1);
 
   const form = new ActionFormData()
-    .title(`${BOOK_MARKER}${IMG_MARKER}[R:${rec.id}]${rec.name}`)
+    .title(`§3${rec.name}`)
     .body(
       `Station: ${rec.station}\n\n` +
       `Pattern:\n${rec.pattern}\n\n` +
