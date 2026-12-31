@@ -1,20 +1,50 @@
 {
-  "format_version": "1.26.20",
+  "format_version": "1.21.40",
   "minecraft:atmosphere_settings": {
     "description": {
       "identifier": "meridian:sovereign_atmosphere"
     },
     "horizon_blend_stops": {
-      "min": 0.0,
-      "start": 0.1,
-      "mie_start": 0.0,
-      "max": 0.6
+      "min": {
+        "0.0": 0.0,
+        "1.0": 0.0
+      },
+      "start": {
+        "0.0": 0.1,
+        "1.0": 0.1
+      },
+      "mie_start": {
+        "0.0": 0.0,
+        "1.0": 0.0
+      },
+      "max": {
+        "0.0": 0.6,
+        "1.0": 0.6
+      }
     },
-    "rayleigh_strength": 0.0,
-    "sun_mie_strength": 0.0,
-    "moon_mie_strength": 0.0,
-    "sun_glare_shape": 16.0,
-    "sky_zenith_color": "#120d05",
-    "sky_horizon_color": "#261a0a"
+    "rayleigh_strength": {
+      "0.0": 0.0,
+      "1.0": 0.0
+    },
+    "sun_mie_strength": {
+      "0.0": 0.0,
+      "1.0": 0.0
+    },
+    "moon_mie_strength": {
+      "0.0": 0.0,
+      "1.0": 0.0
+    },
+    "sun_glare_shape": {
+      "0.0": 16.0,
+      "1.0": 16.0
+    },
+    "sky_zenith_color": {
+      "0.0": "#120d05",
+      "1.0": "#120d05"
+    },
+    "sky_horizon_color": {
+      "0.0": "#261a0a",
+      "1.0": "#261a0a"
+    }
   }
 }

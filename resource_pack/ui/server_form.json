@@ -1,6 +1,10 @@
 {
   "namespace": "server_form",
   "main_screen_content": {
+    "size": [
+      "100%",
+      "100%"
+    ],
     "modifications": [
       {
         "array_name": "controls",
@@ -9,6 +13,10 @@
           {
             "abyss_codex_factory": {
               "type": "panel",
+              "size": [
+                "100%",
+                "100%"
+              ],
               "factory": {
                 "name": "server_form_factory",
                 "control_ids": {
@@ -35,36 +43,25 @@
   },
   "codex_close_button@common_buttons.light_text_button": {
     "size": [
-      22,
-      22
+      20,
+      20
     ],
     "$pressed_button_name": "button.menu_exit",
     "$button_text": "X",
     "$button_text_max_size": [
-      16,
-      16
+      14,
+      14
     ]
   },
   "codex_long_form": {
     "type": "panel",
     "size": [
-      "94%",
-      "92%"
-    ],
-    "max_size": [
-      512,
-      344
+      "100%",
+      "100%"
     ],
     "anchor_from": "center",
     "anchor_to": "center",
     "layer": 4,
-    "button_mappings": [
-      {
-        "from_button_id": "button.menu_cancel",
-        "to_button_id": "button.menu_exit",
-        "mapping_type": "global"
-      }
-    ],
     "bindings": [
       {
         "binding_name": "#title_text"
@@ -77,17 +74,36 @@
     ],
     "controls": [
       {
-        "journal_backdrop": {
-          "type": "image",
-          "texture": "textures/ui/codex_open_book",
+        "book_container": {
+          "type": "panel",
           "size": [
-            "100%",
-            "100%"
+            "149%y",
+            "88%"
           ],
-          "keep_ratio": false,
-          "layer": 1
-        }
-      },
+          "max_size": [
+            480,
+            322
+          ],
+          "min_size": [
+            298,
+            200
+          ],
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "layer": 1,
+          "controls": [
+            {
+              "journal_backdrop": {
+                "type": "image",
+                "texture": "textures/ui/codex_open_book",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "keep_ratio": false,
+                "layer": 1
+              }
+            },
       {
         "left_page_panel": {
           "type": "panel",
@@ -761,15 +777,18 @@
           ]
         }
       },
-      {
-        "close_button@server_form.codex_close_button": {
-          "anchor_from": "bottom_right",
-          "anchor_to": "bottom_right",
-          "offset": [
-            "-8%",
-            "-9.5%"
-          ],
-          "layer": 8
+            {
+              "close_button@server_form.codex_close_button": {
+                "anchor_from": "bottom_right",
+                "anchor_to": "bottom_right",
+                "offset": [
+                  "-8%",
+                  "-9.5%"
+                ],
+                "layer": 8
+              }
+            }
+          ]
         }
       }
     ]

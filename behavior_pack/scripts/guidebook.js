@@ -1,5 +1,5 @@
 // behavior_pack/scripts/guidebook.js
-// v2.8.0 — Ancient Abyss Journal Codex (Bedrock Wiki Modifying Server Forms pattern):
+// v2.8.1 — Ancient Abyss Journal Codex (Bedrock Wiki Modifying Server Forms pattern):
 // - Routed via main_screen_content -> server_form_factory -> codex_long_form using plain
 //   ASCII "CODEX::" (zero § in JSON UI expressions!) so Echo Dweller trades and vanilla
 //   ActionFormData menus stay completely untouched.
@@ -196,7 +196,7 @@ export function openGuideMenu(player) {
   if (!player?.isValid) return;
   playPageTurn(player);
   const form = new ActionFormData()
-    .title(`${BOOK_MARKER}Ancient Abyss Codex v2.8.0`)
+    .title(`${BOOK_MARKER}Ancient Abyss Codex v2.8.1`)
     .body(
       "Welcome, traveler!\n\n" +
       "Choose a chapter on the right page to view:\n" +

@@ -5,15 +5,39 @@
       "identifier": "minecraft:default_atmosphere"
     },
     "horizon_blend_stops": {
-      "min": 0.0,
-      "start": 0.22,
-      "mie_start": 0.0,
-      "max": 0.78
+      "min": {
+        "0.0": 0.0,
+        "1.0": 0.0
+      },
+      "start": {
+        "0.0": 0.22,
+        "1.0": 0.22
+      },
+      "mie_start": {
+        "0.0": 0.0,
+        "1.0": 0.0
+      },
+      "max": {
+        "0.0": 0.78,
+        "1.0": 0.78
+      }
     },
-    "rayleigh_strength": 1.35,
-    "sun_mie_strength": 3.2,
-    "moon_mie_strength": 0.85,
-    "sun_glare_shape": 3.8,
+    "rayleigh_strength": {
+      "0.0": 1.35,
+      "1.0": 1.35
+    },
+    "sun_mie_strength": {
+      "0.0": 3.2,
+      "1.0": 3.2
+    },
+    "moon_mie_strength": {
+      "0.0": 0.85,
+      "1.0": 0.85
+    },
+    "sun_glare_shape": {
+      "0.0": 3.8,
+      "1.0": 3.8
+    },
     "sky_zenith_color": {
       "0.0": [38, 92, 186],
       "0.25": [52, 48, 108],
