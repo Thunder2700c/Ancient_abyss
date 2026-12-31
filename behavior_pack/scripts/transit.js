@@ -368,7 +368,7 @@ export async function enterAbyss(player) {
       return false;
     }
     lockTransit(player);
-    player.sendMessage("§3[The Ancient Abyss v2.8.3]§r §7Biome: §f" + info.biome.replace(/_/g, " ") + " §7· Use §f/meridian:locate_structures §7to find villages & boss citadels.");
+    player.sendMessage("§3[The Ancient Abyss v2.8.4]§r §7Biome: §f" + info.biome.replace(/_/g, " ") + " §7· Use §f/meridian:locate_structures §7to find villages & boss citadels.");
     system.runTimeout(() => {
       if (player.isValid) playAbyssArrivalCutscene(player, { x: cx + 0.5, y: entryY, z: cz + 0.5 });
     }, 15);
@@ -438,11 +438,31 @@ export async function leaveAbyss(player) {
   }
 }
 
+function isPlayerScannable(player) {
+  if (!player?.isValid) return false;
+  try {
+    const hp = player.getComponent("minecraft:health");
+    if (hp && hp.currentValue <= 0) return false;
+  } catch (e) {}
+  const p = player.location;
+  if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z)) return false;
+  let minY = -64;
+  let maxY = 320;
+  try {
+    const hr = player.dimension.heightRange;
+    if (hr) {
+      minY = hr.min;
+      maxY = hr.max;
+    }
+  } catch (e) {}
+  return p.y >= minY && p.y < maxY - 1;
+}
+
 function scanPortalContact() {
   const tick = system.currentTick;
   for (const player of world.getAllPlayers()) {
     try {
-      if (transitBusy.has(player.id)) {
+      if (!isPlayerScannable(player) || transitBusy.has(player.id)) {
         continue;
       }
       const p = player.location;

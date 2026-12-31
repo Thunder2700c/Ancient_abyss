@@ -228,10 +228,30 @@ function expandInfiniteFloor() {
   if (changed) saveGen();
 }
 
+function isPlayerScannable(p) {
+  if (!p?.isValid) return false;
+  try {
+    const hp = p.getComponent("minecraft:health");
+    if (hp && hp.currentValue <= 0) return false;
+  } catch (e) {}
+  const loc = p.location;
+  if (!loc || !Number.isFinite(loc.x) || !Number.isFinite(loc.y) || !Number.isFinite(loc.z)) return false;
+  let minY = -64;
+  let maxY = 320;
+  try {
+    const hr = p.dimension.heightRange;
+    if (hr) {
+      minY = hr.min;
+      maxY = hr.max;
+    }
+  } catch (e) {}
+  return loc.y >= minY && loc.y < maxY - 1;
+}
+
 function pollGoldenPortals() {
   for (const p of world.getAllPlayers()) {
     try {
-      if (busyPlayers.has(p.id)) continue;
+      if (!isPlayerScannable(p) || busyPlayers.has(p.id)) continue;
       const loc = p.location;
       const feet = p.dimension.getBlock({ x: Math.floor(loc.x), y: Math.floor(loc.y), z: Math.floor(loc.z) });
       const head = p.dimension.getBlock({ x: Math.floor(loc.x), y: Math.floor(loc.y) + 1, z: Math.floor(loc.z) });

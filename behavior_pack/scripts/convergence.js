@@ -154,6 +154,7 @@ export function clearPlayerRaidKeysAndSpawn(player) {
     }
   } catch (e) {}
   try { player.setDynamicProperty("active_cocoon_key", undefined); } catch (e) {}
+  try { player.setDynamicProperty("meridian:active_cocoon", undefined); } catch (e) {}
   try { world.setDynamicProperty(RETURN_PROP_PREFIX + player.id, undefined); } catch (e) {}
   try {
     const sp = player.getSpawnPoint();
