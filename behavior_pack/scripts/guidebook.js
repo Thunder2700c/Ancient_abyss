@@ -1,9 +1,12 @@
 // behavior_pack/scripts/guidebook.js
-// v2.7.8 — Ancient Abyss Codex (clean native vanilla ActionFormData UI on Android/PC/console):
-// - Removes the custom server_form.json override & title markers so every chapter, recipe,
-//   and real mod block/item icon renders reliably without layout lockups.
-// - All recipes synced directly to behavior_pack/recipes/*.json via codex_pages.js.
-// - 10-tick per-player open debounce across itemUse + playerInteractWithBlock on Android touch.
+// v2.8.0 — Ancient Abyss Journal Codex (Bedrock Wiki Modifying Server Forms pattern):
+// - Routed via main_screen_content -> server_form_factory -> codex_long_form using plain
+//   ASCII "CODEX::" (zero § in JSON UI expressions!) so Echo Dweller trades and vanilla
+//   ActionFormData menus stay completely untouched.
+// - Left page: crisp pre-baked Minecraft GUI recipe PNGs & 7×7 portal blueprint PNG
+//   from resource_pack/textures/ui/codex_recipes/ (zero [O][C][O] ASCII art!).
+// - Right page: item/chapter navigation with real mod textures, lore & Prev/Next/Contents.
+// - Keeps 10-tick Android touch debounce across itemUse + playerInteractWithBlock.
 
 import {
   world,
@@ -19,32 +22,29 @@ import { BLOCK_RECIPES, FORGING_RECIPES } from "./codex_pages.js";
 const CODEX_ITEM_ID = "meridian:abyss_codex";
 const CODEX_GIVEN_PROP = "meridian:codex_given_v2";
 const LEGACY_CODEX_NAME = "§5§lAncient Abyss Codex";
+// Plain ASCII routing prefixes matched inside resource_pack/ui/server_form.json
+const BOOK_MARKER = "CODEX::";
+const IMG_MARKER = "[IMG]";
+const PORTAL_MARKER = "[R:craftable_portal]";
 const OPEN_COOLDOWN_TICKS = 10;
 const lastOpenTickByPlayer = new Map();
 
 const CHAPTERS = [
   {
     shortTitle: "1. Build the Portal",
-    subtitle: "7×7 visual diagram & Egg",
+    subtitle: "7×7 blueprint & Egg rule",
     icon: "textures/blocks/abyssal_portal",
-    portalDiagram: true,
+    imageId: "craftable_portal",
     pageTitle: "7×7 Spiral Abyss Ring",
     body:
-      "7×7 Spiral Abyss Ring (build in the Overworld):\n" +
-      "      [O][C][O]\n" +
-      "   [O] .  .  . [O]\n" +
-      "[O] .  .  .  .  . [O]\n" +
-      "[O] .  .  .  .  . [O]\n" +
-      "[O] .  .  .  .  . [O]\n" +
-      "   [O] .  .  . [O]\n" +
-      "[C][O][O][A][O][O][C]\n\n" +
-      "• O = 16× Crying Obsidian (outer ring)\n" +
-      "• C = 3× Chiseled Deepslate (top + corners)\n" +
-      "• A = 1× Sculk Altar (bottom center)\n" +
-      "• 4× Chiseled Deepslate pedestals within 12 blocks + 1× Null Core on each\n\n" +
+      "Use the baked 7×7 blueprint on the left page! Build the ring in the Overworld:\n\n" +
+      "• 16× Crying Obsidian (outer ring)\n" +
+      "• 3× Chiseled Deepslate (top + corners)\n" +
+      "• 1× Sculk Altar (bottom center)\n" +
+      "• 4× Chiseled Deepslate pedestals within 12 blocks with 1× Null Core on each\n\n" +
       "First ring: place Dragon Egg on the Sculk Altar (returned safely!). Later rings ignite with NO Egg using 4 Null Cores or 1 Echo Shard.",
     gallery: [
-      ["Sculk Altar Recipe", "textures/blocks/sculk_altar_top", () => openRecipeDetail(null, BLOCK_RECIPES[0], "blocks")],
+      ["Sculk Altar Recipe", "textures/blocks/sculk_altar_top", () => BLOCK_RECIPES[0]],
       ["Null Core (End Ships)", "textures/items/null_core"],
       ["Portal Block (Interior)", "textures/blocks/abyssal_portal"],
       ["Dragon Egg (1st Ring)", "textures/blocks/sovereign_portal"],
@@ -52,23 +52,23 @@ const CHAPTERS = [
   },
   {
     shortTitle: "2. Block & Utility Recipes",
-    subtitle: "All crafting recipes + icons",
+    subtitle: "11 classic 3×3 recipe PNGs",
     icon: "textures/blocks/sculk_altar_top",
     pageTitle: "Block & Utility Recipes",
     body:
-      "Tap any recipe on the left page to see its exact Crafting Table pattern, ingredient counts, and real block/item textures!\n\n" +
-      "Key Survival Items:\n" +
-      "• Sculk Altar — portal keystone\n" +
-      "• Resonance Cocoon — 4/4 spawn anchor\n" +
-      "• Resonance Ward — stealth dampener\n" +
-      "• Gloom Door — two-half Abyss door\n" +
-      "• Convergence Pearl — Boss Arena key",
+      "Tap any recipe on the right page to open its real Minecraft Crafting Table PNG card on the left!\n\n" +
+      "Included:\n" +
+      "• Sculk Altar, Resonance Cocoon, Ward\n" +
+      "• Gloomstone & Void Lantern\n" +
+      "• Gloom Planks, Door & Stick\n" +
+      "• Fractured, Polished & Chiseled Slate\n" +
+      "• Ancient Abyss Codex & Convergence Pearl",
     recipeList: BLOCK_RECIPES,
     recipeCategory: "blocks",
   },
   {
     shortTitle: "3. Abyssalite Forging",
-    subtitle: "Smelting, Ingots & Smithing",
+    subtitle: "Furnace, Alloy & Smithing PNGs",
     icon: "textures/items/abyssalite_ingot",
     pageTitle: "Abyssalite Forging",
     body:
@@ -76,8 +76,8 @@ const CHAPTERS = [
       "1. Mine Raw Abyssal Silt in the Abyss.\n" +
       "2. Smelt in Blast Furnace → Abyssal Slag.\n" +
       "3. Craft: 1 Slag + 2 Gold + 2 Crying Obs → 1 Abyssalite Ingot.\n" +
-      "4. Smithing Table: Upgrade Template + Netherite piece + Abyssalite Ingot.\n\n" +
-      "Tap any item on the left page for exact slots & textures!",
+      "4. Smithing Table: Template + Netherite + Abyssalite Ingot.\n\n" +
+      "Tap any entry on the right to view its visual station PNG!",
     recipeList: FORGING_RECIPES,
     recipeCategory: "forging",
   },
@@ -85,10 +85,10 @@ const CHAPTERS = [
     shortTitle: "4. How to Survive & Go",
     subtitle: "Biomes, Cocoon & travel",
     icon: "textures/blocks/resonance_cocoon_active",
-    pageTitle: "How to Survive & Travel",
+    pageTitle: "Survive & Travel",
     body:
       "First Steps Inside the Abyss:\n" +
-      "• Beds & Nether Anchors EXPLODE — craft a Resonance Cocoon immediately and charge it with 4 Echo Shards!\n" +
+      "• Beds & Nether Anchors EXPLODE — craft a Resonance Cocoon and charge with 4 Echo Shards!\n" +
       "• Cocoon cleanses Darkness, Blindness, Slowness & Wither and grants Regen II + Absorption.\n" +
       "• Elytra rocket thrust fails in the crushing pressure.\n" +
       "• Sneak while mining Sulfuric Basalt!\n\n" +
@@ -134,7 +134,7 @@ const CHAPTERS = [
       "Progression Route:\n" +
       "1. Defeat the 3 Citadel Mages (Earth, Cryo, Void) for their 3 Sigil Pearls.\n" +
       "2. Combine all 3 → reusable Convergence Pearl.\n" +
-      "3. Use it to warp to the 60×60 unbreakable Iron Threshold (keeps your saved return spot!).\n" +
+      "3. Use it to warp to the 60×60 unbreakable Iron Threshold (saves your return spot!).\n" +
       "4. Defeat The Broken Survivor [Kaelen] (3 Totems, 4 lives) to ignite the Golden Sovereign Portal.\n" +
       "5. Fight Herobrine (1,200 HP, 3 phases, 95% Barrier pierced ONLY by Abyssalite).\n" +
       "6. Use the Heart of Herobrine (or Nether Star) on the Hollow Receptacle to reset the loop.\n\n" +
@@ -196,14 +196,14 @@ export function openGuideMenu(player) {
   if (!player?.isValid) return;
   playPageTurn(player);
   const form = new ActionFormData()
-    .title("§3§lAncient Abyss Codex §8v2.7.8")
+    .title(`${BOOK_MARKER}Ancient Abyss Codex v2.8.0`)
     .body(
       "Welcome, traveler!\n\n" +
-      "Choose a chapter below to see:\n" +
-      "• 7×7 Spiral Abyss Portal blueprint & Egg rule\n" +
-      "• Every crafting, smelting & smithing recipe\n" +
-      "• Real block & item icons\n" +
-      "• How to survive, travel & fight bosses\n\n" +
+      "Choose a chapter on the right page to view:\n" +
+      "• Baked 7×7 Spiral Abyss Portal blueprint PNG\n" +
+      "• Classic Crafting, Furnace & Smithing PNGs\n" +
+      "• Real block & item textures\n" +
+      "• Survival rules, towns, pearls & bosses\n\n" +
       "Re-craft: 1× Book + 1× Lapis Lazuli\n" +
       "Command: /meridian:guide"
     );
@@ -226,8 +226,9 @@ function openChapterPage(player, idx) {
   if (!ch) return;
   playPageTurn(player);
 
+  const marker = ch.imageId ? `${BOOK_MARKER}${IMG_MARKER}${PORTAL_MARKER}` : BOOK_MARKER;
   const form = new ActionFormData()
-    .title(`§3${ch.pageTitle} §8(${idx + 1}/${CHAPTERS.length})`)
+    .title(`${marker}${ch.pageTitle} (${idx + 1}/${CHAPTERS.length})`)
     .body(ch.body);
 
   const actions = [];
@@ -249,12 +250,11 @@ function openChapterPage(player, idx) {
     }
   } else if (ch.gallery) {
     for (const entry of ch.gallery) {
-      const [label, icon, handler] = entry;
+      const [label, icon, getRec] = entry;
       form.button(label, icon);
       actions.push(() => {
-        if (handler) {
-          if (entry[0] === "Sculk Altar Recipe") openRecipeDetail(player, BLOCK_RECIPES[0], "blocks", 1);
-          else openChapterPage(player, idx);
+        if (typeof getRec === "function") {
+          openRecipeDetail(player, getRec(), "blocks", 1);
         } else {
           openChapterPage(player, idx);
         }
@@ -275,16 +275,17 @@ function openRecipeDetail(player, rec, category, backChapterIdx) {
   const backIdx = backChapterIdx ?? (category === "forging" ? 2 : 1);
 
   const form = new ActionFormData()
-    .title(`§3${rec.name}`)
+    .title(`${BOOK_MARKER}${IMG_MARKER}[R:${rec.id}]${rec.name}`)
     .body(
-      `Station: ${rec.station}\n\n` +
-      `Pattern:\n${rec.pattern}\n\n` +
+      `${rec.station}\n\n` +
       `${rec.notes}`
     );
 
   const actions = [];
   form.button(`← Back to ${CHAPTERS[backIdx].shortTitle}`, "textures/ui/codex_arrow_prev");
   actions.push(() => openChapterPage(player, backIdx));
+  form.button("Contents", "textures/items/abyss_codex");
+  actions.push(() => openGuideMenu(player));
 
   for (const [label, icon] of rec.items) {
     form.button(label, icon);

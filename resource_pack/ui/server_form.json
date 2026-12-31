@@ -1,0 +1,955 @@
+{
+  "namespace": "server_form",
+  "main_screen_content": {
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "insert_back",
+        "value": [
+          {
+            "abyss_codex_factory": {
+              "type": "panel",
+              "factory": {
+                "name": "server_form_factory",
+                "control_ids": {
+                  "long_form": "@server_form.codex_long_form"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "long_form": {
+    "bindings": [
+      {
+        "binding_name": "#title_text"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "((#title_text - 'CODEX::') = #title_text)",
+        "target_property_name": "#visible"
+      }
+    ]
+  },
+  "codex_close_button@common_buttons.light_text_button": {
+    "size": [
+      22,
+      22
+    ],
+    "$pressed_button_name": "button.menu_exit",
+    "$button_text": "X",
+    "$button_text_max_size": [
+      16,
+      16
+    ]
+  },
+  "codex_long_form": {
+    "type": "panel",
+    "size": [
+      "94%",
+      "92%"
+    ],
+    "max_size": [
+      512,
+      344
+    ],
+    "anchor_from": "center",
+    "anchor_to": "center",
+    "layer": 4,
+    "button_mappings": [
+      {
+        "from_button_id": "button.menu_cancel",
+        "to_button_id": "button.menu_exit",
+        "mapping_type": "global"
+      }
+    ],
+    "bindings": [
+      {
+        "binding_name": "#title_text"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(not ((#title_text - 'CODEX::') = #title_text))",
+        "target_property_name": "#visible"
+      }
+    ],
+    "controls": [
+      {
+        "journal_backdrop": {
+          "type": "image",
+          "texture": "textures/ui/codex_open_book",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "keep_ratio": false,
+          "layer": 1
+        }
+      },
+      {
+        "left_page_panel": {
+          "type": "panel",
+          "size": [
+            "36.5%",
+            "71%"
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            "10.5%",
+            "17%"
+          ],
+          "layer": 3,
+          "controls": [
+            {
+              "recipe_png_craftable_portal": {
+                "type": "image",
+                "texture": "textures/ui/codex_recipes/craftable_portal",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 4,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:craftable_portal]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "recipe_png_sculk_altar": {
+                "type": "image",
+                "texture": "textures/ui/codex_recipes/sculk_altar",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 4,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:sculk_altar]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "recipe_png_resonance_cocoon": {
+                "type": "image",
+                "texture": "textures/ui/codex_recipes/resonance_cocoon",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 4,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:resonance_cocoon]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "recipe_png_resonance_ward": {
+                "type": "image",
+                "texture": "textures/ui/codex_recipes/resonance_ward",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 4,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:resonance_ward]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "recipe_png_gloomstone": {
+                "type": "image",
+                "texture": "textures/ui/codex_recipes/gloomstone",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 4,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:gloomstone]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "recipe_png_void_lantern": {
+                "type": "image",
+                "texture": "textures/ui/codex_recipes/void_lantern",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 4,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:void_lantern]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "recipe_png_gloom_planks": {
+                "type": "image",
+                "texture": "textures/ui/codex_recipes/gloom_planks",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 4,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:gloom_planks]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "recipe_png_gloom_door": {
+                "type": "image",
+                "texture": "textures/ui/codex_recipes/gloom_door",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 4,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:gloom_door]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "recipe_png_gloom_stick": {
+                "type": "image",
+                "texture": "textures/ui/codex_recipes/gloom_stick",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 4,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:gloom_stick]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "recipe_png_slate_blocks": {
+                "type": "image",
+                "texture": "textures/ui/codex_recipes/slate_blocks",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 4,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:slate_blocks]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "recipe_png_abyss_codex": {
+                "type": "image",
+                "texture": "textures/ui/codex_recipes/abyss_codex",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 4,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:abyss_codex]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "recipe_png_convergence_pearl": {
+                "type": "image",
+                "texture": "textures/ui/codex_recipes/convergence_pearl",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 4,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:convergence_pearl]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "recipe_png_abyssal_slag": {
+                "type": "image",
+                "texture": "textures/ui/codex_recipes/abyssal_slag",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 4,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:abyssal_slag]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "recipe_png_abyssalite_ingot": {
+                "type": "image",
+                "texture": "textures/ui/codex_recipes/abyssalite_ingot",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 4,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:abyssalite_ingot]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "recipe_png_template_dup": {
+                "type": "image",
+                "texture": "textures/ui/codex_recipes/template_dup",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 4,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:template_dup]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "recipe_png_smithing_weapons": {
+                "type": "image",
+                "texture": "textures/ui/codex_recipes/smithing_weapons",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 4,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:smithing_weapons]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "recipe_png_smithing_armor": {
+                "type": "image",
+                "texture": "textures/ui/codex_recipes/smithing_armor",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "keep_ratio": true,
+                "layer": 4,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[R:smithing_armor]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "left_title": {
+                "type": "label",
+                "size": [
+                  "100%",
+                  18
+                ],
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "color": [
+                  0.16,
+                  0.09,
+                  0.05
+                ],
+                "shadow": false,
+                "text": "#text",
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#title_text - 'CODEX::')",
+                    "target_property_name": "#text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "((#title_text - '[IMG]') = #title_text)",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "left_body_scroll@common.scrolling_panel": {
+                "size": [
+                  "100%",
+                  "100% - 22px"
+                ],
+                "anchor_from": "bottom_left",
+                "anchor_to": "bottom_left",
+                "$show_background": false,
+                "$scroll_size": [
+                  4,
+                  "100% - 4px"
+                ],
+                "$scrolling_pane_size": [
+                  "100% - 6px",
+                  "100%"
+                ],
+                "$scrolling_pane_offset": [
+                  0,
+                  0
+                ],
+                "$scrolling_content": "server_form.codex_body_content",
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "((#title_text - '[IMG]') = #title_text)",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "right_page_panel": {
+          "type": "panel",
+          "size": [
+            "37.5%",
+            "66%"
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            "53%",
+            "17%"
+          ],
+          "layer": 3,
+          "controls": [
+            {
+              "right_header": {
+                "type": "label",
+                "size": [
+                  "100%",
+                  14
+                ],
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "color": [
+                  0.22,
+                  0.14,
+                  0.08
+                ],
+                "shadow": false,
+                "text": "Chapters, Items & Actions",
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "((#title_text - '[IMG]') = #title_text)",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "right_header_details": {
+                "type": "label",
+                "size": [
+                  "100%",
+                  14
+                ],
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "color": [
+                  0.22,
+                  0.14,
+                  0.08
+                ],
+                "shadow": false,
+                "text": "Details & Item Showcase",
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[IMG]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "right_info_scroll@common.scrolling_panel": {
+                "size": [
+                  "100%",
+                  58
+                ],
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "offset": [
+                  0,
+                  15
+                ],
+                "$show_background": false,
+                "$scroll_size": [
+                  4,
+                  "100% - 4px"
+                ],
+                "$scrolling_pane_size": [
+                  "100% - 6px",
+                  "100%"
+                ],
+                "$scrolling_pane_offset": [
+                  0,
+                  0
+                ],
+                "$scrolling_content": "server_form.codex_body_content",
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[IMG]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "right_nav_scroll_full@common.scrolling_panel": {
+                "size": [
+                  "100%",
+                  "100% - 17px"
+                ],
+                "anchor_from": "bottom_left",
+                "anchor_to": "bottom_left",
+                "$show_background": false,
+                "$scroll_size": [
+                  4,
+                  "100% - 4px"
+                ],
+                "$scrolling_pane_size": [
+                  "100% - 6px",
+                  "100%"
+                ],
+                "$scrolling_pane_offset": [
+                  0,
+                  0
+                ],
+                "$scrolling_content": "server_form.codex_nav_list",
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "((#title_text - '[IMG]') = #title_text)",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "right_nav_scroll_compact@common.scrolling_panel": {
+                "size": [
+                  "100%",
+                  "100% - 76px"
+                ],
+                "anchor_from": "bottom_left",
+                "anchor_to": "bottom_left",
+                "$show_background": false,
+                "$scroll_size": [
+                  4,
+                  "100% - 4px"
+                ],
+                "$scrolling_pane_size": [
+                  "100% - 6px",
+                  "100%"
+                ],
+                "$scrolling_pane_offset": [
+                  0,
+                  0
+                ],
+                "$scrolling_content": "server_form.codex_nav_list",
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#title_text - '[IMG]') = #title_text))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "close_button@server_form.codex_close_button": {
+          "anchor_from": "bottom_right",
+          "anchor_to": "bottom_right",
+          "offset": [
+            "-8%",
+            "-9.5%"
+          ],
+          "layer": 8
+        }
+      }
+    ]
+  },
+  "codex_body_content": {
+    "type": "stack_panel",
+    "size": [
+      "100%",
+      "100%c"
+    ],
+    "orientation": "vertical",
+    "controls": [
+      {
+        "body_label": {
+          "type": "label",
+          "size": [
+            "100%",
+            "default"
+          ],
+          "color": [
+            0.18,
+            0.12,
+            0.07
+          ],
+          "shadow": false,
+          "text": "#form_text",
+          "bindings": [
+            {
+              "binding_name": "#form_text",
+              "binding_name_override": "#form_text"
+            }
+          ]
+        }
+      },
+      {
+        "bottom_pad": {
+          "type": "panel",
+          "size": [
+            "100%",
+            10
+          ]
+        }
+      }
+    ]
+  },
+  "codex_nav_list": {
+    "type": "stack_panel",
+    "size": [
+      "100%",
+      "100%c"
+    ],
+    "orientation": "vertical",
+    "controls": [
+      {
+        "dynamic_panel": {
+          "type": "stack_panel",
+          "size": [
+            "100%",
+            "100%c"
+          ],
+          "orientation": "vertical",
+          "collection_name": "form_buttons",
+          "factory": {
+            "name": "buttons",
+            "control_name": "server_form.codex_nav_button"
+          },
+          "bindings": [
+            {
+              "binding_name": "#form_button_length",
+              "binding_name_override": "#collection_length"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "codex_nav_button": {
+    "type": "panel",
+    "size": [
+      "100%",
+      28
+    ],
+    "controls": [
+      {
+        "row": {
+          "type": "stack_panel",
+          "size": [
+            "100%",
+            25
+          ],
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "orientation": "horizontal",
+          "controls": [
+            {
+              "icon_slot": {
+                "type": "panel",
+                "size": [
+                  22,
+                  22
+                ],
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_texture",
+                    "binding_name_override": "#texture",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not ((#texture = '') or (#texture = 'loading')))",
+                    "target_property_name": "#visible"
+                  }
+                ],
+                "controls": [
+                  {
+                    "icon_image": {
+                      "type": "image",
+                      "size": [
+                        20,
+                        20
+                      ],
+                      "anchor_from": "center",
+                      "anchor_to": "center",
+                      "layer": 4,
+                      "bindings": [
+                        {
+                          "binding_name": "#form_button_texture",
+                          "binding_name_override": "#texture",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        },
+                        {
+                          "binding_name": "#form_button_texture_file_system",
+                          "binding_name_override": "#texture_file_system",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "spacer": {
+                "type": "panel",
+                "size": [
+                  2,
+                  "100%"
+                ]
+              }
+            },
+            {
+              "action_btn@common_buttons.light_text_button": {
+                "size": [
+                  "fill",
+                  24
+                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "$pressed_button_name": "button.form_button_click",
+                "$button_text": "#form_button_text",
+                "$button_text_binding_type": "collection",
+                "$button_text_grid_collection_name": "form_buttons",
+                "$button_text_max_size": [
+                  "100% - 6px",
+                  22
+                ],
+                "bindings": [
+                  {
+                    "binding_type": "collection_details",
+                    "binding_collection_name": "form_buttons"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
