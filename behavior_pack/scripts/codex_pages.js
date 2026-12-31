@@ -1,99 +1,111 @@
 // behavior_pack/scripts/codex_pages.js
-// Single source of truth for all Codex recipe pages & texture paths,
-// synced directly with behavior_pack/recipes/*.json and resource_pack/textures/.
+// Single source of truth for Codex recipe pages & square item/block icons.
 
 export const BLOCK_RECIPES = [
   {
     id: "sculk_altar",
     name: "Sculk Altar",
-    subtitle: "Portal bottom-center keystone",
+    subtitle: "Portal bottom keystone",
     icon: "textures/blocks/sculk_altar_top",
-    station: "Crafting Table (3×3)",
-    pattern: "[C][S][C]\n[S][E][S]\n[C][C][C]",
-    notes: "C = 5× Chiseled Deepslate\nS = 3× Sculk\nE = 1× Echo Shard\n→ 1× Sculk Altar",
+    station: "§1Crafting Table (3×3)",
+    notes:
+      "§35× Chiseled Deepslate§r\n" +
+      "§33× Sculk§r\n" +
+      "§31× Echo Shard§r\n" +
+      "§8Yields 1× Sculk Altar",
     items: [
-      ["Result: 1× Sculk Altar", "textures/blocks/sculk_altar_side"],
-      ["Portal Ring Diagram", "textures/blocks/abyssal_portal"],
-      ["Key: Null Core (×4)", "textures/items/null_core"],
+      ["§3Sculk Altar", "textures/blocks/sculk_altar_side"],
+      ["§5Abyssal Portal", "textures/ui/codex_icon_abyssal_portal"],
+      ["§3Null Core (×4)", "textures/items/null_core"],
     ],
   },
   {
     id: "resonance_cocoon",
     name: "Resonance Cocoon",
-    subtitle: "Abyss respawn anchor (4/4)",
+    subtitle: "Abyss respawn anchor",
     icon: "textures/blocks/resonance_cocoon_active",
-    station: "Crafting Table (3×3)",
-    pattern: "[W][W][W]\n[C][S][C]\n[D][M][D]",
-    notes: "W = 3× Black Wool\nC = 2× Crying Obsidian\nS = 1× Calibrated Sculk Sensor\nD = 2× Chiseled Deepslate\nM = 1× Raw Abyssal Silt\n→ 1× Resonance Cocoon (fuel with 4 Echo Shards!)",
+    station: "§1Crafting Table (3×3)",
+    notes:
+      "§33× Black Wool§r · §32× Crying Obsidian§r\n" +
+      "§31× Calibrated Sculk Sensor§r\n" +
+      "§32× Chiseled Deepslate§r · §31× Raw Silt§r\n" +
+      "§2Fuel with 4× Echo Shards to bind.§r",
     items: [
-      ["Result: Resonance Cocoon", "textures/blocks/resonance_cocoon_active"],
-      ["Base Block State", "textures/blocks/resonance_cocoon_base"],
-      ["Ingredient: Raw Silt", "textures/items/raw_abyssal_silt"],
+      ["§3Lit Cocoon", "textures/blocks/resonance_cocoon_active"],
+      ["§3Unlit Cocoon", "textures/blocks/resonance_cocoon_base"],
+      ["§3Raw Abyssal Silt", "textures/items/raw_abyssal_silt"],
     ],
   },
   {
     id: "resonance_ward",
     name: "Resonance Ward",
-    subtitle: "Dampens Warden vibration detection",
+    subtitle: "Quiets Warden vibrations",
     icon: "textures/blocks/resonance_ward_side",
-    station: "Crafting Table (3×3)",
-    pattern: "[A][W][A]\n[W][S][W]\n[A][W][A]",
-    notes: "A = 4× Amethyst Shard\nW = 4× Black Wool\nS = 1× Calibrated Sculk Sensor\n→ 1× Resonance Ward",
+    station: "§1Crafting Table (3×3)",
+    notes:
+      "§34× Amethyst Shard§r · §34× Black Wool§r\n" +
+      "§31× Calibrated Sculk Sensor§r\n" +
+      "§8Dampens nearby vibrations.§r",
     items: [
-      ["Side Texture", "textures/blocks/resonance_ward_side"],
-      ["Top Texture", "textures/blocks/resonance_ward_top"],
+      ["§3Ward Side", "textures/blocks/resonance_ward_side"],
+      ["§3Ward Top", "textures/blocks/resonance_ward_top"],
     ],
   },
   {
     id: "gloomstone",
     name: "Gloomstone",
-    subtitle: "4× Luminous Abyss stone",
+    subtitle: "4× glowing Abyss stone",
     icon: "textures/blocks/gloomstone",
-    station: "Crafting Table (3×3)",
-    pattern: "[C][S][C]\n[S][E][S]\n[C][S][C]",
-    notes: "C = 4× Crying Obsidian\nS = 4× Sculk\nE = 1× Echo Shard\n→ 4× Gloomstone",
+    station: "§1Crafting Table (3×3)",
+    notes:
+      "§34× Crying Obsidian§r · §34× Sculk§r\n" +
+      "§31× Echo Shard§r\n" +
+      "§8Yields 4× Gloomstone.§r",
     items: [
-      ["Result: 4× Gloomstone", "textures/blocks/gloomstone"],
+      ["§3Gloomstone ×4", "textures/blocks/gloomstone"],
     ],
   },
   {
     id: "void_lantern",
     name: "Void Lantern",
-    subtitle: "Abyss lantern light source",
+    subtitle: "Cold Abyss lantern",
     icon: "textures/blocks/void_lantern",
-    station: "Crafting Table (Shapeless)",
-    pattern: "[Lantern] + [Echo Shard]",
-    notes: "1× Lantern + 1× Echo Shard → 1× Void Lantern",
+    station: "§1Crafting Table (Shapeless)",
+    notes:
+      "§31× Lantern§r + §31× Echo Shard§r\n" +
+      "§8Steady teal light for deep camps.§r",
     items: [
-      ["Result: Void Lantern", "textures/blocks/void_lantern"],
+      ["§3Void Lantern", "textures/blocks/void_lantern"],
     ],
   },
   {
     id: "gloom_planks",
     name: "Gloom Planks",
-    subtitle: "4× planks from Petrified Roots",
+    subtitle: "4× planks per root",
     icon: "textures/blocks/gloom_planks",
-    station: "Crafting Table (Shapeless)",
-    pattern: "[Petrified Gloom Roots] → 4×",
-    notes: "1× Petrified Gloom Roots → 4× Gloom Planks\n(Also makes Slabs: 3 across → 6; Stairs: stair shape → 4)",
+    station: "§1Crafting Table (Shapeless)",
+    notes:
+      "§31× Petrified Gloom Roots§r → §34× Planks§r\n" +
+      "§8Also crafts Slabs (3 across) & Stairs.§r",
     items: [
-      ["Input: Petrified Roots", "textures/blocks/petrified_gloom_roots_side"],
-      ["Output: Gloom Planks", "textures/blocks/gloom_planks"],
+      ["§3Gloom Roots", "textures/blocks/petrified_gloom_roots_side"],
+      ["§3Gloom Planks", "textures/blocks/gloom_planks"],
     ],
   },
   {
     id: "gloom_door",
-    name: "Petrified Gloom Door",
-    subtitle: "3× two-half custom doors",
+    name: "Gloom Door",
+    subtitle: "3× heavy timber doors",
     icon: "textures/items/gloom_door",
-    station: "Crafting Table (3×2)",
-    pattern: "[P][P]\n[P][P]\n[P][P]",
-    notes: "P = 6× Gloom Planks → 3× Petrified Gloom Door\nTap either half to open/close; breaking either clears both.",
+    station: "§1Crafting Table (3×2)",
+    notes:
+      "§36× Gloom Planks§r → §33× Gloom Doors§r\n" +
+      "§8Tap either half to swing open or shut.§r",
     items: [
-      ["Item: Gloom Door", "textures/items/gloom_door"],
-      ["Input: Gloom Planks", "textures/blocks/gloom_planks"],
-      ["Upper Face", "textures/blocks/gloom_door_upper"],
-      ["Lower Face", "textures/blocks/gloom_door_lower"],
+      ["§3Gloom Door", "textures/items/gloom_door"],
+      ["§3Gloom Planks", "textures/blocks/gloom_planks"],
+      ["§3Upper Panel", "textures/blocks/gloom_door_upper"],
+      ["§3Lower Panel", "textures/blocks/gloom_door_lower"],
     ],
   },
   {
@@ -101,56 +113,60 @@ export const BLOCK_RECIPES = [
     name: "Gloom Stick",
     subtitle: "4× petrified wood rods",
     icon: "textures/items/gloom_stick",
-    station: "Crafting Table (2×1)",
-    pattern: "[P]\n[P]",
-    notes: "P = 2× Gloom Planks → 4× Gloom Stick",
+    station: "§1Crafting Table (2×1)",
+    notes:
+      "§32× Gloom Planks§r → §34× Gloom Sticks§r",
     items: [
-      ["Result: Gloom Stick", "textures/items/gloom_stick"],
-      ["Input: Gloom Planks", "textures/blocks/gloom_planks"],
+      ["§3Gloom Stick", "textures/items/gloom_stick"],
+      ["§3Gloom Planks", "textures/blocks/gloom_planks"],
     ],
   },
   {
     id: "slate_blocks",
-    name: "Abyssal Slate & Bricks",
-    subtitle: "Fractured, Polished & Chiseled",
+    name: "Slate & Bricks",
+    subtitle: "Fractured, Polished, Chiseled",
     icon: "textures/blocks/chiseled_abyssal_bricks",
-    station: "Crafting Table / Stonecutter",
-    pattern: "Fractured: 3× Cobbled Deepslate vertical → 3×\nPolished: 2×2 Fractured Slate → 4×\nChiseled: 2× Polished Slab stacked → 1×",
-    notes: "All Slabs (3 across → 6) & Stairs (stair shape → 4) are also cuttable on a Stonecutter.",
+    station: "§1Crafting / Stonecutter",
+    notes:
+      "§3Fractured:§r 3× Cobbled Deepslate\n" +
+      "§3Polished:§r 2×2 Fractured Slate\n" +
+      "§3Chiseled:§r 2× Polished Slabs stacked",
     items: [
-      ["Fractured Slate", "textures/blocks/fractured_slate"],
-      ["Polished Slate", "textures/blocks/polished_slate"],
-      ["Chiseled Bricks", "textures/blocks/chiseled_abyssal_bricks"],
+      ["§3Fractured Slate", "textures/blocks/fractured_slate"],
+      ["§3Polished Slate", "textures/blocks/polished_slate"],
+      ["§3Chiseled Bricks", "textures/blocks/chiseled_abyssal_bricks"],
     ],
   },
   {
     id: "abyss_codex",
-    name: "Ancient Abyss Codex",
+    name: "Abyss Codex",
     subtitle: "Book + Lapis Lazuli",
     icon: "textures/items/abyss_codex",
-    station: "Crafting Table (Shapeless)",
-    pattern: "[Book] + [Lapis Lazuli]",
-    notes: "1× Book + 1× Lapis Lazuli → 1× Ancient Abyss Codex\nOr run /meridian:guide anytime.",
+    station: "§1Crafting Table (Shapeless)",
+    notes:
+      "§31× Book§r + §31× Lapis Lazuli§r\n" +
+      "§8Lost yours? Craft another anytime.§r",
     items: [
-      ["Result: Abyss Codex", "textures/items/abyss_codex"],
-      ["Book (vanilla)", "textures/items/book_normal"],
-      ["Lapis Lazuli (vanilla)", "textures/items/dye_powder_blue"],
+      ["§5Abyss Codex", "textures/items/abyss_codex"],
+      ["§3Book", "textures/items/book_normal"],
+      ["§3Lapis Lazuli", "textures/items/dye_powder_blue"],
     ],
   },
   {
     id: "convergence_pearl",
     name: "Convergence Pearl",
-    subtitle: "3 Sigil Pearls → Boss Arena key",
+    subtitle: "Key to Iron Threshold",
     icon: "textures/items/convergence_pearl",
-    station: "Crafting Table (Shapeless)",
-    pattern: "[Tectonic] + [Cryo] + [Void]",
-    notes: "Combine all 3 Citadel Mage Sigil Pearls → 1× reusable Convergence Pearl.\nWarps to the Iron Threshold (Broken Survivor) and grants a reusable Threshold Return Seal.",
+    station: "§1Crafting Table (Shapeless)",
+    notes:
+      "§6Tectonic§r + §3Cryo§r + §5Void Pearl§r\n" +
+      "§8Reusable key to the Broken Survivor. Grants a §3Return Seal§8 upon arrival.§r",
     items: [
-      ["Tectonic Pearl (Earth)", "textures/items/tectonic_pearl"],
-      ["Cryo Pearl (Shelf)", "textures/items/frost_pearl"],
-      ["Void Pearl (Citadel)", "textures/items/void_pearl"],
-      ["Result: Convergence Pearl", "textures/items/convergence_pearl"],
-      ["Return Seal (on arrival)", "textures/items/threshold_return_seal"],
+      ["§6Tectonic Pearl", "textures/items/tectonic_pearl"],
+      ["§3Cryo Pearl", "textures/items/frost_pearl"],
+      ["§5Void Pearl", "textures/items/void_pearl"],
+      ["§6Convergence Pearl", "textures/items/convergence_pearl"],
+      ["§3Return Seal", "textures/items/threshold_return_seal"],
     ],
   },
 ];
@@ -159,75 +175,81 @@ export const FORGING_RECIPES = [
   {
     id: "abyssal_slag",
     name: "Abyssal Slag",
-    subtitle: "Smelt Raw Silt in Furnace",
+    subtitle: "Smelt Raw Abyssal Silt",
     icon: "textures/items/abyssal_slag",
-    station: "Blast Furnace or Furnace",
-    pattern: "[Raw Abyssal Silt]  →  [Abyssal Slag]",
-    notes: "Mine Raw Abyssal Silt from Abyssal ores (Garden/Shelf/Caldera/Necropolis) and smelt it into Abyssal Slag.",
+    station: "§1Blast Furnace / Furnace",
+    notes:
+      "Mine §3Raw Abyssal Silt§r from deep ores in any Abyss biome, then smelt it into §3Abyssal Slag§r.",
     items: [
-      ["Input: Raw Abyssal Silt", "textures/items/raw_abyssal_silt"],
-      ["Output: Abyssal Slag", "textures/items/abyssal_slag"],
-      ["Abyssalite Ore (Garden)", "textures/blocks/abyssalite_ore_garden"],
-      ["Abyssalite Ore (Caldera)", "textures/blocks/abyssalite_ore_caldera"],
+      ["§3Raw Abyssal Silt", "textures/items/raw_abyssal_silt"],
+      ["§3Abyssal Slag", "textures/items/abyssal_slag"],
+      ["§3Garden Ore", "textures/blocks/abyssalite_ore_garden"],
+      ["§3Caldera Ore", "textures/blocks/abyssalite_ore_caldera"],
     ],
   },
   {
     id: "abyssalite_ingot",
     name: "Abyssalite Ingot",
-    subtitle: "1 Slag + 2 Gold + 2 Crying Obs",
+    subtitle: "Slag + Gold + Crying Obs.",
     icon: "textures/items/abyssalite_ingot",
-    station: "Crafting Table (Shapeless)",
-    pattern: "[Slag] + 2×[Gold] + 2×[Crying Obs]",
-    notes: "1× Abyssal Slag + 2× Gold Ingot + 2× Crying Obsidian → 1× Abyssalite Ingot.",
+    station: "§1Crafting Table (Shapeless)",
+    notes:
+      "§31× Abyssal Slag§r + §62× Gold Ingot§r\n" +
+      "+ §52× Crying Obsidian§r\n" +
+      "§8Forges 1× Abyssalite Ingot.§r",
     items: [
-      ["Abyssal Slag", "textures/items/abyssal_slag"],
-      ["Result: Abyssalite Ingot", "textures/items/abyssalite_ingot"],
+      ["§3Abyssal Slag", "textures/items/abyssal_slag"],
+      ["§3Abyssalite Ingot", "textures/items/abyssalite_ingot"],
     ],
   },
   {
     id: "template_dup",
-    name: "Template Duplication",
-    subtitle: "Clone Abyss Upgrade Template",
+    name: "Smithing Template",
+    subtitle: "Clone Abyss Template",
     icon: "textures/items/abyss_upgrade_smithing_template",
-    station: "Crafting Table (3×3)",
-    pattern: "[S][T][S]\n[S][C][S]\n[S][S][S]",
-    notes: "S = 7× Fractured Slate\nT = 1× Abyss Upgrade Template\nC = 1× Crying Obsidian\n→ 2× Abyss Upgrade Template",
+    station: "§1Crafting Table (3×3)",
+    notes:
+      "§37× Fractured Slate§r + §31× Template§r\n" +
+      "+ §51× Crying Obsidian§r\n" +
+      "§8Yields 2× Abyss Templates.§r",
     items: [
-      ["Template (×2 out)", "textures/items/abyss_upgrade_smithing_template"],
-      ["Fractured Slate (×7)", "textures/blocks/fractured_slate"],
+      ["§3Abyss Template", "textures/items/abyss_upgrade_smithing_template"],
+      ["§3Fractured Slate", "textures/blocks/fractured_slate"],
     ],
   },
   {
     id: "smithing_weapons",
-    name: "Weapons & Tools (Smithing)",
-    subtitle: "Sword, Pickaxe, Axe, Shovel, Hoe",
+    name: "Weapons & Tools",
+    subtitle: "Upgrade Netherite gear",
     icon: "textures/items/abyssalite_sword",
-    station: "Smithing Table",
-    pattern: "[Template] + [Netherite Gear] + [Abyssalite Ingot]",
-    notes: "All 5 Netherite tools/weapons upgrade identically at a Smithing Table.\nAbyssalite weapons pierce Herobrine's 95% Glitch Barrier!",
+    station: "§1Smithing Table",
+    notes:
+      "§3Template§r + §8Netherite§r + §3Ingot§r\n" +
+      "§4Pierces Herobrine's 95% Barrier!§r",
     items: [
-      ["Abyssalite Sword", "textures/items/abyssalite_sword"],
-      ["Abyssalite Pickaxe", "textures/items/abyssalite_pickaxe"],
-      ["Abyssalite Axe", "textures/items/abyssalite_axe"],
-      ["Abyssalite Shovel", "textures/items/abyssalite_shovel"],
-      ["Abyssalite Hoe", "textures/items/abyssalite_hoe"],
-      ["Netherite Sword (base)", "textures/items/netherite_sword"],
+      ["§3Abyss Sword", "textures/items/abyssalite_sword"],
+      ["§3Abyss Pickaxe", "textures/items/abyssalite_pickaxe"],
+      ["§3Abyss Axe", "textures/items/abyssalite_axe"],
+      ["§3Abyss Shovel", "textures/items/abyssalite_shovel"],
+      ["§3Abyss Hoe", "textures/items/abyssalite_hoe"],
+      ["§8Netherite Base", "textures/items/netherite_sword"],
     ],
   },
   {
     id: "smithing_armor",
-    name: "Abyssalite Armor (Smithing)",
-    subtitle: "Full set unlocks Void Tether",
+    name: "Abyssalite Armor",
+    subtitle: "Full set saves from void",
     icon: "textures/items/abyssalite_chestplate",
-    station: "Smithing Table",
-    pattern: "[Template] + [Netherite Piece] + [Abyssalite Ingot]",
-    notes: "Upgrade Helmet, Chestplate, Leggings & Boots.\nFull Abyssalite armor activates the Void Tether rescue below Y = -70.",
+    station: "§1Smithing Table",
+    notes:
+      "§3Template§r + §8Netherite§r + §3Ingot§r\n" +
+      "§2Full set triggers Void Tether below Y = -70.§r",
     items: [
-      ["Abyssalite Helmet", "textures/items/abyssalite_helmet"],
-      ["Abyssalite Chestplate", "textures/items/abyssalite_chestplate"],
-      ["Abyssalite Leggings", "textures/items/abyssalite_leggings"],
-      ["Abyssalite Boots", "textures/items/abyssalite_boots"],
-      ["Abyssalite Ingot", "textures/items/abyssalite_ingot"],
+      ["§3Abyss Helmet", "textures/items/abyssalite_helmet"],
+      ["§3Abyss Chest", "textures/items/abyssalite_chestplate"],
+      ["§3Abyss Legs", "textures/items/abyssalite_leggings"],
+      ["§3Abyss Boots", "textures/items/abyssalite_boots"],
+      ["§3Abyss Ingot", "textures/items/abyssalite_ingot"],
     ],
   },
 ];

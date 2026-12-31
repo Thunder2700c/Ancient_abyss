@@ -1,12 +1,7 @@
 // behavior_pack/scripts/guidebook.js
-// v2.8.1 — Ancient Abyss Journal Codex (Bedrock Wiki Modifying Server Forms pattern):
-// - Routed via main_screen_content -> server_form_factory -> codex_long_form using plain
-//   ASCII "CODEX::" (zero § in JSON UI expressions!) so Echo Dweller trades and vanilla
-//   ActionFormData menus stay completely untouched.
-// - Left page: crisp pre-baked Minecraft GUI recipe PNGs & 7×7 portal blueprint PNG
-//   from resource_pack/textures/ui/codex_recipes/ (zero [O][C][O] ASCII art!).
-// - Right page: item/chapter navigation with real mod textures, lore & Prev/Next/Contents.
-// - Keeps 10-tick Android touch debounce across itemUse + playerInteractWithBlock.
+// Ancient Abyss Codex — immersive 2-page journal routed through server_form.json
+// using plain ASCII routing prefixes (CODEX::, [IMG], [R:<id>]) with zero § in
+// titles or JSON UI binding expressions.
 
 import {
   world,
@@ -31,148 +26,157 @@ const lastOpenTickByPlayer = new Map();
 
 const CHAPTERS = [
   {
-    shortTitle: "1. Build the Portal",
-    subtitle: "7×7 blueprint & Egg rule",
-    icon: "textures/blocks/abyssal_portal",
+    shortTitle: "§51. The Abyss Portal",
+    subtitle: "7×7 ring & Egg",
+    navName: "1. The Abyss Portal",
+    icon: "textures/items/null_core",
     imageId: "craftable_portal",
-    pageTitle: "7×7 Spiral Abyss Ring",
+    pageTitle: "The Abyss Portal",
     body:
-      "Use the baked 7×7 blueprint on the left page! Build the ring in the Overworld:\n\n" +
-      "• 16× Crying Obsidian (outer ring)\n" +
-      "• 3× Chiseled Deepslate (top + corners)\n" +
-      "• 1× Sculk Altar (bottom center)\n" +
-      "• 4× Chiseled Deepslate pedestals within 12 blocks with 1× Null Core on each\n\n" +
-      "First ring: place Dragon Egg on the Sculk Altar (returned safely!). Later rings ignite with NO Egg using 4 Null Cores or 1 Echo Shard.",
+      "§1Build the 7×7 Abyss Ring§r in the Overworld using the diagram on the left.\n\n" +
+      "§3Materials:§r\n" +
+      "• §316× Crying Obsidian§r (ring)\n" +
+      "• §33× Chiseled Deepslate§r\n" +
+      "• §31× Sculk Altar§r (base)\n" +
+      "• §34× Pedestals§r with §3Null Cores§r within 12 blocks\n\n" +
+      "§6First Ignition:§r place the §6Dragon Egg§r on the Sculk Altar (returned safely). Later rings ignite with no Egg using 4 Null Cores or an Echo Shard.",
     gallery: [
-      ["Sculk Altar Recipe", "textures/blocks/sculk_altar_top", () => BLOCK_RECIPES[0]],
-      ["Null Core (End Ships)", "textures/items/null_core"],
-      ["Portal Block (Interior)", "textures/blocks/abyssal_portal"],
-      ["Dragon Egg (1st Ring)", "textures/blocks/sovereign_portal"],
+      ["§3Sculk Altar", "textures/blocks/sculk_altar_top", () => BLOCK_RECIPES[0]],
+      ["§3Null Core", "textures/items/null_core"],
+      ["§5Abyssal Portal", "textures/ui/codex_icon_abyssal_portal"],
+      ["§6Sovereign Gate", "textures/ui/codex_icon_sovereign_portal"],
     ],
   },
   {
-    shortTitle: "2. Block & Utility Recipes",
-    subtitle: "11 classic 3×3 recipe PNGs",
+    shortTitle: "§52. Blocks & Utilities",
+    subtitle: "Altar, lamps & wood",
+    navName: "2. Blocks & Utilities",
     icon: "textures/blocks/sculk_altar_top",
-    pageTitle: "Block & Utility Recipes",
+    pageTitle: "Blocks & Utilities",
     body:
-      "Tap any recipe on the right page to open its real Minecraft Crafting Table PNG card on the left!\n\n" +
-      "Included:\n" +
-      "• Sculk Altar, Resonance Cocoon, Ward\n" +
-      "• Gloomstone & Void Lantern\n" +
-      "• Gloom Planks, Door & Stick\n" +
-      "• Fractured, Polished & Chiseled Slate\n" +
-      "• Ancient Abyss Codex & Convergence Pearl",
+      "§1Crafted Works of the Depths§r\n\n" +
+      "Select any entry on the right to inspect its crafting pattern.\n\n" +
+      "• §3Sculk Altar§r & §3Resonance Cocoon§r\n" +
+      "• §3Resonance Ward§r & §3Gloomstone§r\n" +
+      "• §3Void Lantern§r\n" +
+      "• §3Gloom Planks§r, §3Door§r & §3Stick§r\n" +
+      "• §3Abyssal Slate & Bricks§r\n" +
+      "• §5Abyss Codex§r & §6Convergence Pearl§r",
     recipeList: BLOCK_RECIPES,
     recipeCategory: "blocks",
   },
   {
-    shortTitle: "3. Abyssalite Forging",
-    subtitle: "Furnace, Alloy & Smithing PNGs",
+    shortTitle: "§53. Abyssalite Forging",
+    subtitle: "Smelting & smithing",
+    navName: "3. Abyssalite Forging",
     icon: "textures/items/abyssalite_ingot",
     pageTitle: "Abyssalite Forging",
     body:
-      "Post-Netherite gear progression:\n" +
-      "1. Mine Raw Abyssal Silt in the Abyss.\n" +
-      "2. Smelt in Blast Furnace → Abyssal Slag.\n" +
-      "3. Craft: 1 Slag + 2 Gold + 2 Crying Obs → 1 Abyssalite Ingot.\n" +
-      "4. Smithing Table: Template + Netherite + Abyssalite Ingot.\n\n" +
-      "Tap any entry on the right to view its visual station PNG!",
+      "§1Beyond Netherite§r\n\n" +
+      "1. Mine §3Raw Abyssal Silt§r from deep veins.\n" +
+      "2. Smelt in a §3Blast Furnace§r for §3Abyssal Slag§r.\n" +
+      "3. Combine §31 Slag§r + §62 Gold§r + §52 Crying Obs.§r into an §3Abyssalite Ingot§r.\n" +
+      "4. Upgrade Netherite gear at a §3Smithing Table§r.\n\n" +
+      "§4Only Abyssalite blades pierce Herobrine's 95% barrier.§r",
     recipeList: FORGING_RECIPES,
     recipeCategory: "forging",
   },
   {
-    shortTitle: "4. How to Survive & Go",
-    subtitle: "Biomes, Cocoon & travel",
+    shortTitle: "§54. Survival & Biomes",
+    subtitle: "Beds, light & realms",
+    navName: "4. Survival & Biomes",
     icon: "textures/blocks/resonance_cocoon_active",
-    pageTitle: "Survive & Travel",
+    pageTitle: "Survival & Biomes",
     body:
-      "First Steps Inside the Abyss:\n" +
-      "• Beds & Nether Anchors EXPLODE — craft a Resonance Cocoon and charge with 4 Echo Shards!\n" +
-      "• Cocoon cleanses Darkness, Blindness, Slowness & Wither and grants Regen II + Absorption.\n" +
-      "• Elytra rocket thrust fails in the crushing pressure.\n" +
-      "• Sneak while mining Sulfuric Basalt!\n\n" +
-      "4 Calculated Biomes:\n" +
-      "• Abyssal Garden — moss, glow-polyps, dirt with roots\n" +
-      "• Shattered Shelf — glacial spires & amethyst\n" +
-      "• Sulfuric Caldera — basalt & magma rivers\n" +
-      "• Petrified Necropolis — slate ruins & vaults\n\n" +
-      "Return Home: Step back through your Abyssal Portal, use a Threshold Return Seal, or sneak+use an Abyssal Anchor.",
+      "§1Laws of the Abyss§r\n" +
+      "• §4Beds & Nether Anchors explode!§r Bind your return at a §3Resonance Cocoon§r fueled with 4 Echo Shards.\n" +
+      "• §2Cocoon Aura:§r clears Darkness, Slowness & Wither and grants Regen II + Absorption.\n" +
+      "• §4Elytra rockets fail§r under crushing pressure.\n" +
+      "• §6Sneak§r while mining Sulfuric Basalt.\n\n" +
+      "§1Four Realms Below§r\n" +
+      "• §2Abyssal Garden§r — moss & glow-polyps\n" +
+      "• §3Shattered Shelf§r — glacial amethyst\n" +
+      "• §6Sulfuric Caldera§r — basalt & magma\n" +
+      "• §5Petrified Necropolis§r — slate ruins\n\n" +
+      "§8Return via Portal, Return Seal, or Abyssal Anchor.§r",
     gallery: [
-      ["Resonance Cocoon", "textures/blocks/resonance_cocoon_active"],
-      ["Abyssal Anchor", "textures/items/abyssal_anchor"],
-      ["Padded Treads", "textures/items/padded_treads"],
-      ["Void Lantern", "textures/blocks/void_lantern"],
-      ["Gloom Door", "textures/items/gloom_door"],
+      ["§3Resonance Cocoon", "textures/blocks/resonance_cocoon_active"],
+      ["§3Abyssal Anchor", "textures/items/abyssal_anchor"],
+      ["§3Padded Treads", "textures/items/padded_treads"],
+      ["§3Void Lantern", "textures/blocks/void_lantern"],
+      ["§3Gloom Door", "textures/items/gloom_door"],
     ],
   },
   {
-    shortTitle: "5. Dwellers & Wardens",
-    subtitle: "Towns, trades & ally build",
+    shortTitle: "§55. Towns & Guardians",
+    subtitle: "Dwellers & ally",
+    navName: "5. Towns & Guardians",
     icon: "textures/items/abyssal_anchor",
-    pageTitle: "Dwellers & Resonant Warden",
+    pageTitle: "Towns & Guardians",
     body:
-      "Echo Dwellers live in walled towns with 4 professions: Mason, Gearsmith, Apothecary, and Relic Keeper.\n" +
-      "Donate Amethyst, Echo Shards, or Wool at a Harmonic Pylon to build trust.\n\n" +
-      "Friendly Resonant Warden Build:\n" +
-      "Place Sculk → Sculk Catalyst → Calibrated Sculk Sensor with 2 Sculk Sensors as arms, then tap with an Echo Shard.\n\n" +
-      "Soul-Tether Abyssal Anchor:\n" +
-      "Sold by the Relic Keeper. Sneak+Use binds your spot; tap Use recalls after 1.5s (60s cooldown; blocked in Herobrine combat).",
+      "§1Echo Dweller Towns§r\n" +
+      "Walled sanctuaries guarded by §2Masons, Gearsmiths, Apothecaries, and Relic Keepers§r.\n" +
+      "Offer Amethyst, Echo Shards, or Wool at a §3Harmonic Pylon§r to earn their trust.\n\n" +
+      "§1Summon a Resonant Warden§r\n" +
+      "Stack §3Sculk§r → §3Sculk Catalyst§r → §3Calibrated Sensor§r with 2 Sensors as arms, then touch it with an §3Echo Shard§r.\n\n" +
+      "§1Abyssal Anchor§r\n" +
+      "Sold by the Relic Keeper. Sneak + Use to bind a spot; tap Use to recall after 1.5s.",
     gallery: [
-      ["Harmonic Pylon", "textures/blocks/harmonic_pylon_side"],
-      ["Abyssal Anchor", "textures/items/abyssal_anchor"],
-      ["Resonant Core", "textures/items/resonant_core"],
-      ["Resonance Ward", "textures/blocks/resonance_ward_side"],
+      ["§3Harmonic Pylon", "textures/blocks/harmonic_pylon_side"],
+      ["§3Abyssal Anchor", "textures/items/abyssal_anchor"],
+      ["§3Resonant Core", "textures/items/resonant_core"],
+      ["§3Resonance Ward", "textures/blocks/resonance_ward_side"],
     ],
   },
   {
-    shortTitle: "6. Bosses & Loop Reset",
-    subtitle: "Pearls, Survivor & Herobrine",
+    shortTitle: "§56. Bosses & Trophies",
+    subtitle: "Pearls & bosses",
+    navName: "6. Bosses & Trophies",
     icon: "textures/items/heart_of_herobrine",
-    pageTitle: "Citadels, Bosses & Trophies",
+    pageTitle: "Bosses & Trophies",
     body:
-      "Progression Route:\n" +
-      "1. Defeat the 3 Citadel Mages (Earth, Cryo, Void) for their 3 Sigil Pearls.\n" +
-      "2. Combine all 3 → reusable Convergence Pearl.\n" +
-      "3. Use it to warp to the 60×60 unbreakable Iron Threshold (saves your return spot!).\n" +
-      "4. Defeat The Broken Survivor [Kaelen] (3 Totems, 4 lives) to ignite the Golden Sovereign Portal.\n" +
-      "5. Fight Herobrine (1,200 HP, 3 phases, 95% Barrier pierced ONLY by Abyssalite).\n" +
-      "6. Use the Heart of Herobrine (or Nether Star) on the Hollow Receptacle to reset the loop.\n\n" +
-      "Trophy Auras:\n" +
-      "• Broken Aegis Trophy: 24m Resistance I\n" +
-      "• Crown of the Null: 32m Haste I + Night Vision",
+      "§1The Descent§r\n" +
+      "1. Claim all 3 §6Sigil Pearls§r from the Citadel Mages (Earth, Cryo, Void).\n" +
+      "2. Merge them into a reusable §6Convergence Pearl§r.\n" +
+      "3. Step into the Iron Threshold to face §4The Broken Survivor [Kaelen]§r (3 Totems).\n" +
+      "4. Enter the Golden Gate to confront §4Herobrine§r (1,200 HP, 3 phases, 95% barrier).\n" +
+      "5. Offer the §6Heart of Herobrine§r at the Hollow Receptacle to renew the cycle.\n\n" +
+      "§1Trophy Auras§r\n" +
+      "• §3Broken Aegis:§r Resistance I (24m)\n" +
+      "• §6Crown of the Null:§r Haste I & Night Vision (32m)",
     gallery: [
-      ["Convergence Pearl", "textures/items/convergence_pearl"],
-      ["Threshold Return Seal", "textures/items/threshold_return_seal"],
-      ["Tectonic Pearl", "textures/items/tectonic_pearl"],
-      ["Cryo Pearl", "textures/items/frost_pearl"],
-      ["Void Pearl", "textures/items/void_pearl"],
-      ["Broken Aegis Trophy", "textures/blocks/broken_aegis_block"],
-      ["Crown of the Null", "textures/blocks/herobrine_trophy"],
-      ["Heart of Herobrine", "textures/items/heart_of_herobrine"],
+      ["§6Convergence Pearl", "textures/items/convergence_pearl"],
+      ["§3Return Seal", "textures/items/threshold_return_seal"],
+      ["§6Tectonic Pearl", "textures/items/tectonic_pearl"],
+      ["§3Cryo Pearl", "textures/items/frost_pearl"],
+      ["§5Void Pearl", "textures/items/void_pearl"],
+      ["§3Broken Aegis", "textures/blocks/broken_aegis_block"],
+      ["§6Crown of the Null", "textures/blocks/herobrine_trophy"],
+      ["§4Heart of Herobrine", "textures/items/heart_of_herobrine"],
     ],
   },
   {
-    shortTitle: "7. Setup & Commands",
-    subtitle: "Toggles & helper commands",
+    shortTitle: "§57. World & Commands",
+    subtitle: "Settings & help",
+    navName: "7. World & Commands",
     icon: "textures/items/abyss_codex",
-    pageTitle: "Setup & Commands",
+    pageTitle: "World & Commands",
     body:
-      "Lost this Codex? Craft another anytime:\n  1× Book + 1× Lapis Lazuli → Ancient Abyss Codex\n\n" +
-      "Required Settings:\n" +
-      "• Minecraft Bedrock 1.26.50+\n" +
-      "• Beta APIs: ON\n" +
-      "• Upcoming Creator Features: OFF\n" +
-      "• Vibrant Visuals ON for full PBR shaders\n\n" +
-      "Commands:\n" +
-      "• /meridian:guide — open this Codex\n" +
-      "• /meridian:locate_structures — town & citadel coords\n" +
-      "• /meridian:story_replay — optional story intro\n" +
-      "• /meridian:portal_refresh — re-align a portal (cheats)",
+      "§1Craft Another Codex§r\n" +
+      "§31× Book§r + §31× Lapis Lazuli§r\n\n" +
+      "§1World Settings§r\n" +
+      "• §2Beta APIs: ON§r\n" +
+      "• §8Upcoming Creator Features: OFF§r\n" +
+      "• §3Vibrant Visuals: ON§r for full lighting\n\n" +
+      "§1Traveler Commands§r\n" +
+      "• §3/meridian:guide§r — open this journal\n" +
+      "• §3/meridian:locate_structures§r — find landmarks\n" +
+      "• §3/meridian:story_replay§r — revisit the tale\n" +
+      "• §3/meridian:portal_refresh§r — re-align a gate",
     gallery: [
-      ["Ancient Abyss Codex", "textures/items/abyss_codex"],
-      ["Sovereign Sealstone", "textures/blocks/sovereign_frame"],
-      ["Inverted Recall Sigil", "textures/items/inverted_recall_sigil"],
+      ["§5Abyss Codex", "textures/items/abyss_codex"],
+      ["§6Sealstone", "textures/blocks/sovereign_frame"],
+      ["§3Recall Sigil", "textures/items/inverted_recall_sigil"],
     ],
   },
 ];
@@ -196,16 +200,12 @@ export function openGuideMenu(player) {
   if (!player?.isValid) return;
   playPageTurn(player);
   const form = new ActionFormData()
-    .title(`${BOOK_MARKER}Ancient Abyss Codex v2.8.1`)
+    .title(`${BOOK_MARKER}The Ancient Abyss`)
     .body(
-      "Welcome, traveler!\n\n" +
-      "Choose a chapter on the right page to view:\n" +
-      "• Baked 7×7 Spiral Abyss Portal blueprint PNG\n" +
-      "• Classic Crafting, Furnace & Smithing PNGs\n" +
-      "• Real block & item textures\n" +
-      "• Survival rules, towns, pearls & bosses\n\n" +
-      "Re-craft: 1× Book + 1× Lapis Lazuli\n" +
-      "Command: /meridian:guide"
+      "§5Step into the Abyss.§r\n\n" +
+      "Turn to any chapter on the right to learn the §3Portal ritual§r, §3Abyssalite forging§r, §2survival laws§r, §3Echo Dweller towns§r, and the §4bosses waiting below§r.\n\n" +
+      "§8Lost this book? Craft:§r §3Book + Lapis Lazuli§r\n" +
+      "§8Or speak:§r §3/meridian:guide§r"
     );
 
   for (const ch of CHAPTERS) {
@@ -233,19 +233,19 @@ function openChapterPage(player, idx) {
 
   const actions = [];
   if (idx > 0) {
-    form.button(`← ${CHAPTERS[idx - 1].shortTitle}`, "textures/ui/codex_arrow_prev");
+    form.button("§8← Prev", "textures/ui/codex_arrow_prev");
     actions.push(() => openChapterPage(player, idx - 1));
   }
   if (idx < CHAPTERS.length - 1) {
-    form.button(`${CHAPTERS[idx + 1].shortTitle} →`, "textures/ui/codex_arrow_next");
+    form.button("§8Next →", "textures/ui/codex_arrow_next");
     actions.push(() => openChapterPage(player, idx + 1));
   }
-  form.button("Contents", "textures/items/abyss_codex");
+  form.button("§5Contents", "textures/items/abyss_codex");
   actions.push(() => openGuideMenu(player));
 
   if (ch.recipeList) {
     for (const rec of ch.recipeList) {
-      form.button(`${rec.name}\n§8${rec.subtitle}`, rec.icon);
+      form.button(`§3${rec.name}\n§8${rec.subtitle}`, rec.icon);
       actions.push(() => openRecipeDetail(player, rec, ch.recipeCategory, idx));
     }
   } else if (ch.gallery) {
@@ -276,15 +276,12 @@ function openRecipeDetail(player, rec, category, backChapterIdx) {
 
   const form = new ActionFormData()
     .title(`${BOOK_MARKER}${IMG_MARKER}[R:${rec.id}]${rec.name}`)
-    .body(
-      `${rec.station}\n\n` +
-      `${rec.notes}`
-    );
+    .body(`${rec.station}\n\n${rec.notes}`);
 
   const actions = [];
-  form.button(`← Back to ${CHAPTERS[backIdx].shortTitle}`, "textures/ui/codex_arrow_prev");
+  form.button("§8← Back", "textures/ui/codex_arrow_prev");
   actions.push(() => openChapterPage(player, backIdx));
-  form.button("Contents", "textures/items/abyss_codex");
+  form.button("§5Contents", "textures/items/abyss_codex");
   actions.push(() => openGuideMenu(player));
 
   for (const [label, icon] of rec.items) {
@@ -324,7 +321,7 @@ export function registerGuideCommands(customCommandRegistry) {
   customCommandRegistry.registerCommand(
     {
       name: "meridian:guide",
-      description: "Open the Ancient Abyss Codex illustrated guidebook.",
+      description: "Open the Ancient Abyss Codex journal.",
       permissionLevel: CommandPermissionLevel.Any,
       cheatsRequired: false,
     },
@@ -334,7 +331,7 @@ export function registerGuideCommands(customCommandRegistry) {
         return { status: CustomCommandStatus.Failure, message: "Players only." };
       }
       queueCodexOpen(player);
-      return { status: CustomCommandStatus.Success, message: "Opening Ancient Abyss Codex..." };
+      return { status: CustomCommandStatus.Success, message: "Opening The Ancient Abyss..." };
     }
   );
 }
