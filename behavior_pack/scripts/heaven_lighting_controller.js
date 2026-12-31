@@ -58,10 +58,10 @@ const TIME_MOD = 24000;
 const ALLOW_GLOBAL_CLOCK_WITH_OVERWORLD_PLAYERS = false;
 
 const PHASE_TIME_STEP = [0, 20, 118, 290]; // base ticks added per 4-tick cycle
-const PHASE_STREAK_EVERY = [40, 16, 8, 4]; // cycles (×4 ticks)
-const PHASE_STRIKE_EVERY = [0, 48, 22, 11]; // cycles (×4 ticks)
+const PHASE_STREAK_EVERY = [20, 14, 8, 4]; // cycles (×4 ticks)
+const PHASE_STRIKE_EVERY = [72, 48, 22, 11]; // cycles (×4 ticks)
 const PHASE_CLOCK_TICK_EVERY = [0, 12, 6, 3]; // cycles (×4 ticks)
-const PHASE_HALO_EVERY = [0, 0, 10, 6]; // cycles (×4 ticks)
+const PHASE_HALO_EVERY = [8, 8, 8, 6]; // cycles (×4 ticks)
 const PHASE_PILLAR_EVERY = [12, 10, 7, 5]; // cycles (×4 ticks)
 
 let heartbeatCount = 0;
@@ -145,14 +145,18 @@ function resolveBossPhase(realBoss) {
   }
 }
 
-function flashWhiteGold(player, fadeIn = 0.06, hold = 0.04, fadeOut = 0.3, minGapMs = 1800) {
+function flashWhiteGold(player, fadeIn = 0.04, hold = 0.04, fadeOut = 0.12, minGapMs = 2200) {
   if (!player?.isValid) return;
   const now = Date.now();
   const prev = lastFlashAt.get(player.id) ?? 0;
   if (now - prev < minGapMs) return;
   lastFlashAt.set(player.id, now);
+  // Hard-capped to punchy 2-4 tick lightning flash so the viewport never stays whitened
+  const fi = Math.min(0.05, Math.max(0.02, fadeIn));
+  const hd = Math.min(0.05, Math.max(0.02, hold));
+  const fo = Math.min(0.12, Math.max(0.06, fadeOut));
   try {
-    player.runCommand(`camera @s fade time ${fadeIn} ${hold} ${fadeOut} color 255 247 224`);
+    player.runCommand(`camera @s fade time ${fi} ${hd} ${fo} color 255 228 181`);
   } catch (e) {}
 }
 
@@ -197,7 +201,7 @@ function announcePhaseShift(player, prevPhase, phase, realBoss) {
       player.playSound("block.amethyst_block.chime", { volume: 0.85, pitch: 1.15 });
       player.dimension.spawnParticle(PARTICLE_PULSE, pulseLoc);
       player.dimension.spawnParticle(PARTICLE_CLOCK, pulseLoc);
-      flashWhiteGold(player, 0.06, 0.04, 0.28, 1200);
+      flashWhiteGold(player, 0.04, 0.03, 0.1, 1500);
       player.runCommand("camerashake add @s 0.16 0.45 rotational");
       player.onScreenDisplay.setActionBar("§6§l✦ HEAVEN ACCELERATES §r§7— Sun and twilight collide!");
     } else if (phase === 3) {
@@ -205,7 +209,7 @@ function announcePhaseShift(player, prevPhase, phase, realBoss) {
       player.playSound("mob.warden.sonic_boom", { volume: 0.8, pitch: 1.6 });
       player.dimension.spawnParticle(PARTICLE_PULSE, pulseLoc);
       player.dimension.spawnParticle(PARTICLE_CLOCK, pulseLoc);
-      flashWhiteGold(player, 0.08, 0.06, 0.42, 800);
+      flashWhiteGold(player, 0.04, 0.04, 0.12, 1200);
       player.runCommand("camerashake add @s 0.28 0.7 rotational");
       player.onScreenDisplay.setActionBar("§f§l✦ MADE IN HEAVEN §r§d— Time reaches the singularity!");
     }
@@ -262,12 +266,22 @@ function spawnDaisPillars(dim) {
   } catch (e) {}
 }
 
+function spawnOverheadClock(dim, phase) {
+  try {
+    // Rotating golden astronomical clock ring high above the Sovereign Dais
+    dim.spawnParticle(PARTICLE_CLOCK, { x: 0.5, y: clampY(dim, 20.0), z: 0.5 });
+    if (phase >= 2) {
+      dim.spawnParticle(PARTICLE_CLOCK, { x: 0.5, y: clampY(dim, 23.0), z: 0.5 });
+    }
+  } catch (e) {}
+}
+
 function spawnDivineLightningNear(player, phase) {
   try {
     const dim = player.dimension;
     const strikes = phase >= 3 ? 2 : 1;
-    const minRadius = phase >= 3 ? 9 : 14;
-    const maxRadius = phase >= 3 ? 24 : 30;
+    const minRadius = phase >= 3 ? 9 : phase === 0 ? 18 : 14;
+    const maxRadius = phase >= 3 ? 24 : phase === 0 ? 34 : 30;
     const base = player.location;
     for (let i = 0; i < strikes; i++) {
       const angle = Math.random() * Math.PI * 2;
@@ -283,24 +297,21 @@ function spawnDivineLightningNear(player, phase) {
         dim.spawnParticle(PARTICLE_PULSE, loc);
       }
       dim.playSound("ambient.weather.thunder", loc, {
-        volume: phase >= 3 ? 1.15 : 0.75,
+        volume: phase >= 3 ? 1.1 : phase === 0 ? 0.4 : 0.75,
         pitch: phase >= 3 ? 1.25 + Math.random() * 0.25 : 0.95 + Math.random() * 0.2,
       });
       if (phase >= 2) {
         dim.playSound("block.amethyst_block.chime", loc, {
-          volume: phase >= 3 ? 0.85 : 0.55,
+          volume: phase >= 3 ? 0.8 : 0.5,
           pitch: 1.45 + Math.random() * 0.3,
         });
       }
     }
-    if (phase >= 3) {
-      flashWhiteGold(player, 0.03, 0.02, 0.16, 2600);
-    }
     if (phase >= 2) {
       player.runCommand(
         phase >= 3
-          ? "camerashake add @s 0.18 0.38 positional"
-          : "camerashake add @s 0.1 0.28 positional"
+          ? "camerashake add @s 0.16 0.32 positional"
+          : "camerashake add @s 0.1 0.24 positional"
       );
     }
   } catch (e) {}
@@ -398,8 +409,13 @@ function updateHeavenLighting() {
     }
   }
 
-  if (daisPillarDim && heartbeatCount % (PHASE_PILLAR_EVERY[daisHighestPhase] ?? 12) === 0) {
-    spawnDaisPillars(daisPillarDim);
+  if (daisPillarDim) {
+    if (heartbeatCount % (PHASE_PILLAR_EVERY[daisHighestPhase] ?? 12) === 0) {
+      spawnDaisPillars(daisPillarDim);
+    }
+    if (heartbeatCount % (PHASE_HALO_EVERY[daisHighestPhase] ?? 8) === 0) {
+      spawnOverheadClock(daisPillarDim, daisHighestPhase);
+    }
   }
 
   const canAccelerateClock =
@@ -453,7 +469,7 @@ export function initHeavenLightingController() {
       } catch (e) {}
       for (const p of dead.dimension.getPlayers({ location: dead.location, maxDistance: 256 })) {
         clearHeavenFogForPlayer(p);
-        flashWhiteGold(p, 0.08, 0.14, 0.85, 0);
+        flashWhiteGold(p, 0.04, 0.04, 0.12, 0);
         try {
           p.playSound("block.amethyst_block.chime", { volume: 1.0, pitch: 0.9 });
         } catch (e) {}
