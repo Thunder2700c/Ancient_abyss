@@ -806,7 +806,7 @@ export function registerStructureCommands(customCommandRegistry) {
         const px = player.location.x;
         const pz = player.location.z;
         const anchor = getAbyssSpawnAnchor();
-        player.sendMessage("§3=== Ancient Abyss Landmarks (v2.9.0 · Spawn: " + anchor.x + ", " + anchor.z + ") ===");
+        player.sendMessage("§3=== Ancient Abyss Landmarks (v2.10.0 · Spawn: " + anchor.x + ", " + anchor.z + ") ===");
         const nearestV = getNearestVillageSite(px, pz);
         const list = nearestV ? [...getCoreLandmarks(), nearestV] : getCoreLandmarks();
         for (const lm of list) {

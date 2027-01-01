@@ -28,7 +28,7 @@
       "minecraft:particle_initial_speed": 0.0,
       "minecraft:particle_initial_spin": {
         "rotation": "math.random(0, 360)",
-        "rotation_rate": 42
+        "rotation_rate": 55
       },
       "minecraft:particle_appearance_billboard": {
         "size": [
@@ -54,8 +54,8 @@
           "interpolant": "variable.particle_age / variable.particle_lifetime",
           "gradient": {
             "0.0": "#00ffffff",
-            "0.14": "#f0ffffff",
-            "0.82": "#e0ffffff",
+            "0.12": "#f8fff4dc",
+            "0.82": "#e8fff0cc",
             "1.0": "#00ffffff"
           }
         }

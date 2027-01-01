@@ -28,7 +28,7 @@
       "minecraft:particle_initial_speed": 0.0,
       "minecraft:particle_initial_spin": {
         "rotation": "math.random(0, 360)",
-        "rotation_rate": -24
+        "rotation_rate": -14
       },
       "minecraft:particle_appearance_billboard": {
         "size": [

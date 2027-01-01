@@ -1,16 +1,20 @@
 // behavior_pack/scripts/heaven_lighting_controller.js
 // "Made in Heaven" celestial time-acceleration, dynamic volumetric fog, starlight speed-lines,
-// celestial astronomical clock halo, singularity pulses, Dais light pillars, white-gold camera
-// flashes, clockwork audio, and safe non-griefing divine lightning for Herobrine's Sovereign
-// Sanctum (meridian:sovereign_realm).
+// grand celestial Dais sigil, aurora ribbons, celestial astronomical clock halo, singularity
+// pulses, Dais light pillars, golden star flares, shockwave rings, clockwork audio, and safe
+// non-griefing divine lightning for Herobrine's Sovereign Sanctum (meridian:sovereign_realm).
 //
 // Phase Progression (driven automatically by Herobrine's presence/phase/HP, or test tags):
-//   Phase 0 (Calm Sanctum):     Subtle Dais light pillars, baseline meridian:sovereign_fog.
-//   Phase 1 (Ominous Drift):    Slow non-linear sky drift, distant lightning, soft clock tick, streaks.
+//   Phase 0 (Calm Sanctum):     Subtle Dais light pillars, grand rotating celestial sigil,
+//                               slow aurora ribbons overhead, gentle floating motes, baseline fog.
+//   Phase 1 (Ominous Drift):    Slow non-linear sky drift, distant lightning with flares,
+//                               soft clock tick, streaks, brighter sigil.
 //   Phase 2 (Accelerating Sky): Rapid surging sun/moon arcs, pushes meridian:heaven_herobrine_fog,
-//                               clock halo under Herobrine, dense speed-lines, lightning & light shake.
-//   Phase 3 (Made in Heaven):   Extreme singularity acceleration, blinding pearlescent camera flash
-//                               pulses, dual divine lightning salvos, clockwork chime crescendo & trails.
+//                               dual clock halos + nebula vortex overhead, layered sigils,
+//                               dense speed-lines, lightning salvos with shockwaves & light shake.
+//   Phase 3 (Made in Heaven):   Extreme singularity acceleration, pearlescent golden camera flash
+//                               pulses, dual divine lightning salvos with shockwave + star flare,
+//                               clockwork chime crescendo, aurora bloom & ascension trails.
 //
 // SAFETY GUARANTEES:
 // - ZERO ray tracing required (Vibrant Visuals PBR pipeline only).
@@ -39,6 +43,11 @@ const PARTICLE_PILLAR = "meridian:heaven_pillar_beam";
 const PARTICLE_TRAIL = "meridian:herobrine_ascension_trail";
 const PARTICLE_NEBULA = "meridian:heaven_nebula_ring";
 const PARTICLE_BABYLON = "meridian:babylon_ripple";
+const PARTICLE_SIGIL = "meridian:heaven_grand_sigil";
+const PARTICLE_AURORA = "meridian:heaven_aurora_ribbon";
+const PARTICLE_SHOCKWAVE = "meridian:heaven_shockwave";
+const PARTICLE_FLARE = "meridian:heaven_flare";
+const PARTICLE_MOTES = "meridian:heaven_motes";
 
 // Corner beacon coordinates matching ensureSovereignOriginBuilt() in sovereign_realm.js
 const DAIS_PILLARS = [
@@ -47,6 +56,9 @@ const DAIS_PILLARS = [
   [-4.5, 7.5, 5.5],
   [5.5, 7.5, 5.5],
 ];
+// Dais floor top sits at Y=1.0 (fillBlocks at y=0). Particles must hover just above it.
+const DAIS_SIGIL = { x: 0.5, y: 1.04, z: 1.25 };
+const AURORA_HEIGHTS = [34.0, 43.0];
 
 // Optional manual testing tags (e.g., /tag @s add meridian:heaven_phase_3)
 const TAG_TEST = "meridian:heaven_test";
@@ -66,6 +78,9 @@ const PHASE_CLOCK_TICK_EVERY = [0, 12, 6, 3]; // cycles (×4 ticks)
 const PHASE_HALO_EVERY = [10, 10, 10, 8]; // cycles (×4 ticks)
 const PHASE_PILLAR_EVERY = [12, 10, 7, 5]; // cycles (×4 ticks)
 const PHASE_BABYLON_EVERY = [14, 10, 7, 5]; // cycles (×4 ticks)
+const PHASE_SIGIL_EVERY = [18, 18, 12, 9]; // cycles (×4 ticks) — sigil lifetime is 18 cycles
+const PHASE_AURORA_EVERY = [26, 24, 20, 16]; // cycles (×4 ticks) — aurora lifetime is 35 cycles
+const PHASE_MOTE_EVERY = [18, 16, 12, 9]; // cycles (×4 ticks)
 
 let heartbeatCount = 0;
 let savedTimeOfDay = null;
@@ -104,6 +119,11 @@ function getSafeHeightRange(dimension) {
 function clampY(dimension, y) {
   const { min, max } = getSafeHeightRange(dimension);
   return Math.max(min + 1, Math.min(max - 2, y));
+}
+
+// Flat Sovereign arena floor is made of blocks at Y=0, so standing surface is Y=1.
+function sovereignGroundY(dimension, fallbackY) {
+  return dimension?.id === SOVEREIGN_ID ? 1.04 : fallbackY;
 }
 
 function resolveManualPhase(player) {
@@ -191,27 +211,54 @@ function syncHeavenFog(player, phase) {
   }
 }
 
+// Ground-level celestial detonation: sigil flash, expanding shockwave, star flare and pulse.
+function spawnCelestialBurst(dim, x, z, groundY, phase, withSigil = false) {
+  try {
+    const gy = clampY(dim, groundY);
+    const groundLoc = { x, y: gy, z };
+    dim.spawnParticle(PARTICLE_SHOCKWAVE, groundLoc);
+    dim.spawnParticle(PARTICLE_FLARE, { x, y: clampY(dim, gy + 0.35), z });
+    dim.spawnParticle(PARTICLE_PULSE, groundLoc);
+    if (withSigil) {
+      dim.spawnParticle(PARTICLE_SIGIL, { x, y: clampY(dim, gy + 0.02), z });
+    }
+    if (phase >= 3) {
+      dim.spawnParticle(PARTICLE_FLARE, { x, y: clampY(dim, gy + 1.4), z });
+    }
+  } catch (e) {}
+}
+
 function announcePhaseShift(player, prevPhase, phase, realBoss) {
   if (phase <= prevPhase || phase === 0) return;
   try {
+    const dim = player.dimension;
     const pulseAnchor = realBoss?.isValid ? realBoss.location : player.location;
-    const pulseLoc = { x: pulseAnchor.x, y: clampY(player.dimension, pulseAnchor.y), z: pulseAnchor.z };
+    const gy = sovereignGroundY(dim, pulseAnchor.y);
+    const pulseLoc = { x: pulseAnchor.x, y: clampY(dim, pulseAnchor.y), z: pulseAnchor.z };
     if (phase === 1) {
       player.playSound("block.amethyst_block.chime", { volume: 0.7, pitch: 0.75 });
+      dim.spawnParticle(PARTICLE_FLARE, { x: pulseAnchor.x, y: clampY(dim, pulseAnchor.y + 2.0), z: pulseAnchor.z });
       player.onScreenDisplay.setActionBar("§e✦ The sky begins to drift faster...");
     } else if (phase === 2) {
       player.playSound("ambient.weather.thunder", { volume: 0.9, pitch: 1.25 });
       player.playSound("block.amethyst_block.chime", { volume: 0.85, pitch: 1.15 });
-      player.dimension.spawnParticle(PARTICLE_PULSE, pulseLoc);
-      player.dimension.spawnParticle(PARTICLE_CLOCK, pulseLoc);
+      spawnCelestialBurst(dim, pulseAnchor.x, pulseAnchor.z, gy, phase, true);
+      dim.spawnParticle(PARTICLE_PULSE, pulseLoc);
+      dim.spawnParticle(PARTICLE_CLOCK, pulseLoc);
+      dim.spawnParticle(PARTICLE_CLOCK, { x: pulseAnchor.x, y: clampY(dim, pulseAnchor.y + 3.2), z: pulseAnchor.z });
       flashWhiteGold(player, 0.04, 0.03, 0.1, 1500);
       player.runCommand("camerashake add @s 0.16 0.45 rotational");
       player.onScreenDisplay.setActionBar("§6§l✦ HEAVEN ACCELERATES §r§7— Sun and twilight collide!");
     } else if (phase === 3) {
       player.playSound("ambient.weather.thunder", { volume: 1.15, pitch: 1.4 });
       player.playSound("mob.warden.sonic_boom", { volume: 0.8, pitch: 1.6 });
-      player.dimension.spawnParticle(PARTICLE_PULSE, pulseLoc);
-      player.dimension.spawnParticle(PARTICLE_CLOCK, pulseLoc);
+      spawnCelestialBurst(dim, pulseAnchor.x, pulseAnchor.z, gy, phase, true);
+      spawnCelestialBurst(dim, pulseAnchor.x, pulseAnchor.z, gy, phase, false);
+      dim.spawnParticle(PARTICLE_PULSE, pulseLoc);
+      dim.spawnParticle(PARTICLE_CLOCK, pulseLoc);
+      dim.spawnParticle(PARTICLE_CLOCK, { x: pulseAnchor.x, y: clampY(dim, pulseAnchor.y + 3.4), z: pulseAnchor.z });
+      dim.spawnParticle(PARTICLE_FLARE, { x: pulseAnchor.x, y: clampY(dim, pulseAnchor.y + 4.5), z: pulseAnchor.z });
+      dim.spawnParticle(PARTICLE_AURORA, { x: pulseAnchor.x, y: clampY(dim, AURORA_HEIGHTS[0]), z: pulseAnchor.z });
       flashWhiteGold(player, 0.04, 0.04, 0.12, 1200);
       player.runCommand("camerashake add @s 0.28 0.7 rotational");
       player.onScreenDisplay.setActionBar("§f§l✦ MADE IN HEAVEN §r§d— Time reaches the singularity!");
@@ -223,13 +270,21 @@ function spawnSkyStreaks(player, phase) {
   try {
     const dim = player.dimension;
     const base = player.location;
-    const burstCount = phase >= 3 ? 2 : 1;
+    const burstCount = phase >= 3 ? 3 : phase >= 2 ? 2 : 1;
     for (let i = 0; i < burstCount; i++) {
-      const y = clampY(dim, base.y + (i === 0 ? 0.5 : 6.0));
+      const y = clampY(dim, base.y + (i === 0 ? 0.5 : i === 1 ? 6.0 : 11.0));
       dim.spawnParticle(PARTICLE_STREAKS, {
-        x: base.x + (Math.random() - 0.5) * 6,
+        x: base.x + (Math.random() - 0.5) * (4 + i * 4),
         y,
-        z: base.z + (Math.random() - 0.5) * 6,
+        z: base.z + (Math.random() - 0.5) * (4 + i * 4),
+      });
+    }
+    if (phase >= 3 && Math.random() < 0.45) {
+      // Distant golden flare racing across the sky between the speed-lines
+      dim.spawnParticle(PARTICLE_FLARE, {
+        x: base.x + (Math.random() - 0.5) * 26,
+        y: clampY(dim, base.y + 12 + Math.random() * 10),
+        z: base.z + (Math.random() - 0.5) * 26,
       });
     }
   } catch (e) {}
@@ -254,7 +309,15 @@ function spawnBossHaloAndTrail(dim, anchor, phase) {
     if (haloEvery > 0 && heartbeatCount % haloEvery === 0) {
       dim.spawnParticle(PARTICLE_CLOCK, {
         x: anchor.x,
-        y: clampY(dim, dim.id === SOVEREIGN_ID ? 0.15 : anchor.y),
+        y: clampY(dim, sovereignGroundY(dim, anchor.y - 0.85)),
+        z: anchor.z,
+      });
+    }
+    if (phase >= 2 && heartbeatCount % (haloEvery * 3) === 0) {
+      // Star flare crowning Herobrine's aura
+      dim.spawnParticle(PARTICLE_FLARE, {
+        x: anchor.x,
+        y: clampY(dim, anchor.y + 3.6),
         z: anchor.z,
       });
     }
@@ -269,6 +332,69 @@ function spawnDaisPillars(dim) {
   } catch (e) {}
 }
 
+function spawnDaisSigil(dim, phase) {
+  try {
+    dim.spawnParticle(PARTICLE_SIGIL, {
+      x: DAIS_SIGIL.x,
+      y: clampY(dim, DAIS_SIGIL.y),
+      z: DAIS_SIGIL.z,
+    });
+    if (phase >= 2) {
+      // Layered counter-rotating overlay sigil
+      dim.spawnParticle(PARTICLE_SIGIL, {
+        x: DAIS_SIGIL.x,
+        y: clampY(dim, DAIS_SIGIL.y + 0.035),
+        z: DAIS_SIGIL.z,
+      });
+    }
+    if (phase >= 3 && heartbeatCount % 36 === 0) {
+      dim.spawnParticle(PARTICLE_SHOCKWAVE, {
+        x: DAIS_SIGIL.x,
+        y: clampY(dim, DAIS_SIGIL.y),
+        z: DAIS_SIGIL.z,
+      });
+    }
+  } catch (e) {}
+}
+
+function spawnAuroraRibbons(dim, phase) {
+  try {
+    const h = AURORA_HEIGHTS[heartbeatCount % AURORA_HEIGHTS.length];
+    const ox = (Math.random() - 0.5) * 10;
+    const oz = (Math.random() - 0.5) * 10;
+    dim.spawnParticle(PARTICLE_AURORA, {
+      x: 0.5 + ox,
+      y: clampY(dim, h),
+      z: 0.5 + oz,
+    });
+    if (phase >= 3 && Math.random() < 0.5) {
+      const h2 = AURORA_HEIGHTS[(heartbeatCount + 1) % AURORA_HEIGHTS.length];
+      dim.spawnParticle(PARTICLE_AURORA, {
+        x: 0.5 - ox * 0.7,
+        y: clampY(dim, h2 + 4.0),
+        z: 0.5 - oz * 0.7,
+      });
+    }
+  } catch (e) {}
+}
+
+function spawnSanctumMotes(dim, anchor, phase) {
+  try {
+    dim.spawnParticle(PARTICLE_MOTES, {
+      x: anchor.x,
+      y: clampY(dim, anchor.y),
+      z: anchor.z,
+    });
+    if (phase >= 3) {
+      dim.spawnParticle(PARTICLE_MOTES, {
+        x: anchor.x + 1.5,
+        y: clampY(dim, anchor.y + 2.0),
+        z: anchor.z - 1.5,
+      });
+    }
+  } catch (e) {}
+}
+
 function spawnOverheadClock(dim, phase) {
   try {
     // Rotating cosmic nebula vortex framing the ornate golden astronomical clock high above the Dais
@@ -276,6 +402,9 @@ function spawnOverheadClock(dim, phase) {
     dim.spawnParticle(PARTICLE_CLOCK, { x: 0.5, y: clampY(dim, 20.5), z: 0.5 });
     if (phase >= 2) {
       dim.spawnParticle(PARTICLE_CLOCK, { x: 0.5, y: clampY(dim, 24.0), z: 0.5 });
+    }
+    if (phase >= 3 && heartbeatCount % 3 === 0) {
+      dim.spawnParticle(PARTICLE_FLARE, { x: 0.5, y: clampY(dim, 22.3), z: 0.5 });
     }
   } catch (e) {}
 }
@@ -291,6 +420,9 @@ function spawnBabylonPortals(dim, bossLoc, phase) {
       const pz = bossLoc.z + Math.sin(angle) * radius;
       const py = clampY(dim, bossLoc.y + 2.4 + (i % 2) * 1.1);
       dim.spawnParticle(PARTICLE_BABYLON, { x: px, y: py, z: pz });
+      if (phase >= 2 && i % 2 === 0) {
+        dim.spawnParticle(PARTICLE_FLARE, { x: px, y: py, z: pz });
+      }
     }
   } catch (e) {}
 }
@@ -307,12 +439,17 @@ function spawnDivineLightningNear(player, phase) {
       const dist = minRadius + Math.random() * (maxRadius - minRadius);
       const sx = base.x + Math.cos(angle) * dist;
       const sz = base.z + Math.sin(angle) * dist;
-      const groundY = dim.id === SOVEREIGN_ID ? 0.1 : base.y;
+      const groundY = sovereignGroundY(dim, base.y);
       const sy = clampY(dim, groundY);
       const loc = { x: sx, y: sy, z: sz };
       dim.spawnParticle(PARTICLE_BOLT, loc);
       dim.spawnParticle(PARTICLE_IMPACT, loc);
+      dim.spawnParticle(PARTICLE_SHOCKWAVE, loc);
+      dim.spawnParticle(PARTICLE_FLARE, { x: sx, y: clampY(dim, sy + 0.35), z: sz });
       if (phase >= 3 && i === 0) {
+        dim.spawnParticle(PARTICLE_PULSE, loc);
+        dim.spawnParticle(PARTICLE_FLARE, { x: sx, y: clampY(dim, sy + 2.2), z: sz });
+      } else if (phase >= 2 && i === 0) {
         dim.spawnParticle(PARTICLE_PULSE, loc);
       }
       dim.playSound("ambient.weather.thunder", loc, {
@@ -432,6 +569,11 @@ function updateHeavenLighting() {
     if (strikeEvery > 0 && heartbeatCount % strikeEvery === 0) {
       spawnDivineLightningNear(player, phase);
     }
+
+    const moteEvery = PHASE_MOTE_EVERY[phase] ?? 18;
+    if (inSov && heartbeatCount % moteEvery === 0) {
+      spawnSanctumMotes(player.dimension, player.location, phase);
+    }
   }
 
   if (daisPillarDim) {
@@ -440,6 +582,16 @@ function updateHeavenLighting() {
     }
     if (heartbeatCount % (PHASE_HALO_EVERY[daisHighestPhase] ?? 8) === 0) {
       spawnOverheadClock(daisPillarDim, daisHighestPhase);
+    }
+    if (heartbeatCount % (PHASE_SIGIL_EVERY[daisHighestPhase] ?? 18) === 0) {
+      spawnDaisSigil(daisPillarDim, daisHighestPhase);
+    }
+    if (heartbeatCount % (PHASE_AURORA_EVERY[daisHighestPhase] ?? 26) === 0) {
+      spawnAuroraRibbons(daisPillarDim, daisHighestPhase);
+    }
+    // Gentle floating motes around the Dais even when no player is standing on it
+    if (heartbeatCount % 24 === 0) {
+      spawnSanctumMotes(daisPillarDim, { x: 0.5, y: 1.6, z: 0.5 }, daisHighestPhase);
     }
   }
 
@@ -488,9 +640,24 @@ export function initHeavenLightingController() {
       // Singularity collapse burst + snap time peacefully back on victory!
       restoreClockIfNeeded();
       try {
-        const loc = { x: dead.location.x, y: clampY(dead.dimension, dead.location.y), z: dead.location.z };
-        dead.dimension.spawnParticle(PARTICLE_PULSE, loc);
-        dead.dimension.spawnParticle(PARTICLE_CLOCK, loc);
+        const dim = dead.dimension;
+        const x = dead.location.x;
+        const z = dead.location.z;
+        const gy = sovereignGroundY(dim, dead.location.y);
+        const loc = { x, y: clampY(dim, dead.location.y), z };
+        dim.spawnParticle(PARTICLE_PULSE, loc);
+        dim.spawnParticle(PARTICLE_CLOCK, loc);
+        spawnCelestialBurst(dim, x, z, gy, 3, true);
+        dim.spawnParticle(PARTICLE_CLOCK, { x, y: clampY(dim, 20.5), z });
+        dim.spawnParticle(PARTICLE_NEBULA, { x: 0.5, y: clampY(dim, 22.0), z: 0.5 });
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2 + 0.6;
+          dim.spawnParticle(PARTICLE_FLARE, {
+            x: x + Math.cos(a) * 3.2,
+            y: clampY(dim, loc.y + 1.5 + i * 0.6),
+            z: z + Math.sin(a) * 3.2,
+          });
+        }
       } catch (e) {}
       for (const p of dead.dimension.getPlayers({ location: dead.location, maxDistance: 256 })) {
         clearHeavenFogForPlayer(p);

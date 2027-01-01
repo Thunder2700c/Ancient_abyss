@@ -125,3 +125,34 @@ Persistent project source register. Update it whenever a phase relies on new API
 - Phase 12 exact local block-light subtraction is NOT POSSIBLE through the supported custom-block controls. minecraft:light_dampening affects light passing through the block, not a radius around it. The script applies Darkness to players within a three-block sphere as a visual approximation only.
 
 Static verification does not establish successful retail-client runtime behavior. Test these phases in a disposable world on the project's stated Bedrock target with Beta APIs enabled before treating them as gameplay-verified.
+
+## v2.10.0 — Made in Heaven visual rework source checks (Sovereign Realm)
+
+### Official Microsoft / Mojang references (verified before editing)
+1. Microsoft Learn — Color Grading and Tone Mapping customization (Vibrant Visuals)
+   https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/colorgradingtonemappingcustomization?view=minecraft-bedrock-stable
+   Documents `shadows.shadowsMax` range 0.1–1.0, `highlights.highlightsMin` range 1–20, contrast/gain/gamma/offset/saturation ranges, and `tone_mapping.operator` values including `aces`.
+2. Microsoft Learn — Lighting customization (Vibrant Visuals)
+   https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/lightingcustomization?view=minecraft-bedrock-stable
+   Documents lighting format version 1.26.0, `directional_lights.orbital.sun/moon.illuminance` (0–110000 lx) and `color` keyframes, `ambient.illuminance` (0–5), `sky.intensity` (0.1–1.0), and `emissive.desaturation`.
+3. Microsoft Learn — Atmospherics customization (Vibrant Visuals)
+   https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/atmosphericscustomization?view=minecraft-bedrock-stable
+   Documents atmosphere format 1.21.40, `horizon_blend_stops`, `rayleigh_strength` (≤11), `sun_mie_strength` (≤60), `moon_mie_strength` (≤20), `sun_glare_shape` (≤50), `sky_zenith_color`, `sky_horizon_color`.
+4. Mojang Bedrock Schemas — color grading
+   https://github.com/Mojang/bedrock-schemas/blob/main/schemas/rp/deferred_rendering/color_grading.schema.json
+   https://github.com/Mojang/bedrock-schemas/blob/main/schemas/rp/deferred_rendering/highlights.schema.json
+   https://github.com/Mojang/bedrock-schemas/blob/main/schemas/rp/deferred_rendering/shadows.schema.json
+   Confirms shadows/highlights configuration types and `highlightsMin` minimum 1 / maximum 20.
+5. Mojang Bedrock Schemas — particles
+   https://github.com/Mojang/bedrock-schemas/blob/main/schemas/rp/particles/index.schema.json
+   https://github.com/Mojang/bedrock-schemas/blob/main/schemas/rp/particles/client_particles_particle_appearance_billboard.schema.json
+   https://github.com/Mojang/bedrock-schemas/blob/main/schemas/rp/particles/client_particles_particle_initial_spin.schema.json
+   https://github.com/Mojang/bedrock-schemas/blob/main/schemas/rp/particles/client_particles_particle_effect.schema.json
+   Confirms particle format 1.10.0 components, billboard facing modes (`lookat_xyz`, `lookat_y`, `rotate_xyz`, `emitter_transform_xz`, `direction_y`), and `particle_initial_spin` fields.
+
+### Implementation decisions and known limits
+- Sovereign lighting now uses balanced sun illuminance (3200 lx peak golden daylight, golden-hour around 1500 lx, falling to 4 lx at midnight) instead of the previous 18 lx or 109500 lx extremes, so surfaces stay readable without clipping to white.
+- Color grading keeps ACES tone mapping with highlights gain reduced (0.72/0.70/0.66) and `highlightsMin: 1.15`, so emissive VFX and sunlit textures roll off instead of blowing out.
+- Atmosphere uses a dawn-glow zenith/horizon palette with moderate Rayleigh (≤4.6) and Mie (≤5.2) strengths, keeping the sky luminous without white haze.
+- New particle effect JSONs (`heaven_grand_sigil`, `heaven_shockwave`, `heaven_flare`, `heaven_aurora_ribbon`, `heaven_motes`) use format 1.10.0 and reference generated PNG sprites under `resource_pack/textures/particle/`; `heaven_lighting_controller.js` schedules them per boss phase with mobile-friendly intervals.
+- Static JSON/PNG validation only. In-game visual appearance (exposure, sky palette, VFX scale) is runtime untested on the target Android Bedrock client and should be tuned in a disposable world with Vibrant Visuals enabled.
