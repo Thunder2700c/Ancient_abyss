@@ -156,3 +156,18 @@ Static verification does not establish successful retail-client runtime behavior
 - Atmosphere uses a dawn-glow zenith/horizon palette with moderate Rayleigh (≤4.6) and Mie (≤5.2) strengths, keeping the sky luminous without white haze.
 - New particle effect JSONs (`heaven_grand_sigil`, `heaven_shockwave`, `heaven_flare`, `heaven_aurora_ribbon`, `heaven_motes`) use format 1.10.0 and reference generated PNG sprites under `resource_pack/textures/particle/`; `heaven_lighting_controller.js` schedules them per boss phase with mobile-friendly intervals.
 - Static JSON/PNG validation only. In-game visual appearance (exposure, sky palette, VFX scale) is runtime untested on the target Android Bedrock client and should be tuned in a disposable world with Vibrant Visuals enabled.
+
+## v2.10.1 — Sovereign Realm exposure calibration fix (anti-whiteout)
+
+### Additional official / vanilla reference checked
+1. Mojang Bedrock Samples — default lighting `resource_pack/lighting/global.json`
+   https://github.com/Mojang/bedrock-samples/blob/main/resource_pack/lighting/global.json
+   Vanilla daylight calibration: `sun.illuminance` = `100.0` at noon (keyframes `0.0`/`1.0` = noon, `0.5` = midnight), `moon.illuminance` = `0.4`, `ambient.illuminance` = `0.02`, `sky.intensity` = `1.0`.
+2. Mojang Bedrock Samples — default atmosphere `resource_pack/atmospherics/atmospherics.json`
+   https://github.com/Mojang/bedrock-samples/blob/main/resource_pack/atmospherics/atmospherics.json
+   Vanilla scattering calibration: `sun_mie_strength` ≤ 0.75, `moon_mie_strength` = 0.0, `sun_glare_shape` ≤ 0.074, `rayleigh_strength` 5–10.
+
+### Implementation decisions and known limits
+- The v2.10.0 values (`sun.illuminance: 3200 lx`, `moon.illuminance: 32 lx`, `sun_mie_strength` up to 5.2, `sun_glare_shape` up to 16) were ~32× vanilla daylight and produced pink/white sky wash-out and cream-white blocks in device screenshots.
+- v2.10.1 recalibrates to vanilla-relative values: sun peak `72 lx` (golden hours 22–46 lx, midnight 0.12 lx), moon `0.35–1.1 lx`, ambient `0.024–0.032 lx`, sky intensity `0.38–0.52`, `sun_mie_strength` 0.1–1.5, `moon_mie_strength` 0.08–0.28, `sun_glare_shape` 0.1–0.16. Sky palette/scattering keeps the golden morning-glow horizon over indigo zenith while obsidian, polished slate, sovereign frame and Herobrine keep their real colors.
+- Static JSON validation only; final visual exposure must still be confirmed on the target Android Bedrock client with Vibrant Visuals enabled.
