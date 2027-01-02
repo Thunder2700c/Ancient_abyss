@@ -171,3 +171,36 @@ Static verification does not establish successful retail-client runtime behavior
 - The v2.10.0 values (`sun.illuminance: 3200 lx`, `moon.illuminance: 32 lx`, `sun_mie_strength` up to 5.2, `sun_glare_shape` up to 16) were ~32× vanilla daylight and produced pink/white sky wash-out and cream-white blocks in device screenshots.
 - v2.10.1 recalibrates to vanilla-relative values: sun peak `72 lx` (golden hours 22–46 lx, midnight 0.12 lx), moon `0.35–1.1 lx`, ambient `0.024–0.032 lx`, sky intensity `0.38–0.52`, `sun_mie_strength` 0.1–1.5, `moon_mie_strength` 0.08–0.28, `sun_glare_shape` 0.1–0.16. Sky palette/scattering keeps the golden morning-glow horizon over indigo zenith while obsidian, polished slate, sovereign frame and Herobrine keep their real colors.
 - Static JSON validation only; final visual exposure must still be confirmed on the target Android Bedrock client with Vibrant Visuals enabled.
+
+## v2.10.2 — Sky richness, content-log error fixes & 1.26.50 schema alignment
+
+### Official / vanilla references checked
+1. Mojang Bedrock Samples tag `v1.26.50.4` (exact target runtime) — `resource_pack/lighting/global.json`
+   https://github.com/Mojang/bedrock-samples/blob/v1.26.50.4/resource_pack/lighting/global.json
+   Uses `format_version: "1.21.80"` with `directional_lights.orbital` + scalar `orbital_offset_degrees`, keyframed sun/moon illuminance and RGB-array colors, scalar `ambient.illuminance`/`ambient.color`, and scalar `sky.intensity`.
+2. Mojang Bedrock Samples tag `v1.26.50.4` — `resource_pack/atmospherics/atmospherics.json`
+   https://github.com/Mojang/bedrock-samples/blob/v1.26.50.4/resource_pack/atmospherics/atmospherics.json
+   Uses RGB arrays (`[r, g, b]`) for keyframed `sky_zenith_color`/`sky_horizon_color` and keyframed floats for scattering/blend stops at `format_version: "1.21.40"`.
+3. Mojang Bedrock Samples tag `v1.26.50.4` — `resource_pack/color_grading/color_grading.json`, `resource_pack/water/water.json`
+   Current vanilla color grading schema is `format_version: "1.21.90"`; water uses `1.21.120`.
+4. Microsoft Learn — Lighting customisation / Atmospherics customisation / Key Frame JSON Syntax
+   https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/lightingcustomization?view=minecraft-bedrock-stable
+   https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/atmosphericscustomization?view=minecraft-bedrock-stable
+   https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/keyframejsonsyntax?view=minecraft-bedrock-stable
+   Confirms `ambient`/`sky.intensity` keyframing is a 1.26.0 lighting-schema feature while sun/moon keyframes are supported since 1.21.40/1.21.80; keyframed color values accept RGB arrays or hex strings.
+5. Microsoft Learn — Creating Custom Dimensions (default biome fallback behaviour)
+   https://learn.microsoft.com/en-us/minecraft/creator/documents/scripting/custom-dimension-api-tutorial?view=minecraft-bedrock-stable
+   Confirms `minecraft:default_biome` names a biome available in the world (custom biomes allowed) and logs a warning + falls back to `minecraft:ocean` only if the biome cannot be found.
+6. Mojira MCPE-243818 — Rejoining inside a custom dimension logs a false "default biome not found, falling back to ocean"
+   https://bugs.mojang.com/browse/MCPE-243818
+   Reproduced by Mojang as a false warning on world join/rejoin into any custom dimension whose `minecraft:default_biome` is a custom biome; `Dimension.getBiome` and rendering still use the declared biome. No pack-side identifier change can silence this engine bug.
+7. `@minecraft/server` Entity.isValid / Entity.getDynamicProperty guards
+   https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/entity?view=minecraft-bedrock-stable
+   `isValid` must be checked before reading dynamic properties on entity/player handles inside events and deferred `system.run` callbacks.
+
+### Implementation decisions and known limits
+- Content-log `[Lighting][error]-Expected keyframes.`: all lighting files moved to the vanilla-proven `1.21.80` schema with scalar `ambient`/`sky.intensity`/`orbital_offset_degrees`, and all keyframed colors in lighting and atmospherics converted to RGB arrays, eliminating untested combinations (1.26.0 ambient/sky keyframes and hex strings inside keyframes) on the 1.26.50 runtime.
+- Content-log `InvalidEntityError` in `herobrine.js`: `isCreativeLocked`/`isCheatLocked` now guard `player?.isValid` inside `try/catch`, and `beforeEvents.playerGameModeChange` validates the player handle, wraps the dynamic-property read, and guards the deferred `sendMessage`.
+- Content-log `[Blocks][warning]-Default biome 'meridian:sovereign_biome' ... was not found`: the biome is correctly declared in both packs (`behavior_pack/biomes/sovereign_biome.biome.json` and `resource_pack/biomes/sovereign_biome.client_biome.json`) and referenced by `behavior_pack/dimensions/sovereign_realm.json`; the warning matches Mojira MCPE-243818 (false warning when rejoining inside a custom dimension with a custom default biome) and is not caused by a missing or misnamed pack file. Biome IDs were intentionally not changed.
+- Sky "too bland" fix keeps exposure anti-whiteout while increasing color richness: richer royal azure/indigo zenith (`[46, 62, 168]` noon) with vivid violet/magenta dusk transitions, saturated amber/coral/rose horizon (`[255, 198, 104]` → `[255, 132, 70]` → `[255, 96, 118]`), widened horizon blend band (`start` 0.20–0.26, `max` 0.44–0.58), Rayleigh raised to 3.6–5.6 (still below vanilla 5–10), sun Mie held at 0.55–1.15 (was up to 1.5), sun glare kept ≤0.12. Sky intensity raised 0.52 → 0.78, ambient 0.032 → 0.038 lux, sun peak 72 → 78 lx (still below vanilla 100 lx). Color grading bumped to `1.21.90` with stronger saturation (midtones ~1.13–1.16) and protective highlight roll-off (gain 0.82/0.80/0.76, `highlightsMin` 1.10).
+- Static JSON/schema validation only; the visual balance on the target Samsung Android client with Vibrant Visuals enabled remains to be confirmed in-game.

@@ -285,13 +285,23 @@ function isClone(entity) {
 }
 
 function isCreativeLocked(player) {
-  const until = player.getDynamicProperty(CREATIVE_LOCK_PROP);
-  return typeof until === "number" && Date.now() < until;
+  try {
+    if (!player || !player.isValid) return false;
+    const until = player.getDynamicProperty(CREATIVE_LOCK_PROP);
+    return typeof until === "number" && Date.now() < until;
+  } catch (e) {
+    return false;
+  }
 }
 
 function isCheatLocked(player) {
-  const until = player.getDynamicProperty(CHEAT_LOCK_PROP);
-  return typeof until === "number" && Date.now() < until;
+  try {
+    if (!player || !player.isValid) return false;
+    const until = player.getDynamicProperty(CHEAT_LOCK_PROP);
+    return typeof until === "number" && Date.now() < until;
+  } catch (e) {
+    return false;
+  }
 }
 
 function formatRemaining(ms) {
@@ -1021,11 +1031,24 @@ export function initHerobrine() {
     world.beforeEvents.playerGameModeChange.subscribe((event) => {
       const player = event.player;
       if (event.toGameMode !== GameMode.Creative) return;
-      if (!isCreativeLocked(player)) return;
+      let locked = false;
+      try {
+        if (!player || !player.isValid) return;
+        locked = isCreativeLocked(player);
+      } catch (e) {
+        return;
+      }
+      if (!locked) return;
       event.cancel = true;
-      const rem = formatRemaining(player.getDynamicProperty(CREATIVE_LOCK_PROP) - Date.now());
+      let rem = "48h";
+      try {
+        const until = player.getDynamicProperty(CREATIVE_LOCK_PROP);
+        if (typeof until === "number") rem = formatRemaining(until - Date.now());
+      } catch (e) {}
       system.run(() => {
-        if (player.isValid) player.sendMessage("§4[Godbreaker Lock]§r §cCreative mode locked for " + rem + ".");
+        try {
+          if (player.isValid) player.sendMessage("§4[Godbreaker Lock]§r §cCreative mode locked for " + rem + ".");
+        } catch (e) {}
       });
     });
 
