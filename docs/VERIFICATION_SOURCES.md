@@ -204,3 +204,47 @@ Static verification does not establish successful retail-client runtime behavior
 - Content-log `[Blocks][warning]-Default biome 'meridian:sovereign_biome' ... was not found`: the biome is correctly declared in both packs (`behavior_pack/biomes/sovereign_biome.biome.json` and `resource_pack/biomes/sovereign_biome.client_biome.json`) and referenced by `behavior_pack/dimensions/sovereign_realm.json`; the warning matches Mojira MCPE-243818 (false warning when rejoining inside a custom dimension with a custom default biome) and is not caused by a missing or misnamed pack file. Biome IDs were intentionally not changed.
 - Sky "too bland" fix keeps exposure anti-whiteout while increasing color richness: richer royal azure/indigo zenith (`[46, 62, 168]` noon) with vivid violet/magenta dusk transitions, saturated amber/coral/rose horizon (`[255, 198, 104]` → `[255, 132, 70]` → `[255, 96, 118]`), widened horizon blend band (`start` 0.20–0.26, `max` 0.44–0.58), Rayleigh raised to 3.6–5.6 (still below vanilla 5–10), sun Mie held at 0.55–1.15 (was up to 1.5), sun glare kept ≤0.12. Sky intensity raised 0.52 → 0.78, ambient 0.032 → 0.038 lux, sun peak 72 → 78 lx (still below vanilla 100 lx). Color grading bumped to `1.21.90` with stronger saturation (midtones ~1.13–1.16) and protective highlight roll-off (gain 0.82/0.80/0.76, `highlightsMin` 1.10).
 - Static JSON/schema validation only; the visual balance on the target Samsung Android client with Vibrant Visuals enabled remains to be confirmed in-game.
+
+
+---
+
+## v3.0.0-dev "Sovereign Eclipse" additions (static verification)
+
+### APIs and schemas checked
+1. `@minecraft/server` `MolangVariableMap.setFloat` — variable names are set with the `variable.` prefix
+   (matches VFXCore working pattern `m.setFloat("variable.wind_dx", dx)` and particle `v.wind_dx`).
+   https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/molangvariablemap?view=minecraft-bedrock-stable
+   Our new tintable particles (`meridian:abyss_burst`, `meridian:abyss_ring_nova`, `meridian:abyss_slash`) read
+   `variable.tint_*`, `variable.alpha`, `variable.scale`, `variable.fx_lifetime`, `variable.yaw`, each with a
+   `?? default` so client-side animation-triggered particles (which carry no script Molang map) still render.
+2. Custom command registration with `mandatoryParameters` + `CustomCommandParamType.Integer` and
+   `CustomCommandStatus` return — same pattern already used by `meridian:locate_structures` etc.; used by
+   `meridian:vfx_quality <0|1|2>`.
+3. Geometry locators: Bedrock geometry `bones[].locators` map names to model-space `[x, y, z]` coordinates
+   (verified against Mojang/bedrock-samples `resource_pack/models/entity/camel.geo.json`, e.g. body locator
+   `driver_seat: [0, 30, -11]` on a body bone pivoted at `[0.5, 20, 9.5]`).
+   https://github.com/Mojang/bedrock-samples/blob/main/resource_pack/models/entity/camel.geo.json
+4. Client entity effect maps and animation keyframes: `description.particle_effects` /
+   `description.sound_effects` alias map and animation `particle_effects` / `sound_effects` keyed by seconds
+   with `{ "effect": "<alias>", "locator": "<locator>" }` — verified against Mojang/bedrock-samples
+   `resource_pack/entity/blaze.entity.json` (`particle_effects`) and Better on Bedrock reference animations.
+5. Animation controllers: state-level `particle_effects` (`[{ "effect": "...", "locator": "..." }]`) and
+   scheduled one-shot gesture states using `query.life_time`, `query.is_alive`, `query.all_animations_finished`
+   — query usage confirmed in reference packs (Actions & Stuff controllers, BoB). No sampled `blend_transition`
+   curves were introduced (kept scalar blends to avoid an unverified 1.26.50 schema risk).
+6. Shadows `texel_size` on `minecraft:shadow_settings` `format_version: "1.21.80"` — matches Realism Enhanced
+   Visuals and Actions & Stuff `shadows/global.json`, so the value stays inside the already-proven 1.21.80 schema.
+7. PBR fallback `resource_pack/pbr/global.json` at `format_version: "1.21.40"` with
+   `minecraft:pbr_fallback_settings.*.global_metalness_emissive_roughness_subsurface` — same file layout and
+   format version as Realism Enhanced Visuals and Prizma Visuals; manifest already declares `capabilities: ["pbr"]`.
+
+### Deliberately not changed (unverified / regression risk)
+- Lighting files stay on the proven `1.21.80` schema (v2.10.2 fix). No 1.26.0 ambient/sky keyframing or lighting field
+  changes were made without in-game testing, so the v2.10.0 `Expected keyframes` regression cannot return.
+- Fog files stay at `1.16.100` without adding `transition_fog` (seen in Actions & Stuff only at `1.21.90`).
+- Atmosphere / color grading / water / local lighting parameter values were left at v2.10.2 calibration.
+- Animated gesture one-shots are subtle and only trigger on idle schedules; they have not been visually tuned in-game.
+
+### Known static limits
+- `node tools/validate_packs.mjs` + `node --check` only. No Minecraft runtime test was performed; visual balance,
+  particle culling, aura pulse cadence, locator placement on skeletons, and mobile FPS still need in-game review.

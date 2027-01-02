@@ -15,3 +15,23 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+---
+
+## v3.0.0-dev "Sovereign Eclipse" authored assets
+
+All new v3.0.0-dev assets were authored fresh for this repository; no third-party bytes were copied:
+
+- `resource_pack/textures/particle/abyss_spore.png`, `abyss_ember.png`, `abyss_frost.png`,
+  `necropolis_dust.png`, `abyss_spark.png`, `abyss_ring.png`, `abyss_slash.png` — procedurally generated
+  (white alpha masks tinted by Molang) with a small Python zlib/struct PNG writer; no source images used.
+- `resource_pack/particles/abyss_burst.particle.json`, `abyss_ring_nova.particle.json`,
+  `abyss_slash.particle.json`, `abyss_spore.particle.json`, `abyss_frost.particle.json`,
+  `caldera_ember.particle.json`, `necropolis_dust.particle.json` — authored fresh for `meridian:*`.
+- `resource_pack/animations/meridian_actions.animation.json`,
+  `resource_pack/animation_controllers/meridian_aura.animation_controllers.json`,
+  locator additions in editable `resource_pack/models/entity/*.geo.json`, and timeline effect cues in
+  `broken_survivor.animation.json` — authored fresh. Reference packs were read for schema/technique study only.
+- `behavior_pack/scripts/vfx.js` and `tools/validate_packs.mjs` — authored fresh (technique inspired by the
+  phase-spread scheduler pattern observed in VFXCore; no code copied).
