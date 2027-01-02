@@ -2,6 +2,16 @@
 
 **The Ancient Abyss** is a large-scale Minecraft Bedrock add-on built around a new endgame dimension. It is designed to turn the Dragon Egg into the beginning of another adventure, with its own world, progression, equipment, creatures, encounters, and secrets.
 
+## Current release — v3.0.0 "Sovereign Eclipse"
+
+**Requirements:** Minecraft Bedrock `1.26.50+` · Vibrant Visuals ON · Beta APIs ON · Upcoming Creator Features OFF · no ray tracing (`capabilities: ["pbr"]`).
+
+- Clean presentation: native boss bars and cinematic title cards replace action-bar spam, bracketed chat tags, and the custom boss HP overlay.
+- Reworked Broken Survivor encounter with clean lore, duel and yield menus, plus fresh combat VFX.
+- New VFX service with a persisted particle quality setting (`/meridian:vfx_quality 0|1|2`), tintable combat particles, biome-specific Abyss ambience, and the authored "Sovereign Eclipse" nova.
+- Mob aura and gesture animation controllers, timeline attack FX cues, softer Vibrant Visuals shadows, and a PBR fallback.
+- Static validator (`tools/validate_packs.mjs`) and documented verification sources (`docs/VERIFICATION_SOURCES.md`).
+
 ## What we're building
 
 The Ancient Abyss is intended to feel like a complete dimension rather than a small collection of new blocks and mobs.

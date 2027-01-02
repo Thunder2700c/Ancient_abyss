@@ -1530,6 +1530,6 @@ export function initStrata() {
     loadWorldSeed();
     loadProtected();
     system.runInterval(scanPlayers, SCAN_INTERVAL_TICKS);
-    console.info("[meridian] Calculated Depths terrain generator ready (v3.0.0-dev). World seed hash: " + worldSeed);
+    console.info("[meridian] Calculated Depths terrain generator ready (v3.0.0). World seed hash: " + worldSeed);
   });
 }
