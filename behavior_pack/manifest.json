@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Ancient Abyss BP v3.1.0",
+    "name": "Ancient Abyss BP v3.1.1",
     "description": "Cosmological physics, dimensional logic, and entities for The Ancient Abyss",
     "uuid": "d4e5f6a7-b8c9-40d1-e2f3-a4b5c6d7e8f9",
     "version": [
       3,
       1,
-      0
+      1
     ],
     "min_engine_version": [
       1,
@@ -23,7 +23,7 @@
       "version": [
         3,
         1,
-        0
+        1
       ]
     },
     {
@@ -35,33 +35,25 @@
       "version": [
         3,
         1,
-        0
+        1
       ]
     }
   ],
   "dependencies": [
     {
       "module_name": "@minecraft/server",
-      "version": [
-        3,
-        1,
-        0
-      ]
+      "version": "beta"
     },
     {
       "module_name": "@minecraft/server-ui",
-      "version": [
-        3,
-        1,
-        0
-      ]
+      "version": "beta"
     },
     {
       "uuid": "a1b2c3d4-e5f6-47a8-b9c0-d1e2f3a4b5c6",
       "version": [
         3,
         1,
-        0
+        1
       ]
     }
   ]

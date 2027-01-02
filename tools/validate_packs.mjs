@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // tools/validate_packs.mjs
-// Static validator for Ancient Abyss (v3.0.0-dev). Run from the repo root:
+// Static validator for Ancient Abyss (v3.1.1). Run from the repo root:
 //   node tools/validate_packs.mjs
 // Exits non-zero when a hard error is found. Never modifies files.
 
@@ -284,6 +284,13 @@ for (const [label, manifest] of [["BP", bpManifest], ["RP", rpManifest]]) {
   }
   const deps = manifest.dependencies ?? [];
   for (const dep of deps) {
+    if (typeof dep.module_name === "string") {
+      // Script module dependency versions MUST be strings ("beta" or "2.4.0"), never
+      // pack-version arrays like [3,1,0] — the game rejects the whole script context.
+      if (typeof dep.version !== "string" || !dep.version.length) {
+        err(`${label} manifest: ${dep.module_name} dependency version must be a string (got ${JSON.stringify(dep.version)})`);
+      }
+    }
     if (dep.uuid === rpManifest?.header?.uuid || dep.uuid === bpManifest?.header?.uuid) {
       const other = dep.uuid === rpManifest?.header?.uuid ? rpManifest : bpManifest;
       if (other && (dep.version ?? []).join(".") !== (other.header?.version ?? []).join(".")) {
@@ -296,6 +303,46 @@ if (bpManifest && rpManifest) {
   const bv = (bpManifest.header?.version ?? []).join(".");
   const rv = (rpManifest.header?.version ?? []).join(".");
   if (bv !== rv) warn(`BP version ${bv} differs from RP version ${rv}`);
+}
+
+// 10. Fog schema guard (fields rejected by the 1.21.90+ fog validator in-game).
+const FOG_MEDIA_KEYS = new Set(["air", "water", "cloud"]);
+const FOG_DENSITY_KEYS = new Set(["air", "water", "weather"]);
+const FOG_HG_KEYS = new Set(["air", "water"]);
+for (const f of walk(join(RP, "fogs"), (p) => p.endsWith(".json"))) {
+  const d = parsed.get(f);
+  if (!d) continue;
+  const fog = d["minecraft:fog_settings"];
+  if (!fog) {
+    err(`${relative(ROOT, f)}: missing minecraft:fog_settings`);
+    continue;
+  }
+  const vol = fog.volumetric;
+  if (!vol) continue;
+  for (const key of Object.keys(vol.media_coefficients ?? {})) {
+    if (!FOG_MEDIA_KEYS.has(key)) err(`${relative(ROOT, f)}: media_coefficients.${key} is not a valid fog medium (allowed: air, water, cloud)`);
+  }
+  for (const key of Object.keys(vol.density ?? {})) {
+    if (!FOG_DENSITY_KEYS.has(key)) err(`${relative(ROOT, f)}: density.${key} is not a valid fog density medium (allowed: air, water, weather)`);
+  }
+  for (const key of Object.keys(vol.henyey_greenstein_g ?? {})) {
+    if (!FOG_HG_KEYS.has(key)) err(`${relative(ROOT, f)}: henyey_greenstein_g.${key} is not a valid fog medium (allowed: air, water)`);
+  }
+}
+
+// 11. Animation controller variables must be assigned somewhere (e.g. on_entry) before use.
+for (const f of walk(join(RP, "animation_controllers"), (p) => p.endsWith(".json"))) {
+  const src = readFileSync(f, "utf8");
+  const referenced = new Set();
+  const assigned = new Set();
+  let m;
+  const refRe = /variable\.([A-Za-z0-9_]+)/g;
+  while ((m = refRe.exec(src))) referenced.add(m[1]);
+  const assignRe = /variable\.([A-Za-z0-9_]+)\s*=(?!=)/g;
+  while ((m = assignRe.exec(src))) assigned.add(m[1]);
+  for (const v of referenced) {
+    if (!assigned.has(v)) err(`${relative(ROOT, f)}: variable.${v} is referenced but never assigned`);
+  }
 }
 
 // Report

@@ -295,3 +295,18 @@ Static verification does not establish successful retail-client runtime behavior
 **Files changed:** `resource_pack/lighting/global.json`, `resource_pack/color_grading/global.json`, `resource_pack/atmospherics/global.json` (deleted), `resource_pack/water/{global,sovereign_water,abyss_water}.json`, `resource_pack/lighting/sovereign_lighting.json`, `resource_pack/atmospherics/sovereign_atmosphere.json`, `resource_pack/color_grading/sovereign_color_grading.json`, `resource_pack/fogs/{sovereign_fog,heaven_herobrine_fog}.json`, `behavior_pack/scripts/heaven_lighting_controller.js` (`clearHeavenFogForPlayer` now issues guarded `camera @s clear`), pack manifests bumped to 3.1.0, `README.md`, `THIRD_PARTY_NOTICES.md`, `development-logs/phase33-desert-whiteout-prizma-sky.md`.
 
 **Static checks:** `node tools/validate_packs.mjs` -> 0 errors / 0 warnings (347 JSON, 46 scripts); `node --check` on every behavior script -> clean. No in-game runtime test was performed.
+
+### v3.1.1 hotfix — repair v3.1.0 startup regressions (verified against player content log + official docs/samples)
+
+**Evidence from the player's 1.26.70-era content log (`@minecraft/server` available 2.12.0 / 2.13.0-beta; `@minecraft/server-ui` available 2.4.0 / 2.5.0-beta):**
+- `requested invalid version [3.1.0] of [@minecraft/server-ui]` and `requested invalid version [3.1.0] of [@minecraft/server]` -> `failed to create context` / `no runtime or context available`. Cause: v3.1.0's version-bump script overwrote the string script-module dependency versions with the pack version array `[3,1,0]`. Cascades: `meridian:gloom_door_interact` custom component not registered, `gloom_door` block parse failure, missing `meridian:gloom_door` references.
+- `fogs/sovereign_fog.json` and `fogs/heaven_herobrine_fog.json`: `media_coefficients | weather | child 'weather' not valid here. Failed to validate fog schema` -> `cannot find fog definition 'meridian:sovereign_fog'`. Verified allowed media: vanilla `v1.26.50.4` `resource_pack/fogs/*.json` and Realism Enhanced Visuals 1.1.0 (format `1.21.90`) use `media_coefficients` keys `air`, `water`, `cloud` only, while `density` additionally allows `weather`.
+- `unhandled request for unknown variable 'variable.next_aura'` from `resource_pack/animation_controllers/meridian_aura.animation_controllers.json`: fixed by assigning `variable.next_aura` in the `cool` state `on_entry` for all five aura controllers.
+
+**Official verification for the dependency fix:**
+- Minecraft Bedrock 1.21.120 changelog ("Optionally set version property to \"beta\" to always choose the latest beta version of the module"): `https://www.minecraft.net/en-us/article/minecraft--bedrock-edition-1-21-120`
+- Microsoft Learn `@minecraft/server` and `@minecraft/server-ui` module docs confirm beta module versions (26.70: `@minecraft/server` 2.13.0-beta, `@minecraft/server-ui` 2.5.0-beta) and the peer-dependency match between server `"beta"` and server-ui `"beta"`.
+
+**Files changed in v3.1.1:** `behavior_pack/manifest.json`, `resource_pack/manifest.json`, `resource_pack/fogs/sovereign_fog.json`, `resource_pack/fogs/heaven_herobrine_fog.json`, `resource_pack/animation_controllers/meridian_aura.animation_controllers.json`, `tools/validate_packs.mjs` (new guards for script dependency version strings, fog media keys, and unassigned Molang variables), `README.md`, `development-logs/phase34-v3.1.1-hotfix.md`.
+
+**Static checks:** `node tools/validate_packs.mjs` -> 0 errors / 0 warnings (347 JSON, 46 scripts); `node --check` on all 46 behavior scripts -> clean. No in-game test was available in this environment; device confirmation by the player is still required.

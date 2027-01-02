@@ -46,3 +46,5 @@ Water settings upgraded (format `1.26.0`):
 - `node tools/validate_packs.mjs`: 347 JSON files, 46 scripts, 28 particles, 27 animations, 13 controllers — 0 errors, 0 warnings.
 - `node --check` on all 46 behavior scripts: clean.
 - No in-game test performed; Overworld biome transition, Sovereign sky/cloud appearance, and volumetric fog balance still require device verification.
+
+> **Post-release correction (v3.1.1):** The v3.1.0 manifests accidentally wrote `[3,1,0]` as the `@minecraft/server` and `@minecraft/server-ui` dependency versions, which broke script loading, and both rewritten fog files contained an invalid `media_coefficients.weather` key. See `development-logs/phase34-v3.1.1-hotfix.md` for the repair.

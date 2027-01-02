@@ -89,18 +89,6 @@
             0.06
           ]
         },
-        "weather": {
-          "scattering": [
-            0.024,
-            0.02,
-            0.034
-          ],
-          "absorption": [
-            0.01,
-            0.02,
-            0.042
-          ]
-        },
         "cloud": {
           "scattering": [
             0.024,

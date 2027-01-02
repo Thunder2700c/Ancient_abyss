@@ -2,9 +2,14 @@
 
 **The Ancient Abyss** is a large-scale Minecraft Bedrock add-on built around a new endgame dimension. It is designed to turn the Dragon Egg into the beginning of another adventure, with its own world, progression, equipment, creatures, encounters, and secrets.
 
-## Current release — v3.1.0 "Sovereign Sky"
+## Current release — v3.1.1 "Sovereign Sky" (hotfix)
 
 **Requirements:** Minecraft Bedrock `1.26.50+` · Vibrant Visuals ON · Beta APIs ON · Upcoming Creator Features OFF · no ray tracing (`capabilities: ["pbr"]`).
+
+- **Hotfix (v3.1.1):** Fixed the v3.1.0 startup break. The manifests accidentally replaced the script module dependency versions with the pack version, so the game rejected the script context, which cascaded into the Gloom Door component and custom dimensions failing. `@minecraft/server` and `@minecraft/server-ui` are now both declared as `"beta"` (the 1.21.120+ alias that always resolves to the installed beta module).
+- **Hotfix (v3.1.1):** Removed the invalid `weather` medium from `media_coefficients` in `sovereign_fog.json` and `heaven_herobrine_fog.json` so the fog schema validates and `meridian:sovereign_fog` resolves in the Sovereign biome.
+- **Hotfix (v3.1.1):** Initialized `variable.next_aura` on entry to the `cool` state in all five aura animation controllers, fixing the "unhandled request for unknown variable 'variable.next_aura'" content-log error.
+- **Validator hardened:** now rejects non-string script dependency versions, invalid fog medium keys, and referenced-but-never-assigned animation controller variables.
 
 - Fixed the Overworld whiteout when crossing from dirt/plains into sandy/desert biomes by recalibrating the global Vibrant Visuals lighting to vanilla's 100-lux scale and pairing it with a bounded ACES color grade (highlights no longer gain above 1.0); the dead, mis-identified global atmosphere override was removed.
 - Integrated Prizma/Realism-style sky and water visuals: realistic sun (`sun_vv.png`), moon phases, clouds, and weather textures, plus animated caustics and wave settings on water.
