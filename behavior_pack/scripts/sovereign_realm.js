@@ -148,7 +148,7 @@ export async function enterSovereignRealm(player) {
   try {
     const dim = getSovereignRealm();
     if (!dim) {
-      player.sendMessage("§c[Abyss] The golden gate could not open. Confirm Beta APIs are ON.");
+      player.sendMessage("§cThe golden gate could not open. Confirm Beta APIs are ON.");
       return;
     }
 
@@ -284,7 +284,7 @@ function pollGoldenPortals() {
           { x: SURVIVOR_ARENA_CENTER.x + 0.5, y: SURVIVOR_ARENA_CENTER.y + 1, z: SURVIVOR_ARENA_CENTER.z + 18.5 },
           { dimension: p.dimension, facingLocation: { x: SURVIVOR_ARENA_CENTER.x + 0.5, y: SURVIVOR_ARENA_CENTER.y + 2, z: SURVIVOR_ARENA_CENTER.z } }
         );
-        p.onScreenDisplay.setActionBar("§3[Arena Ward]§r §7Spatial seal caught you above the void!");
+        p.sendMessage("§7Spatial seal caught you above the void!");
       }
     } catch (e) {}
   }

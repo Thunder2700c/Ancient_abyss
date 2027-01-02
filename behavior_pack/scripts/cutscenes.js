@@ -1,7 +1,12 @@
 // behavior_pack/scripts/cutscenes.js
-// Real in-engine flying-camera movie cutscenes using Bedrock's Script API camera system.
+// In-engine camera vignettes using Bedrock's Script API camera system.
 // Always schedules a hard safety clear() timer and guards every camera call in try/catch
-// so players without Creator Cameras enabled (or mid-combat disconnects) never get stuck!
+// so players without Creator Cameras enabled (or who disconnect mid-scene) never get stuck.
+//
+// v3.0.0 presentation notes:
+// - Clean title cards only (location name + one atmospheric line). No "ACT/PART" banners,
+//   no technical captions, no chat paragraphs.
+// - Each scene fades back to the player and clears the camera on a guaranteed timeout.
 
 import { world, system, EasingType } from "@minecraft/server";
 
@@ -16,7 +21,6 @@ function safeClearCamera(player) {
 
 function playSequence(player, shots, totalTicks) {
   if (!player?.isValid) return;
-  // Cancel any prior cutscene timer for this player
   const prev = activeCutscenes.get(player.id);
   if (prev) {
     for (const tid of prev) {
@@ -46,46 +50,57 @@ function playSequence(player, shots, totalTicks) {
         if (shot.title) {
           player.onScreenDisplay.setTitle(shot.title, {
             subtitle: shot.subtitle ?? "",
-            fadeInDuration: 10,
-            stayDuration: 55,
-            fadeOutDuration: 14,
+            fadeInDuration: shot.fadeIn ?? 12,
+            stayDuration: shot.stay ?? 52,
+            fadeOutDuration: shot.fadeOut ?? 16,
           });
         }
         if (shot.sound) {
-          player.playSound(shot.sound, { volume: shot.volume ?? 1.1, pitch: shot.pitch ?? 0.8 });
+          player.playSound(shot.sound, { volume: shot.volume ?? 1.0, pitch: shot.pitch ?? 0.8 });
         }
       } catch (e) {
-        // If Creator Camera isn't toggled on, fail silently & keep titles/audio working
+        // If Creator Camera isn't available, titles/audio still play.
       }
     }, shot.delay ?? 0);
     timers.push(t);
   }
 
-  // Guaranteed safety camera release so nobody can EVER be stuck in free-cam
-  timers.push(system.runTimeout(() => safeClearCamera(player), totalTicks));
+  // Guaranteed safety camera release so nobody can EVER be stuck in free-cam.
+  timers.push(system.runTimeout(() => {
+    try {
+      if (player.isValid) player.camera.clear();
+    } catch (e) {}
+    activeCutscenes.delete(player.id);
+  }, totalTicks));
 }
 
+/**
+ * Arrival in the Ancient Abyss. The camera settles behind the player while a single
+ * clean title card fades in, then returns control.
+ */
 export function playAbyssArrivalCutscene(player, center) {
   const { x, y, z } = center;
   playSequence(player, [
     {
       delay: 0,
-      fade: { fadeInTime: 0.35, holdTime: 0.25, fadeOutTime: 0.6 },
+      fade: { fadeInTime: 0.35, holdTime: 0.25, fadeOutTime: 0.7 },
       location: { x: x - 12, y: y + 12, z: z + 14 },
       facingLocation: { x, y: y + 2, z: z - 2 },
       easeTime: 0.2,
       title: "§3§lTHE ANCIENT ABYSS",
       subtitle: "§7Beneath the world, silence remembers.",
-      sound: "mob.warden.emerge",
-      pitch: 0.65,
+      stay: 58,
+      sound: "ambient.cave",
+      volume: 0.8,
+      pitch: 0.55,
     },
     {
-      delay: 38,
+      delay: 40,
       location: { x: x + 10, y: y + 5, z: z + 8 },
       facingLocation: { x, y: y + 2, z: z - 4 },
-      easeTime: 2.0,
+      easeTime: 2.2,
     },
-  ], 92);
+  ], 96);
 }
 
 export function playSurvivorArenaCutscene(player, center) {
@@ -93,22 +108,24 @@ export function playSurvivorArenaCutscene(player, center) {
   playSequence(player, [
     {
       delay: 0,
-      fade: { fadeInTime: 0.25, holdTime: 0.2, fadeOutTime: 0.5 },
+      fade: { fadeInTime: 0.25, holdTime: 0.2, fadeOutTime: 0.55 },
       location: { x: x - 18, y: y + 14, z: z + 22 },
       facingLocation: { x, y: y + 2, z: z - 6 },
       easeTime: 0.2,
       title: "§c§lTHE IRON THRESHOLD",
-      subtitle: "§760×60 Sanctuary — Save your spawn at the Cocoon.",
+      subtitle: "§7A gate kept by a broken man.",
+      stay: 52,
       sound: "mob.warden.heartbeat",
+      volume: 0.9,
       pitch: 0.72,
     },
     {
-      delay: 42,
+      delay: 44,
       location: { x: x + 8, y: y + 4, z: z + 10 },
       facingLocation: { x, y: y + 1.5, z },
       easeTime: 2.0,
     },
-  ], 96);
+  ], 98);
 }
 
 export function playGateUnsealCutscene(player, gateCenter) {
@@ -120,17 +137,19 @@ export function playGateUnsealCutscene(player, gateCenter) {
       facingLocation: { x, y: y + 2.5, z },
       easeTime: 0.6,
       title: "§6§lTHE SEAL BREAKS",
-      subtitle: "§eThe Golden Gate awakens.",
+      subtitle: "§7The Golden Gate awakens.",
+      stay: 40,
       sound: "mob.warden.sonic_boom",
+      volume: 0.75,
       pitch: 0.6,
     },
     {
-      delay: 32,
+      delay: 34,
       location: { x, y: y + 3, z: z + 5 },
       facingLocation: { x, y: y + 2.5, z: z - 2 },
       easeTime: 1.4,
     },
-  ], 72);
+  ], 74);
 }
 
 export function playHerobrineDomainCutscene(player, throne) {
@@ -138,22 +157,24 @@ export function playHerobrineDomainCutscene(player, throne) {
   playSequence(player, [
     {
       delay: 0,
-      fade: { fadeInTime: 0.35, holdTime: 0.3, fadeOutTime: 0.65 },
+      fade: { fadeInTime: 0.35, holdTime: 0.3, fadeOutTime: 0.7 },
       location: { x: x - 12, y: y + 12, z: z + 30 },
       facingLocation: { x, y: y + 3, z },
       easeTime: 0.2,
       title: "§6§lTHE SOVEREIGN SANCTUM",
       subtitle: "§7The Conqueror's resting ground.",
+      stay: 58,
       sound: "ambient.cave",
+      volume: 0.8,
       pitch: 0.3,
     },
     {
-      delay: 48,
+      delay: 50,
       location: { x: x + 4, y: y + 5, z: z + 14 },
       facingLocation: { x, y: y + 2.5, z },
       easeTime: 2.4,
     },
-  ], 112);
+  ], 114);
 }
 
 export function playHerobrinePhaseCutscene(player, bossLoc, title, subtitle) {
@@ -166,10 +187,12 @@ export function playHerobrinePhaseCutscene(player, bossLoc, title, subtitle) {
       easeTime: 0.9,
       title,
       subtitle,
+      stay: 36,
       sound: "mob.warden.sonic_boom",
+      volume: 0.75,
       pitch: 0.42,
     },
-  ], 48);
+  ], 50);
 }
 
 export function skipCutscene(player) {

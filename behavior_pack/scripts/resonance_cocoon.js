@@ -124,14 +124,14 @@ function finishCocoonRespawn(player, anchor, attempt) {
 
   if (block.typeId !== COCOON_BLOCK_ID) {
     clearPlayerCocoonAnchor(player, anchor.k);
-    player.sendMessage("§c[Resonance Cocoon]§r §7Your saved Cocoon was destroyed. Spawn anchor cleared.");
+    player.sendMessage("§7Your saved Cocoon was destroyed. Spawn anchor cleared.");
     return;
   }
 
   let charges = Number(world.getDynamicProperty(anchor.k)) || 0;
   if (charges <= 0) {
     clearPlayerCocoonAnchor(player, anchor.k);
-    player.sendMessage("§c[Resonance Cocoon]§r §7Your Cocoon is depleted. Next death returns you to the Overworld.");
+    player.sendMessage("§7Your Cocoon is depleted. Next death returns you to the Overworld.");
     return;
   }
 
@@ -139,12 +139,11 @@ function finishCocoonRespawn(player, anchor, attempt) {
   world.setDynamicProperty(anchor.k, charges);
   applyCocoonBlessing(player);
   try { player.playSound("beacon.activate", block.location, { volume: 1.0, pitch: 0.85 }); } catch (e) {}
-  player.onScreenDisplay.setActionBar(`§b[Bio-Sanctuary] Returned ${chargeMeter(charges)} §e${charges}/4`);
-  player.sendMessage(`§b[Resonance Cocoon]§r §7Returned to your Abyss anchor. Remaining charges: §e${charges}/4§7.`);
+  player.sendMessage(`§7The Cocoon draws you back. §f${charges}/4 §7charges remain.`);
 
   if (charges === 0) {
     clearPlayerCocoonAnchor(player, anchor.k);
-    player.sendMessage("§c[Resonance Cocoon]§r §7Your anchor has exhausted all charges. Your next death will return you to the Overworld spawn.");
+    player.sendMessage("§7Your anchor has exhausted all charges. Your next death will return you to the Overworld spawn.");
   }
 }
 
@@ -169,7 +168,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
       if (!player?.isValid) return;
       block.setType("minecraft:air");
       dim.createExplosion(block.location, 5, { causesFire: false, breaksBlocks: true });
-      player.sendMessage("§1[Dimensional Rejection]§r §7The crushing silence shatters the wood.");
+      player.sendMessage("§7The crushing silence shatters the wood.");
     });
     return;
   }
@@ -181,7 +180,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
       if (!player?.isValid) return;
       block.setType("minecraft:air");
       dim.createExplosion(block.location, 6, { causesFire: true, breaksBlocks: true });
-      player.sendMessage("§1[Dimensional Rejection]§r §7The cryogenic chill violently rejects the Nether's core.");
+      player.sendMessage("§7The cryogenic chill violently rejects the Nether's core.");
     });
     return;
   }
@@ -222,7 +221,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
           if (entity.typeId === "minecraft:player") {
             entity.addEffect("darkness", 300, { amplifier: 0, showParticles: false });
             entity.addEffect("nausea", 300, { amplifier: 0, showParticles: false });
-            entity.sendMessage("§5[Implosion]§r §7Atmospheric decompression triggers a devastating vacuum rupture!");
+            entity.sendMessage("§7Atmospheric decompression triggers a devastating vacuum rupture!");
           }
         }
 
@@ -252,7 +251,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
           if (player.getGameMode() !== GameMode.Creative) {
             const live = equippable?.getEquipment(EquipmentSlot.Mainhand);
             if (!live || live.typeId !== "minecraft:echo_shard" || live.amount < 1) {
-              player.sendMessage("§c[Resonance Cocoon]§r §7Hold an Echo Shard to charge the Cocoon.");
+              player.sendMessage("§7Hold an Echo Shard to charge the Cocoon.");
               return;
             }
             if (live.amount > 1) {
@@ -270,16 +269,16 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
           savePlayerCocoonAnchor(player, dim, block.location, chargeKey);
 
           dim.playSound("respawn_anchor.charge", block.location, { volume: 1.0, pitch: 1.2 });
-          player.onScreenDisplay.setActionBar(`§b[Resonance Cocoon] ${chargeMeter(charges)} §e${charges}/4 · Spawn Anchored`);
           if (charges === 4) {
-            player.sendMessage("§b[Bio-Sanctuary]§r §7Fully pressurized (4/4) and soul anchored!");
+            player.sendMessage("§7The Cocoon is fully charged (4/4). Spawn anchored.");
+          } else {
+            player.sendMessage(`§7Cocoon charged: §f${charges}/4§7. Spawn anchored.`);
           }
           return;
         } else {
           // Already 4/4 — ensure spawn is anchored anyway!
           savePlayerCocoonAnchor(player, dim, block.location, chargeKey);
-          player.onScreenDisplay.setActionBar(`§b[Resonance Cocoon] ${chargeMeter(4)} §e4/4 · Spawn Anchored`);
-          player.sendMessage("§b[Resonance Cocoon]§r §7The Cocoon is fully pressurized (4/4) and anchored to you.");
+          player.sendMessage("§7The Cocoon is already full (4/4) and anchored.");
           return;
         }
       }
@@ -290,10 +289,9 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
         applyCocoonBlessing(player);
 
         player.playSound("beacon.activate", block.location, { volume: 1.0, pitch: 0.8 });
-        player.onScreenDisplay.setActionBar(`§b[Bio-Sanctuary] Spawn Anchored ${chargeMeter(charges)} §e${charges}/4`);
-        player.sendMessage("§b[Bio-Sanctuary]§r §7Pressurized resonance cleanses your afflictions and anchors your soul.");
+        player.sendMessage(`§7Spawn anchored. Resonance cleanses you. §f${charges}/4`);
       } else {
-        player.sendMessage("§c[Resonance Cocoon]§r §7The Cocoon is depleted. Insert Echo Shards to establish a spawn anchor.");
+        player.sendMessage("§cThe Cocoon is depleted. Offer Echo Shards to charge it.");
       }
     });
   }

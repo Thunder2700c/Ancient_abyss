@@ -38,7 +38,7 @@
       "minecraft:boss": {
         "should_darken_sky": false,
         "hud_range": 36,
-        "name": "\u00a7c\u00a7lTHE BROKEN SURVIVOR"
+        "name": "§c§lThe Broken Survivor"
       },
       "minecraft:health": {
         "value": 100,

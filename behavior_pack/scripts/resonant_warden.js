@@ -124,7 +124,7 @@ function assembleWarden(player, dimension, headLocation) {
   if (!player?.isValid) return;
   const assembly = findAssembly(dimension, headLocation);
   if (!assembly) {
-    player.sendMessage("§3[Resonant Warden]§r §7The pattern is incomplete. Build Sculk → Catalyst → Calibrated Sensor vertically, with two Sculk Sensors as opposite arms.");
+    player.sendMessage("§7The pattern is incomplete. Build Sculk → Catalyst → Calibrated Sensor vertically, with two Sculk Sensors as opposite arms.");
     return;
   }
 
@@ -134,7 +134,7 @@ function assembleWarden(player, dimension, headLocation) {
     maxDistance: 2
   });
   if (existing.length > 0) {
-    player.sendMessage("§3[Resonant Warden]§r §7A Warden is already bound to this assembly site.");
+    player.sendMessage("§7A Warden is already bound to this assembly site.");
     return;
   }
 
@@ -143,7 +143,7 @@ function assembleWarden(player, dimension, headLocation) {
       dimension.getBlock({ x: entry.x, y: entry.y, z: entry.z }).setType("minecraft:air");
     } catch (error) {
       restoreAssembly(dimension, assembly.blocks);
-      player.sendMessage("§c[Resonant Warden]§r §7The assembly could not be dismantled safely. No Echo Shard was consumed.");
+      player.sendMessage("§7The assembly could not be dismantled safely. No Echo Shard was consumed.");
       return;
     }
   }
@@ -157,7 +157,7 @@ function assembleWarden(player, dimension, headLocation) {
       try { warden.remove(); } catch (removeError) {}
     }
     restoreAssembly(dimension, assembly.blocks);
-    player.sendMessage("§c[Resonant Warden]§r §7The guardian could not awaken. The structure was restored and no Echo Shard was consumed.");
+    player.sendMessage("§7The guardian could not awaken. The structure was restored and no Echo Shard was consumed.");
     console.warn("[Ancient Abyss] Resonant Warden spawn failed: " + error);
     return;
   }
@@ -165,7 +165,7 @@ function assembleWarden(player, dimension, headLocation) {
   if (!consumeHeldItem(player, ECHO_SHARD_ID)) {
     try { warden.remove(); } catch (error) {}
     restoreAssembly(dimension, assembly.blocks);
-    player.sendMessage("§c[Resonant Warden]§r §7Your Echo Shard changed before activation. The structure was restored.");
+    player.sendMessage("§7Your Echo Shard changed before activation. The structure was restored.");
     return;
   }
 
@@ -179,7 +179,7 @@ function assembleWarden(player, dimension, headLocation) {
   } catch (error) {
     console.warn("[Ancient Abyss] Resonant Warden awakening effect failed: " + error);
   }
-  player.sendMessage("§3[Resonant Warden]§r §bThe guardian answers your Echo Shard and binds its loyalty to you.");
+  player.sendMessage("§bThe guardian answers your Echo Shard and binds its loyalty to you.");
 }
 
 function handleHealing(player, warden, itemStack) {
@@ -191,12 +191,12 @@ function handleHealing(player, warden, itemStack) {
   const trustAmount = typeId === ECHO_SHARD_ID ? 2 : 1;
   const health = warden.getComponent(EntityComponentTypes.Health);
   if (!health || health.currentValue >= health.effectiveMax) {
-    player.sendMessage("§3[Resonant Warden]§r §7The guardian does not need healing.");
+    player.sendMessage("§7The guardian does not need healing.");
     return true;
   }
 
   if (!consumeHeldItem(player, typeId)) {
-    player.sendMessage("§c[Resonant Warden]§r §7Your healing item changed before it could be used.");
+    player.sendMessage("§7Your healing item changed before it could be used.");
     return true;
   }
 
@@ -216,7 +216,7 @@ function handleHealing(player, warden, itemStack) {
   } catch (error) {
     console.warn("[Ancient Abyss] Warden healing effect failed: " + error);
   }
-  player.onScreenDisplay.setActionBar("§bResonance restored: +" + healAmount + " health · Trust +" + trustAmount);
+  player.sendMessage("§7Resonance restored: §f+" + healAmount + "§7 health, §f+" + trustAmount + "§7 trust.");
   return true;
 }
 

@@ -172,7 +172,7 @@ function syncPlayerLoopReset(player) {
     player.setDynamicProperty(CLEAR_GEN_PROP, loopGen);
     if (loopGen > 0) {
       clearPlayerRaidKeysAndSpawn(player);
-      player.sendMessage("§5[Abyss Reset]§r §7Your old Convergence Pearl, Return Seal & Abyss spawn anchors vanished when the Heart reset the loop.");
+      player.sendMessage("§7Your old Convergence Pearl, Return Seal & Abyss spawn anchors vanished when the Heart reset the loop.");
     }
   } catch (e) {}
 }
@@ -185,7 +185,7 @@ function pulseSinglePearl(player, pearlId) {
   compassCooldown.set(player.id, now + 1200);
 
   if (player.dimension.id !== ABYSS_ID) {
-    player.onScreenDisplay.setActionBar(`${meta.color}✦ Enter The Ancient Abyss to follow this Sigil Pearl.`);
+    player.sendMessage(`${meta.color}✦ Enter The Ancient Abyss to follow this Sigil Pearl.`);
     try { player.playSound("block.amethyst_block.chime", { volume: 0.7, pitch: 0.7 }); } catch (e) {}
     return;
   }
@@ -214,7 +214,7 @@ function pulseSinglePearl(player, pearlId) {
   const dz = target.z - player.location.z;
   const dist = Math.round(Math.hypot(dx, dz));
   const dir = compassDir(dx, dz);
-  player.onScreenDisplay.setActionBar(`${meta.color}✦ ${target.label} §f— ~${dist}m ${dir} §8(Combine all 3 Pearls!)`);
+  player.sendMessage(`${meta.color}✦ ${target.label} §f— ~${dist}m ${dir} §8(Combine all 3 Pearls!)`);
   try {
     player.playSound("block.amethyst_block.chime", { volume: 0.9, pitch: 1.25 });
     const n = Math.hypot(dx, dz) || 1;
@@ -233,12 +233,12 @@ export async function useThresholdReturnSeal(player) {
   const now = Date.now();
   if ((warpCooldown.get(player.id) ?? 0) > now) {
     const s = Math.ceil((warpCooldown.get(player.id) - now) / 1000);
-    player.onScreenDisplay.setActionBar(`§7✦ Return Seal recharging... §b${s}s`);
+    player.sendMessage(`§7✦ Return Seal recharging... §b${s}s`);
     return;
   }
   if (isInSovereignRealm(player) && isPlayerInHerobrineCombat(player)) {
     // Allow regroup retreat safely — clear velocity, warn, and exit to saved position!
-    player.sendMessage("§6[Regroup]§r §7Pulling back from the Sanctum to re-gear. Herobrine's HP & phase remain saved!");
+    player.sendMessage("§7Pulling back from the Sanctum to re-gear. Herobrine's HP & phase remain saved!");
   }
   teleportBusy.add(player.id);
   try {
@@ -268,7 +268,7 @@ export async function useThresholdReturnSeal(player) {
     player.teleport(destPos, { dimension: destDim, checkForBlocks: false });
     player.playSound("mob.endermen.portal", { volume: 1.0, pitch: 1.1 });
     player.playSound("block.amethyst_block.chime", { volume: 0.9, pitch: 1.3 });
-    player.onScreenDisplay.setActionBar(`§b✦ Returned to §f${destLabel}`);
+    player.sendMessage(`§b✦ Returned to §f${destLabel}`);
   } catch (e) {
     console.warn("[meridian] Return Seal failed: " + e);
   } finally {
@@ -281,14 +281,14 @@ async function useConvergencePearl(player) {
   const now = Date.now();
   if ((warpCooldown.get(player.id) ?? 0) > now) {
     const s = Math.ceil((warpCooldown.get(player.id) - now) / 1000);
-    player.onScreenDisplay.setActionBar(`§7✦ Convergence Seal recharging... §b${s}s`);
+    player.sendMessage(`§7✦ Convergence Seal recharging... §b${s}s`);
     return;
   }
   teleportBusy.add(player.id);
   try {
     const abyss = getAbyss();
     if (!abyss) {
-      player.sendMessage("§c[Convergence Pearl]§r §7The Ancient Abyss dimension is unavailable.");
+      player.sendMessage("§7The Ancient Abyss dimension is unavailable.");
       return;
     }
 
@@ -303,7 +303,7 @@ async function useConvergencePearl(player) {
         z: player.location.z,
       });
       player.dimension.playSound("mob.endermen.portal", player.location, { volume: 1.6, pitch: 0.5 });
-      player.onScreenDisplay.setActionBar("§d✦ Warping to The Iron Threshold... (Return position saved!)");
+      player.sendMessage("§d✦ Warping to The Iron Threshold... (Return position saved!)");
     } catch (e) {}
 
     await ensureThresholdBuilt(abyss);
@@ -322,13 +322,13 @@ async function useConvergencePearl(player) {
       if (!player.isValid) return;
       try {
         playSurvivorArenaCutscene(player, camp);
-        player.sendMessage("§b[Raid Keys]§r §7Your §dConvergence Pearl§7 stays in your pack (reusable for multi-wave raids until the Abyss resets or you die without keepInventory).");
-        player.sendMessage("§b[Return]§r §7Use your §bThreshold Return Seal§7 — or tap the glowing §eLodestone Return Pedestal§7 on the south wall — to return to your saved position anytime!");
+        player.sendMessage("§7Your §dConvergence Pearl§7 stays in your pack (reusable for multi-wave raids until the Abyss resets or you die without keepInventory).");
+        player.sendMessage("§7Use your §bThreshold Return Seal§7 — or tap the glowing §eLodestone Return Pedestal§7 on the south wall — to return to your saved position anytime!");
       } catch (e) {}
     }, 15);
   } catch (e) {
     console.warn("[meridian] Convergence Pearl failed: " + e);
-    try { player.sendMessage("§c[Convergence Pearl]§r §7Could not tear open the Threshold."); } catch (err) {}
+    try { player.sendMessage("§7Could not tear open the Threshold."); } catch (err) {}
   } finally {
     teleportBusy.delete(player.id);
   }

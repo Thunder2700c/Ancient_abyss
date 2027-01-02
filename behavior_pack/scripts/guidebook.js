@@ -138,7 +138,7 @@ const CHAPTERS = [
       "§1The Descent§r\n" +
       "1. Claim all 3 §6Sigil Pearls§r from the Citadel Mages (Earth, Cryo, Void).\n" +
       "2. Merge them into a reusable §6Convergence Pearl§r.\n" +
-      "3. Step into the Iron Threshold to face §4The Broken Survivor [Kaelen]§r (3 Totems).\n" +
+      "3. Step into the Iron Threshold to face §cThe Broken Survivor§r and his four lives.\n" +
       "4. Enter the Golden Gate to confront §4Herobrine§r (1,200 HP, 3 phases, 95% barrier).\n" +
       "5. Offer the §6Heart of Herobrine§r at the Hollow Receptacle to renew the cycle.\n\n" +
       "§1Trophy Auras§r\n" +

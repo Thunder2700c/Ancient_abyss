@@ -16,11 +16,16 @@
         "movement": "controller.animation.mage.movement",
         "idle": "animation.tectonic_weft_mage.idle",
         "walk": "animation.tectonic_weft_mage.walk",
-        "look": "animation.tectonic_weft_mage.look"
+        "look": "animation.tectonic_weft_mage.look",
+        "meridian_aura": "controller.animation.meridian.aura.mage",
+        "meridian_gesture_ctrl": "controller.animation.meridian.gesture.mage",
+        "meridian_gesture": "animation.meridian.mage.channel"
       },
       "scripts": {
         "animate": [
-          "movement"
+          "movement",
+          "meridian_aura",
+          "meridian_gesture_ctrl"
         ]
       },
       "render_controllers": [
@@ -29,6 +34,13 @@
       "spawn_egg": {
         "base_color": "#211638",
         "overlay_color": "#a86aff"
+      },
+      "particle_effects": {
+        "meridian_aura_fx": "meridian:necropolis_dust",
+        "meridian_cast_fx": "meridian:abyss_burst"
+      },
+      "sound_effects": {
+        "meridian_cast_sound": "mob.endermen.portal"
       }
     }
   }

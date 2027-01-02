@@ -133,7 +133,6 @@ function onHitBlock(event) {
   progress.tick = tick;
   breakProgress.set(player.id, progress);
 
-  player.onScreenDisplay.setActionBar("§5Harvesting... " + progress.hits + "/" + HITS_REQUIRED);
   if (progress.hits < HITS_REQUIRED) {
     return;
   }

@@ -17,11 +17,13 @@
         "idle": "animation.herobrine.idle",
         "glide": "animation.herobrine.glide",
         "cast": "animation.herobrine.cast",
-        "look": "animation.herobrine.look"
+        "look": "animation.herobrine.look",
+        "meridian_aura": "controller.animation.meridian.aura.herobrine"
       },
       "scripts": {
         "animate": [
-          "movement"
+          "movement",
+          "meridian_aura"
         ]
       },
       "render_controllers": [
@@ -30,6 +32,12 @@
       "spawn_egg": {
         "base_color": "#0b0b10",
         "overlay_color": "#ffffff"
+      },
+      "particle_effects": {
+        "meridian_aura_fx": "meridian:necropolis_dust"
+      },
+      "sound_effects": {
+        "meridian_cast_sound": "ambient.cave"
       }
     }
   }

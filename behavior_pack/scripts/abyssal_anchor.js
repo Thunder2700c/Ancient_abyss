@@ -59,7 +59,7 @@ function formatDimName(dimId) {
 
 function bindAnchor(player) {
   if (isInSovereignRealm(player)) {
-    player.onScreenDisplay.setActionBar("§c✦ Cannot bind Soul-Tether inside The Sovereign Sanctum.");
+    player.sendMessage("§c✦ Cannot bind Soul-Tether inside The Sovereign Sanctum.");
     try { player.playSound("note.bass", { volume: 0.7, pitch: 0.6 }); } catch (e) {}
     return;
   }
@@ -73,7 +73,7 @@ function bindAnchor(player) {
   };
   try {
     player.setDynamicProperty(POS_PROP, JSON.stringify(data));
-    player.onScreenDisplay.setActionBar(
+    player.sendMessage(
       `§b✦ Tether bound: §f${formatDimName(data.d)} §7(${Math.floor(data.x)}, ${Math.floor(data.y)}, ${Math.floor(data.z)})`
     );
     player.playSound("block.respawn_anchor.charge", { volume: 0.85, pitch: 1.15 });
@@ -94,7 +94,7 @@ function cancelChannel(playerId, msg, player) {
   system.clearRun(active.intervalId);
   channeling.delete(playerId);
   if (msg && player?.isValid) {
-    player.onScreenDisplay.setActionBar(msg);
+    player.sendMessage(msg);
     try { player.playSound("note.bass", { volume: 0.6, pitch: 0.7 }); } catch (e) {}
   }
 }
@@ -102,17 +102,17 @@ function cancelChannel(playerId, msg, player) {
 function startRecall(player) {
   if (channeling.has(player.id)) return;
   if (isInSovereignRealm(player)) {
-    player.onScreenDisplay.setActionBar("§c✦ The Sovereign Sanctum severs your Soul-Tether.");
+    player.sendMessage("§c✦ The Sovereign Sanctum severs your Soul-Tether.");
     try { player.playSound("note.bass", { volume: 0.7, pitch: 0.55 }); } catch (e) {}
     return;
   }
   if (isPlayerInHerobrineCombat(player)) {
-    player.onScreenDisplay.setActionBar("§c✦ You cannot recall while fighting Herobrine!");
+    player.sendMessage("§c✦ You cannot recall while fighting Herobrine!");
     return;
   }
   const anchor = readAnchor(player);
   if (!anchor) {
-    player.onScreenDisplay.setActionBar("§7✦ Unbound. §bSneak + Use §7to bind your current location.");
+    player.sendMessage("§7✦ Unbound. §bSneak + Use §7to bind your current location.");
     try { player.playSound("block.amethyst_block.chime", { volume: 0.6, pitch: 0.7 }); } catch (e) {}
     return;
   }
@@ -120,7 +120,7 @@ function startRecall(player) {
   const readyAt = Number(player.getDynamicProperty(COOLDOWN_PROP) ?? 0);
   if (readyAt > now) {
     const secs = Math.ceil((readyAt - now) / 1000);
-    player.onScreenDisplay.setActionBar(`§7✦ Abyssal Anchor recharging... §b${secs}s`);
+    player.sendMessage(`§7✦ Abyssal Anchor recharging... §b${secs}s`);
     try { player.playSound("note.bass", { volume: 0.55, pitch: 0.9 }); } catch (e) {}
     return;
   }
@@ -129,7 +129,7 @@ function startRecall(player) {
   const startDim = player.dimension.id;
   let elapsed = 0;
 
-  player.onScreenDisplay.setActionBar("§b✦ Channeling Soul-Tether... §7(Hold still)");
+  player.sendMessage("§b✦ Channeling Soul-Tether... §7(Hold still)");
   try { player.playSound("block.amethyst_block.chime", { volume: 0.85, pitch: 0.9 }); } catch (e) {}
 
   const intervalId = system.runInterval(() => {
@@ -168,7 +168,7 @@ function startRecall(player) {
     let targetDim;
     try { targetDim = world.getDimension(anchor.d); } catch (e) {}
     if (!targetDim || anchor.d === SOVEREIGN_ID) {
-      player.onScreenDisplay.setActionBar("§c✦ Bound destination is unreachable.");
+      player.sendMessage("§c✦ Bound destination is unreachable.");
       return;
     }
     try {
@@ -178,12 +178,12 @@ function startRecall(player) {
       player.teleport({ x: anchor.x, y: anchor.y + 0.15, z: anchor.z }, { dimension: targetDim });
       player.playSound("mob.endermen.portal", { volume: 0.9, pitch: 1.0 });
       player.playSound("block.amethyst_block.chime", { volume: 0.9, pitch: 1.4 });
-      player.onScreenDisplay.setActionBar(`§b✦ Recalled to ${formatDimName(anchor.d)} §8(60s cooldown)`);
+      player.sendMessage(`§b✦ Recalled to ${formatDimName(anchor.d)} §8(60s cooldown)`);
       if (anchor.d === ABYSS_ID) {
         void ensureTerrainAround(targetDim, anchor.x, anchor.z, 1).catch(() => {});
       }
     } catch (e) {
-      player.onScreenDisplay.setActionBar("§c✦ Recall failed — try again in a moment.");
+      player.sendMessage("§c✦ Recall failed — try again in a moment.");
     }
   }, 5);
 

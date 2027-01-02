@@ -16,11 +16,16 @@
         "movement": "controller.animation.mage.movement",
         "idle": "animation.tectonic_weft_mage.idle",
         "walk": "animation.tectonic_weft_mage.walk",
-        "look": "animation.tectonic_weft_mage.look"
+        "look": "animation.tectonic_weft_mage.look",
+        "meridian_aura": "controller.animation.meridian.aura.mage",
+        "meridian_gesture_ctrl": "controller.animation.meridian.gesture.mage",
+        "meridian_gesture": "animation.meridian.mage.channel"
       },
       "scripts": {
         "animate": [
-          "movement"
+          "movement",
+          "meridian_aura",
+          "meridian_gesture_ctrl"
         ]
       },
       "render_controllers": [
@@ -29,6 +34,13 @@
       "spawn_egg": {
         "base_color": "#302a25",
         "overlay_color": "#d28a3d"
+      },
+      "particle_effects": {
+        "meridian_aura_fx": "meridian:caldera_ember",
+        "meridian_cast_fx": "meridian:caldera_ember"
+      },
+      "sound_effects": {
+        "meridian_cast_sound": "block.amethyst_block.chime"
       }
     }
   }

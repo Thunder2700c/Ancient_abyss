@@ -141,12 +141,12 @@ function returnDragonEggSafely(dimension, altar, player) {
     if (inv) {
       const leftover = inv.addItem(stack);
       if (!leftover) {
-        tell(player, "§3[Spiral Abyss]§r §dThe Dragon Egg returns safely to your pack — future rings need NO Egg!");
+        tell(player, "§dThe Dragon Egg returns safely to your pack — future rings need NO Egg!");
         return;
       }
     }
     dimension.spawnItem(stack, { x: altar.x + 0.5, y: altar.y + 1.2, z: altar.z + 1.5 });
-    tell(player, "§3[Spiral Abyss]§r §dThe Dragon Egg drops safely beside the ring — future rings need NO Egg!");
+    tell(player, "§dThe Dragon Egg drops safely beside the ring — future rings need NO Egg!");
   } catch (e) {}
 }
 
@@ -237,12 +237,12 @@ function isFrameAccentOfSpiralRing(dimension, pos) {
 function slotCore(player, pedestal, heldItemId = CORE_ITEM) {
   const dimension = pedestal.dimension;
   if (isFrameAccentOfSpiralRing(dimension, pedestal.location)) {
-    tell(player, "§3[Spiral Abyss]§r §7Place §f4 separate Chiseled Deepslate§7 pedestals within 12 blocks — not on the ring frame itself!");
+    tell(player, "§7Place §f4 separate Chiseled Deepslate§7 pedestals within 12 blocks — not on the ring frame itself!");
     return;
   }
   const above = pedestal.above();
   if (!above?.isAir) {
-    tell(player, "§3[Spiral Abyss]§r §7Something blocks the pedestal.");
+    tell(player, "§7Something blocks the pedestal.");
     return;
   }
   const key = keyOf(dimension.id, pedestal.location.x, pedestal.location.y, pedestal.location.z);
@@ -250,7 +250,7 @@ function slotCore(player, pedestal, heldItemId = CORE_ITEM) {
 
   // Consume BEFORE placing so switching slots mid-tick can never dupe Null Cores!
   if (!consumeHeldItem(player, heldItemId)) {
-    tell(player, "§c[Spiral Abyss]§r §7Hold a Null Core to slot onto the pedestal.");
+    tell(player, "§7Hold a Null Core to slot onto the pedestal.");
     return;
   }
   above.setType(CORE_MARKER);
@@ -264,7 +264,7 @@ function slotCore(player, pedestal, heldItemId = CORE_ITEM) {
     });
     dimension.playSound("block.amethyst_block.chime", above.location, { volume: 1.2, pitch: 1.15 });
   } catch (e) {}
-  tell(player, "§3[Spiral Abyss]§r §bA starlight Null Core locks onto the pedestal.");
+  tell(player, "§bA starlight Null Core locks onto the pedestal.");
 
   const altar = findAltarNear(dimension, pedestal.location);
   if (altar) void tryIgnite(dimension, altar, player, false);
@@ -378,14 +378,14 @@ async function tryIgnite(dimension, altar, player, viaEchoShard = false) {
   if (!frame) {
     tell(
       player,
-      "§3[Spiral Abyss]§r §7Build the §f7×7 Octagonal Ring§7 of Crying Obsidian centered on §bSculk Altar§7 (2 left + 2 right, beveled corners, Chiseled Deepslate cap & base corners). See §f/meridian:guide§7."
+      "§7Build the §f7×7 Octagonal Ring§7 of Crying Obsidian centered on §bSculk Altar§7 (2 left + 2 right, beveled corners, Chiseled Deepslate cap & base corners). See §f/meridian:guide§7."
     );
     return;
   }
 
   const midPortal = safeBlock(dimension, { x: altar.x, y: altar.y + 3, z: altar.z });
   if (midPortal?.typeId === PORTAL_ID) {
-    tell(player, "§3[Spiral Abyss]§r §7This Spiral Ring is already open.");
+    tell(player, "§7This Spiral Ring is already open.");
     return;
   }
 
@@ -393,22 +393,22 @@ async function tryIgnite(dimension, altar, player, viaEchoShard = false) {
   const hasEgg = safeBlock(dimension, { x: altar.x, y: altar.y + 1, z: altar.z })?.typeId === EGG_ID;
 
   if (!attuned && !hasEgg) {
-    tell(player, "§3[Spiral Abyss]§r §7First awakening requires the §5Dragon Egg§7 atop the Sculk Altar (returned safely after opening!).");
+    tell(player, "§7First awakening requires the §5Dragon Egg§7 atop the Sculk Altar (returned safely after opening!).");
     return;
   }
 
   let pedestals = collectPedestals(dimension, altar);
   if (!attuned && pedestals.length < PEDESTALS_REQUIRED) {
-    tell(player, "§3[Spiral Abyss]§r §7Null Cores slotted: §f" + pedestals.length + "/" + PEDESTALS_REQUIRED + "§7 (4 Chiseled Deepslate pedestals within 12 blocks).");
+    tell(player, "§7Null Cores slotted: §f" + pedestals.length + "/" + PEDESTALS_REQUIRED + "§7 (4 Chiseled Deepslate pedestals within 12 blocks).");
     return;
   }
   if (attuned && !viaEchoShard && !hasEgg && pedestals.length < PEDESTALS_REQUIRED) {
-    tell(player, "§3[Spiral Abyss]§r §7Egg already attuned! Slot §f4 Null Cores§7 nearby OR tap the Altar with §b1 Echo Shard§7 to re-open without the Egg.");
+    tell(player, "§7Egg already attuned! Slot §f4 Null Cores§7 nearby OR tap the Altar with §b1 Echo Shard§7 to re-open without the Egg.");
     return;
   }
 
   if (viaEchoShard && attuned && !consumeHeldItem(player, ECHO_SHARD_ID)) {
-    tell(player, "§c[Spiral Abyss]§r §7Hold an Echo Shard to re-open.");
+    tell(player, "§7Hold an Echo Shard to re-open.");
     return;
   }
 
@@ -534,12 +534,12 @@ async function refreshPortal(player) {
     z: Math.floor(player.location.z),
   });
   if (!altar) {
-    tell(player, "§3[Spiral Abyss]§r §7No Sculk Altar found within " + PEDESTAL_RADIUS + " blocks.");
+    tell(player, "§7No Sculk Altar found within " + PEDESTAL_RADIUS + " blocks.");
     return;
   }
   const frame = detectSpiralGate(dimension, altar);
   if (!frame) {
-    tell(player, "§3[Spiral Abyss]§r §7Sculk Altar found, but the 7×7 Octagonal Ring is incomplete.");
+    tell(player, "§7Sculk Altar found, but the 7×7 Octagonal Ring is incomplete.");
     return;
   }
   try {
@@ -551,9 +551,9 @@ async function refreshPortal(player) {
         else b.setPermutation(perm);
       }
     }
-    tell(player, "§3[Spiral Abyss]§r §7Octagonal portal re-aligned (axis " + frame.axis + ").");
+    tell(player, "§7Octagonal portal re-aligned (axis " + frame.axis + ").");
   } catch (error) {
-    tell(player, "§3[Spiral Abyss]§r §7Could not refill the ring: " + error);
+    tell(player, "§7Could not refill the ring: " + error);
   }
 }
 
@@ -598,7 +598,7 @@ export function initRitual() {
           system.run(() => { void tryIgnite(dim, loc, player, useEcho); });
         } else if (heldId !== EGG_ID && !player.isSneaking) {
           event.cancel = true;
-          system.run(() => tell(player, "§3[Spiral Abyss]§r §7Tap with an §fempty hand§7 (or §bEcho Shard§7 once attuned) to awaken — or place the §5Dragon Egg§7 on top."));
+          system.run(() => tell(player, "§7Tap with an §fempty hand§7 (or §bEcho Shard§7 once attuned) to awaken — or place the §5Dragon Egg§7 on top."));
         }
         return;
       }

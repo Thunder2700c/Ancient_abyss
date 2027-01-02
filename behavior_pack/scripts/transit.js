@@ -322,7 +322,7 @@ export async function enterAbyss(player) {
   try {
     const abyss = getAbyss();
     if (!abyss) {
-      player.sendMessage("§c[Abyss] The Ancient Abyss dimension is not registered. Enable the Beta APIs experiment.");
+      player.sendMessage("§cThe Ancient Abyss dimension is not registered. Enable the Beta APIs experiment.");
       return false;
     }
 
@@ -368,7 +368,7 @@ export async function enterAbyss(player) {
       return false;
     }
     lockTransit(player);
-    player.sendMessage("§3[The Ancient Abyss v2.10.2]§r §7Biome: §f" + info.biome.replace(/_/g, " ") + " §7· Use §f/meridian:locate_structures §7to find villages & boss citadels.");
+    // Arrival is presented as a quiet camera vignette + title card rather than chat text.
     system.runTimeout(() => {
       if (player.isValid) playAbyssArrivalCutscene(player, { x: cx + 0.5, y: entryY, z: cz + 0.5 });
     }, 15);

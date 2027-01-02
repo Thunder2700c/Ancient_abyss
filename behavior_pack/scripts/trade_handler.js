@@ -259,7 +259,7 @@ function consumeCosts(container, costs) {
 }
 
 function showTradeResult(player, message, success) {
-  const prefix = success ? "§b[Harmonic Barter]§r " : "§c[Harmonic Barter]§r ";
+  const prefix = success ? "" : "";
   try { player.sendMessage(prefix + message); } catch (e) {}
 }
 

@@ -346,7 +346,7 @@ function grantSpectersClarity(player) {
     player.addTag("meridian:specters_clarity");
     player.addTag("meridian:vibration_immunity");
     player.addEffect("night_vision", 36000, { amplifier: 0, showParticles: false });
-    player.sendMessage("§b[The Specter's Clarity]§r §7You observed without violence. Night Vision & True Sight (30m) + Vibration Immunity (15m) granted.");
+    player.sendMessage("§7The Specter's Clarity settles over you: §fNight Vision§7, §fTrue Sight§7, and §fVibration Immunity§7.");
     player.playSound("block.amethyst_block.chime", { volume: 1.0, pitch: 0.6 });
   } catch (e) {}
 }
@@ -385,9 +385,7 @@ function updateClarityPlayers() {
               }
             }
           }
-          if (closestOre) {
-            p.onScreenDisplay.setActionBar("§b[True Sight] §f" + closestOre + " §7~" + Math.round(closestOreD) + "m away");
-          }
+          // True Sight is conveyed through glowing ore particles; no action bar overlay.
         }
       }
 
@@ -401,7 +399,7 @@ function updateClarityPlayers() {
       if (isCreativeLocked(p) && p.getGameMode() === GameMode.Creative) {
         p.setGameMode(GameMode.Survival);
         const rem = formatRemaining(p.getDynamicProperty(CREATIVE_LOCK_PROP) - now);
-        p.sendMessage("§4[Godbreaker Lock]§r §cCreative mode is locked for " + rem + ".");
+        p.sendMessage("§cCreative mode is sealed for " + rem + ".");
       }
     } catch (e) {}
   }
@@ -469,7 +467,7 @@ function punishTp(player) {
         };
     player.teleport(dest, { dimension: dim, checkForBlocks: false });
     dim.playSound("mob.endermen.portal", dest, { volume: 1.6, pitch: 0.3 });
-    player.sendMessage("§4[Firewall]§r §cCoordinates inverted.");
+    player.sendMessage("§cThe firewall rewrites your coordinates.");
   } catch (e) {}
 }
 
@@ -493,7 +491,7 @@ function punishGive(player) {
         } catch (e) {}
       }, 60);
     }
-    player.sendMessage("§4[Firewall]§r §cFabricated items rot into dead sculk and dissolve.");
+    player.sendMessage("§cForged items dissolve into dead sculk.");
   } catch (e) {}
 }
 
@@ -519,7 +517,6 @@ function torchRingLightning(boss, target) {
   }
   try {
     dim.playSound("ambient.cave", c, { volume: 1.8, pitch: 0.4 });
-    target.onScreenDisplay.setActionBar("§4Redstone torches ignite around you...");
   } catch (e) {}
   system.runTimeout(() => {
     try {
@@ -548,7 +545,6 @@ function cobbleTrapCage(boss, target) {
   }
   try {
     dim.playSound("block.stone.place", { x: bx, y: by, z: bz }, { volume: 1.6, pitch: 0.5 });
-    target.onScreenDisplay.setActionBar("§8Trapped in stone!");
   } catch (e) {}
 }
 
@@ -577,7 +573,7 @@ function spawnPhantomClones(boss, target) {
   }
   try {
     dim.playSound("mob.endermen.stare", target.location, { volume: 1.8, pitch: 0.4 });
-    target.sendMessage("§4§l[HEROBRINE]§r §7Reality fractures into four floating phantoms.");
+    target.sendMessage("§cHerobrine tears reality into four floating phantoms.");
   } catch (e) {}
 }
 
@@ -702,10 +698,10 @@ function updateBoss(boss) {
     st.phase = 2;
     st.nextFlightToggle = tick + 150;
     setFlightMode(boss, st, true);
-    activateVoidSeal(boss, st, 72, "§4§l[HEROBRINE]§r §cGravity obeys Me no longer.");
+    activateVoidSeal(boss, st, 72, "§c\"Gravity obeys Me no longer.\"");
     try {
       for (const p of dim.getPlayers({ location: boss.location, maxDistance: 44 })) {
-        playHerobrinePhaseCutscene(p, boss.location, "§4§lPHASE II", "§cASCENDED RIFT — HE FLIES");
+        playHerobrinePhaseCutscene(p, boss.location, "§c§lTHE RIFT ASCENDS", "§7He takes to the sky.");
         p.addEffect("darkness", 60, { amplifier: 0, showParticles: false });
       }
     } catch (e) {}
@@ -713,11 +709,11 @@ function updateBoss(boss) {
     st.phase = 3;
     st.nextFlightToggle = tick + 110;
     setFlightMode(boss, st, true);
-    activateVoidSeal(boss, st, 80, "§4§l[HEROBRINE]§r §7Now witness the §4Fractured God§7.");
+    activateVoidSeal(boss, st, 80, "§c\"Now witness the Fractured God.\"");
     spawnPhantomClones(boss, target);
     try {
       for (const p of dim.getPlayers({ location: boss.location, maxDistance: 44 })) {
-        playHerobrinePhaseCutscene(p, boss.location, "§4§lPHASE III", "§4FRACTURED GOD");
+        playHerobrinePhaseCutscene(p, boss.location, "§4§lTHE FRACTURED GOD", "§7The Sanctum trembles.");
         p.addEffect("wither", 100, { amplifier: 0, showParticles: true });
       }
     } catch (e) {}
@@ -728,10 +724,10 @@ function updateBoss(boss) {
     st.secondWindDone = true;
     setBossProps(boss, st);
     health.setCurrentValue(Math.min(health.effectiveMax, health.currentValue + 120));
-    activateVoidSeal(boss, st, 80, "§4§l[HEROBRINE]§r §cReality tears shut — I refuse to fall!");
+    activateVoidSeal(boss, st, 80, "§c\"Reality tears shut — I refuse to fall!\"");
     try {
       for (const p of dim.getPlayers({ location: boss.location, maxDistance: 44 })) {
-        p.onScreenDisplay.setTitle("§4§lREALITY BREAKS", { subtitle: "§7He rewrites +60 hearts inside the Void Seal!", fadeInDuration: 6, stayDuration: 55, fadeOutDuration: 14 });
+        p.onScreenDisplay.setTitle("§4§lTHE SEAL TIGHTENS", { subtitle: "§7He refuses to fall.", fadeInDuration: 10, stayDuration: 42, fadeOutDuration: 14 });
       }
     } catch (e) {}
   }
@@ -745,7 +741,7 @@ function updateBoss(boss) {
 
   // Periodic Void Seal barrier
   if (tick >= st.nextSeal && st.sealedUntil <= tick) {
-    activateVoidSeal(boss, st, st.phase === 3 ? 64 : 48, "§4[Void Seal]§r §7Herobrine seals himself in static!");
+    activateVoidSeal(boss, st, st.phase === 3 ? 64 : 48, "§7Herobrine seals himself in static.");
   }
 
   // Void Seal visual aura ring while active
@@ -973,7 +969,7 @@ export function initHerobrine() {
             triggerEventSafe(hurt, "meridian:set_combat");
           }
           if (attacker.isValid) {
-            try { attacker.sendMessage("§4§l[HEROBRINE]§r §7The firewall slams shut. Commands are sealed."); } catch (e) {}
+            try { attacker.sendMessage("§cThe firewall seals your commands."); } catch (e) {}
           }
         });
       }
@@ -986,7 +982,6 @@ export function initHerobrine() {
           try {
             hurt.dimension.playSound("item.shield.block", hurt.location, { volume: 1.4, pitch: 0.55 });
             if (attacker.isValid) {
-              attacker.onScreenDisplay.setActionBar("§d[VOID SEALED] §7Herobrine absorbs all damage!");
               const dx = attacker.location.x - hurt.location.x;
               const dz = attacker.location.z - hurt.location.z;
               const n = Math.hypot(dx, dz) || 1;
@@ -1011,7 +1006,6 @@ export function initHerobrine() {
         if (!hurt.isValid) return;
         try {
           if (!pierces) {
-            if (attacker.isValid) attacker.onScreenDisplay.setActionBar("§8[Glitch Barrier] §795% absorbed — use Abyssalite to pierce!");
             hurt.dimension.playSound("random.click", hurt.location, { volume: 0.9, pitch: 0.4 });
           } else {
             hurt.dimension.playSound("game.player.attack.strong", hurt.location, { volume: 0.9, pitch: 0.7 });
@@ -1047,7 +1041,7 @@ export function initHerobrine() {
       } catch (e) {}
       system.run(() => {
         try {
-          if (player.isValid) player.sendMessage("§4[Godbreaker Lock]§r §cCreative mode locked for " + rem + ".");
+          if (player.isValid) player.sendMessage("§cCreative mode is sealed for " + rem + ".");
         } catch (e) {}
       });
     });
@@ -1093,11 +1087,11 @@ export function initHerobrine() {
         dim.spawnItem(new ItemStack("minecraft:nether_star", 2), loc);
         for (const p of dim.getPlayers({ location: loc, maxDistance: 140 })) {
           try { p.addLevels(100); } catch (e) {}
-          try { p.sendMessage("§6§l[VICTORY]§r §e+100 Levels XP, Crown of the Null, Heart of Herobrine, 16 Abyssalite Ingots, 2 Null Cores & 2 Nether Stars!"); } catch (e) {}
+          try { p.sendMessage("§6Victory§7 — the Crown of the Null, the Heart of Herobrine, and the Sovereign's hoard are yours."); } catch (e) {}
         }
       } catch (e) {}
       world.sendMessage("§f§o\"You kept the world spinning. For now.\"");
-      world.sendMessage("§5[The Ancient Abyss]§r §7The Abyss is conquered — Reinforced Deepslate now yields to an Abyssalite Pickaxe.");
+      world.sendMessage("§7The Abyss is conquered. Reinforced Deepslate now yields to an Abyssalite pickaxe.");
     });
 
     // Ensure spawned Herobrine starts grounded & full 1200 HP (don't heal on chunk reload)

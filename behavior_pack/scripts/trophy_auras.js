@@ -137,7 +137,7 @@ function pulseAuras() {
             p.addEffect("resistance", 120, { amplifier: 0, showParticles: false });
             nextAegis.add(p.id);
             if (!activeAegis.has(p.id)) {
-              p.onScreenDisplay.setActionBar("§7✦ §fGuardian's Resolve §8(Broken Aegis · Resistance I)");
+              p.sendMessage("§7The Broken Aegis answers: §fGuardian's Resolve§7.");
             }
           } else {
             p.addEffect("haste", 120, { amplifier: 0, showParticles: false });
@@ -145,7 +145,7 @@ function pulseAuras() {
             p.addEffect("night_vision", 260, { amplifier: 0, showParticles: false });
             nextCrown.add(p.id);
             if (!activeCrown.has(p.id)) {
-              p.onScreenDisplay.setActionBar("§6✦ §eConqueror's Boon §8(Crown of the Null · Haste I + Night Vision)");
+              p.sendMessage("§6The Crown of the Null answers: §eConqueror's Boon§6.");
             }
           }
         } catch (e) {}

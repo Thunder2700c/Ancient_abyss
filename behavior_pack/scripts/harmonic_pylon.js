@@ -45,11 +45,11 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
   system.run(() => {
     if (!player?.isValid) return;
     if (!typeId || value <= 0) {
-      player.sendMessage("§b[Resonant Pylon]§r §7Offer an Amethyst Shard, Echo Shard, or any colour of Wool.");
+      player.sendMessage("§7Offer an Amethyst Shard, Echo Shard, or any colour of Wool.");
       return;
     }
     if (!consumeSelectedItem(player, typeId)) {
-      player.sendMessage("§c[Resonant Pylon]§r §7Your offering changed before it could be accepted.");
+      player.sendMessage("§7Your offering changed before it could be accepted.");
       return;
     }
     const trust = addTrust(player, value);
@@ -66,6 +66,6 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
         });
       }
     } catch (e) {}
-    player.onScreenDisplay.setActionBar(`§b♪ Pylon resonates  +${value} trust  ${bar} §f${trust}/100`);
+    player.sendMessage(`§7The Pylon resonates. §fTrust +${value} §8(${trust}/100)`);
   });
 });

@@ -168,16 +168,16 @@ function handleInteract(player, dweller, item) {
   const location = dweller.location;
   if (gift > 0) {
     if (!consumeOne(player, itemId)) {
-      player.onScreenDisplay.setActionBar("§c♪ Your offering changed before the Dweller could accept it.");
+      player.sendMessage("§7The Dweller declines — your offering changed.");
       return;
     }
     const trust = addTrust(player, gift);
     chime(dweller.dimension, location, 1.4);
-    player.onScreenDisplay.setActionBar("§b♪ The Dweller chimes softly. Trust " + trust + " (tier " + getTrustTier(player) + ")");
+    player.sendMessage("§7The Dweller chimes softly. §fTrust " + trust + " §8(Tier " + getTrustTier(player) + ")");
     return;
   }
   chime(dweller.dimension, location, 1.0);
-  player.onScreenDisplay.setActionBar("§b♪ Trust " + getTrust(player) + " (tier " + getTrustTier(player) + ")");
+  player.sendMessage("§7Echo Dweller trust: §f" + getTrust(player) + " §8(Tier " + getTrustTier(player) + ")");
 }
 
 function ambientChimes() {
@@ -209,7 +209,7 @@ export function registerDwellerCommands(customCommandRegistry) {
       }
       system.run(() => {
         const trust = addTrust(player, 5);
-        player.sendMessage("§b[Echo Dwellers]§r Trust is now " + trust + " (tier " + getTrustTier(player) + ").");
+        player.sendMessage("Trust is now " + trust + " (tier " + getTrustTier(player) + ").");
       });
       return { status: CustomCommandStatus.Success, message: "Adding trust..." };
     }
@@ -237,7 +237,7 @@ export function initEchoDweller() {
       }
       if (SCULK_TRUST_BLOCKS.has(event.brokenBlockPermutation.type.id)) {
         const trust = addTrust(player, 1);
-        player.onScreenDisplay.setActionBar("§b♪ The sculk falls silent. Trust " + trust);
+        player.sendMessage("§7The sculk falls silent. §fTrust +1 §8(" + trust + ")");
       }
     });
 

@@ -13,6 +13,7 @@
 import { world, system } from "@minecraft/server";
 import { isInAbyss } from "./dimension.js";
 import { getTerrainBiomeAt } from "./strata.js";
+import { emit, getVfxQuality, qualityScale } from "./vfx.js";
 
 const FOG_KEY = "meridian_abyss";
 const FOG_BY_BIOME = {
@@ -92,8 +93,9 @@ function spawnSnow() {
         continue;
       }
       const p = player.location;
-      for (let i = 0; i < SNOW_PER_BURST; i++) {
-        player.dimension.spawnParticle(SNOW_PARTICLE, {
+      const count = Math.max(1, Math.round(SNOW_PER_BURST * qualityScale(getVfxQuality())));
+      for (let i = 0; i < count; i++) {
+        emit(player.dimension, SNOW_PARTICLE, {
           x: p.x + (Math.random() * 2 - 1) * SNOW_RADIUS,
           y: p.y + (Math.random() * 2 - 0.5) * SNOW_HEIGHT,
           z: p.z + (Math.random() * 2 - 1) * SNOW_RADIUS,

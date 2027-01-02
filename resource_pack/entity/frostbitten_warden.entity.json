@@ -16,11 +16,16 @@
         "movement": "controller.animation.warden.movement",
         "idle": "animation.colossus_warden.idle",
         "walk": "animation.colossus_warden.walk",
-        "look": "animation.resonant_warden.look"
+        "look": "animation.resonant_warden.look",
+        "meridian_aura": "controller.animation.meridian.aura.warden",
+        "meridian_gesture_ctrl": "controller.animation.meridian.gesture.warden",
+        "meridian_gesture": "animation.meridian.warden.chest_pulse"
       },
       "scripts": {
         "animate": [
-          "movement"
+          "movement",
+          "meridian_aura",
+          "meridian_gesture_ctrl"
         ]
       },
       "render_controllers": [
@@ -29,6 +34,12 @@
       "spawn_egg": {
         "base_color": "#20384b",
         "overlay_color": "#8beaff"
+      },
+      "particle_effects": {
+        "meridian_aura_fx": "meridian:abyss_frost"
+      },
+      "sound_effects": {
+        "meridian_cast_sound": "mob.warden.sonic_boom"
       }
     }
   }

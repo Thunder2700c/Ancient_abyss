@@ -1,0 +1,195 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.meridian.aura.warden": {
+      "initial_state": "cool",
+      "states": {
+        "cool": {
+          "transitions": [
+            {
+              "pulse": "query.life_time % 0.6 < 0.06"
+            }
+          ]
+        },
+        "pulse": {
+          "particle_effects": [
+            {
+              "effect": "meridian_aura_fx",
+              "locator": "meridian_loc_chest"
+            }
+          ],
+          "transitions": [
+            {
+              "cool": "query.life_time % 0.6 >= 0.06"
+            }
+          ]
+        }
+      }
+    },
+    "controller.animation.meridian.aura.mage": {
+      "initial_state": "cool",
+      "states": {
+        "cool": {
+          "transitions": [
+            {
+              "pulse": "query.life_time % 0.5 < 0.06"
+            }
+          ]
+        },
+        "pulse": {
+          "particle_effects": [
+            {
+              "effect": "meridian_aura_fx",
+              "locator": "meridian_loc_chest"
+            }
+          ],
+          "transitions": [
+            {
+              "cool": "query.life_time % 0.5 >= 0.06"
+            }
+          ]
+        }
+      }
+    },
+    "controller.animation.meridian.aura.survivor": {
+      "initial_state": "cool",
+      "states": {
+        "cool": {
+          "transitions": [
+            {
+              "pulse": "query.life_time % 0.75 < 0.06"
+            }
+          ]
+        },
+        "pulse": {
+          "particle_effects": [
+            {
+              "effect": "meridian_aura_fx",
+              "locator": "meridian_loc_chest"
+            }
+          ],
+          "transitions": [
+            {
+              "cool": "query.life_time % 0.75 >= 0.06"
+            }
+          ]
+        }
+      }
+    },
+    "controller.animation.meridian.aura.herobrine": {
+      "initial_state": "cool",
+      "states": {
+        "cool": {
+          "transitions": [
+            {
+              "pulse": "query.life_time % 0.4 < 0.06"
+            }
+          ]
+        },
+        "pulse": {
+          "particle_effects": [
+            {
+              "effect": "meridian_aura_fx",
+              "locator": "meridian_loc_chest"
+            }
+          ],
+          "transitions": [
+            {
+              "cool": "query.life_time % 0.4 >= 0.06"
+            }
+          ]
+        }
+      }
+    },
+    "controller.animation.meridian.aura.echo": {
+      "initial_state": "cool",
+      "states": {
+        "cool": {
+          "transitions": [
+            {
+              "pulse": "query.life_time % 0.8 < 0.06"
+            }
+          ]
+        },
+        "pulse": {
+          "particle_effects": [
+            {
+              "effect": "meridian_aura_fx"
+            }
+          ],
+          "transitions": [
+            {
+              "cool": "query.life_time % 0.8 >= 0.06"
+            }
+          ]
+        }
+      }
+    },
+    "controller.animation.meridian.gesture.warden": {
+      "initial_state": "resting",
+      "states": {
+        "resting": {
+          "transitions": [
+            {
+              "gesture": "query.is_alive && query.life_time % 8.0 >= 0.05 && query.life_time % 8.0 < 0.12"
+            }
+          ]
+        },
+        "gesture": {
+          "animations": [
+            "meridian_gesture"
+          ],
+          "transitions": [
+            {
+              "resting": "query.all_animations_finished"
+            }
+          ]
+        }
+      }
+    },
+    "controller.animation.meridian.gesture.mage": {
+      "initial_state": "resting",
+      "states": {
+        "resting": {
+          "transitions": [
+            {
+              "gesture": "query.is_alive && query.life_time % 7.0 >= 0.05 && query.life_time % 7.0 < 0.12"
+            }
+          ]
+        },
+        "gesture": {
+          "animations": [
+            "meridian_gesture"
+          ],
+          "transitions": [
+            {
+              "resting": "query.all_animations_finished"
+            }
+          ]
+        }
+      }
+    },
+    "controller.animation.meridian.gesture.echo": {
+      "initial_state": "resting",
+      "states": {
+        "resting": {
+          "transitions": [
+            {
+              "gesture": "query.is_alive && query.life_time % 9.0 >= 0.05 && query.life_time % 9.0 < 0.12"
+            }
+          ]
+        },
+        "gesture": {
+          "animations": [
+            "meridian_gesture"
+          ],
+          "transitions": [
+            {
+              "resting": "query.all_animations_finished"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

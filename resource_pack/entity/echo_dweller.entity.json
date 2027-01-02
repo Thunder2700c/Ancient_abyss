@@ -16,11 +16,16 @@
         "movement": "controller.animation.echo_dweller.movement",
         "idle": "animation.echo_dweller.idle",
         "walk": "animation.echo_dweller.walk",
-        "look": "animation.echo_dweller.look"
+        "look": "animation.echo_dweller.look",
+        "meridian_aura": "controller.animation.meridian.aura.echo",
+        "meridian_gesture_ctrl": "controller.animation.meridian.gesture.echo",
+        "meridian_gesture": "animation.meridian.echo.chime"
       },
       "scripts": {
         "animate": [
-          "movement"
+          "movement",
+          "meridian_aura",
+          "meridian_gesture_ctrl"
         ]
       },
       "render_controllers": [
@@ -29,6 +34,12 @@
       "spawn_egg": {
         "base_color": "#11151b",
         "overlay_color": "#ff6500"
+      },
+      "particle_effects": {
+        "meridian_aura_fx": "meridian:abyss_spore"
+      },
+      "sound_effects": {
+        "meridian_cast_sound": "block.amethyst_block.chime"
       }
     }
   }

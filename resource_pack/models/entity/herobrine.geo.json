@@ -21,7 +21,14 @@
             0,
             0,
             0
-          ]
+          ],
+          "locators": {
+            "meridian_loc_feet": [
+              0,
+              0.5,
+              0
+            ]
+          }
         },
         {
           "name": "body",
@@ -48,7 +55,14 @@
                 16
               ]
             }
-          ]
+          ],
+          "locators": {
+            "meridian_loc_chest": [
+              0,
+              18,
+              0
+            ]
+          }
         },
         {
           "name": "head",
@@ -75,7 +89,14 @@
                 0
               ]
             }
-          ]
+          ],
+          "locators": {
+            "meridian_loc_head": [
+              0,
+              29,
+              0
+            ]
+          }
         },
         {
           "name": "right_arm",
@@ -102,7 +123,14 @@
                 16
               ]
             }
-          ]
+          ],
+          "locators": {
+            "meridian_loc_hand_right": [
+              -6,
+              14,
+              -1
+            ]
+          }
         },
         {
           "name": "left_arm",
@@ -130,7 +158,14 @@
               ],
               "mirror": true
             }
-          ]
+          ],
+          "locators": {
+            "meridian_loc_hand_left": [
+              6,
+              14,
+              -1
+            ]
+          }
         },
         {
           "name": "right_leg",

@@ -11,6 +11,7 @@
 import { world, system } from "@minecraft/server";
 import { getAbyss, isInAbyss } from "./dimension.js";
 import { getSurfaceInfo, getTerrainBiomeAt } from "./strata.js";
+import { emit, getVfxQuality, qualityScale } from "./vfx.js";
 import {
   getCoreLandmarks,
   getBuiltVillageCenters,
@@ -156,7 +157,9 @@ function populateSeparatedHostiles() {
           const bSpec = MOB_BY_BIOME[spot.biome] ?? spec;
           try {
             abyss.spawnEntity(bSpec.warden, spot);
-            player.onScreenDisplay.setActionBar(`${bSpec.label} Warden §7prowls in the distance...`);
+            if (Math.random() < 0.45) {
+              abyss.playSound("mob.warden.heartbeat", spot, { volume: 0.35, pitch: 0.62 + Math.random() * 0.15 });
+            }
           } catch (e) {}
           continue; // Never spawn both a Warden and a Mage in the same tick!
         }
@@ -169,7 +172,9 @@ function populateSeparatedHostiles() {
           const bSpec = MOB_BY_BIOME[spot.biome] ?? spec;
           try {
             abyss.spawnEntity(bSpec.mage, spot);
-            player.onScreenDisplay.setActionBar(`${bSpec.label} Mage §7resonates nearby...`);
+            if (Math.random() < 0.35) {
+              abyss.playSound("block.amethyst_block.resonate", spot, { volume: 0.4, pitch: 0.7 + Math.random() * 0.25 });
+            }
           } catch (e) {}
         }
       }
@@ -177,27 +182,67 @@ function populateSeparatedHostiles() {
   }
 }
 
+// Regional ambience: each biome has its own drifting particle identity and sound palette.
+const AMBIENT_BY_BIOME = {
+  abyssal_garden: {
+    particle: "meridian:abyss_spore",
+    count: 3,
+    sounds: ["block.amethyst_block.chime", "ambient.cave", "mob.warden.ambient"],
+    volume: 0.32,
+  },
+  shattered_shelf: {
+    particle: "meridian:abyss_frost",
+    count: 3,
+    sounds: ["ambient.cave", "block.amethyst_block.chime", "mob.stray.ambient"],
+    volume: 0.28,
+  },
+  sulfuric_caldera: {
+    particle: "meridian:caldera_ember",
+    count: 3,
+    sounds: ["random.fizz", "ambient.cave", "mob.ravager.ambient"],
+    volume: 0.3,
+  },
+  petrified_necropolis: {
+    particle: "meridian:necropolis_dust",
+    count: 3,
+    sounds: ["mob.endermen.idle", "ambient.cave", "mob.warden.heartbeat"],
+    volume: 0.26,
+  },
+};
+
 function ambientAtmosphere() {
+  const quality = getVfxQuality();
+  const scale = qualityScale(quality);
   for (const player of world.getAllPlayers()) {
     try {
       if (!isInAbyss(player)) continue;
       const loc = player.location;
       const dim = player.dimension;
       const biome = getTerrainBiomeAt(loc.x, loc.z);
-      const particle = biome === "sulfuric_caldera" ? "minecraft:lava_particle"
-        : biome === "shattered_shelf" ? "minecraft:snowflake_particle"
-        : "minecraft:portal";
-      for (let i = 0; i < 4; i++) {
-        dim.spawnParticle(particle, {
+      const profile = AMBIENT_BY_BIOME[biome] ?? AMBIENT_BY_BIOME.petrified_necropolis;
+      const total = Math.max(1, Math.round(profile.count * scale));
+      for (let i = 0; i < total; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 2 + Math.random() * 14;
+        emit(dim, profile.particle, {
+          x: loc.x + Math.cos(angle) * radius,
+          y: loc.y + 0.6 + Math.random() * 5.5,
+          z: loc.z + Math.sin(angle) * radius,
+        });
+      }
+      // Occasional drifting steam in the caldera adds low-altitude volume.
+      if (biome === "sulfuric_caldera" && !(quality <= 0 && Math.random() < 0.5)) {
+        emit(dim, "meridian:sulfuric_steam", {
           x: loc.x + (Math.random() - 0.5) * 18,
-          y: loc.y + 0.5 + Math.random() * 5,
+          y: Math.max(loc.y - 1.5, loc.y - 2 + Math.random() * 2.5),
           z: loc.z + (Math.random() - 0.5) * 18,
         });
       }
-      if (Math.random() < 0.14) {
-        player.playSound(Math.random() < 0.5 ? "ambient.cave" : "mob.warden.heartbeat", {
-          volume: 0.35,
-          pitch: 0.65 + Math.random() * 0.35,
+      if (Math.random() < 0.16) {
+        const sound = profile.sounds[Math.floor(Math.random() * profile.sounds.length)];
+        player.playSound(sound, {
+          volume: profile.volume * (0.8 + Math.random() * 0.4),
+          pitch: 0.62 + Math.random() * 0.32,
         });
       }
     } catch (e) {}

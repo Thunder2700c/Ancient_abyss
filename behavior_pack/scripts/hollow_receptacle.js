@@ -76,9 +76,9 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
   if (!isHeart && !isRecoveryStar) {
     system.run(() => {
       if (!herobrineAlive) {
-        player.sendMessage("§5[The Hollow Receptacle]§r §7Insert the §4Heart of Herobrine§7 — or if it was lost, offer a §eNether Star§7 to reforge the loop.");
+        player.sendMessage("§7Insert the §4Heart of Herobrine§7 — or if it was lost, offer a §eNether Star§7 to reforge the loop.");
       } else {
-        player.sendMessage("§5[The Hollow Receptacle]§r §7The receptacle remains sealed. It demands the Heart of Herobrine.");
+        player.sendMessage("§7The receptacle remains sealed. It demands the Heart of Herobrine.");
       }
       player.playSound("respawn_anchor.deplete", { volume: 0.8, pitch: 0.5 });
     });
@@ -88,19 +88,19 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
   system.run(() => {
     const now = Date.now();
     if (resetBusy || now - lastResetMs < RESET_COOLDOWN_MS) {
-      player.sendMessage("§5[The Hollow Receptacle]§r §7The seal is still stabilizing. Wait a moment.");
+      player.sendMessage("§7The seal is still stabilizing. Wait a moment.");
       return;
     }
 
     const dim = player.dimension;
     const liveBoss = findActiveRealHerobrine(dim);
     if (liveBoss && liveBoss.getDynamicProperty("meridian:hb_in_combat") === true) {
-      player.sendMessage("§c[The Hollow Receptacle]§r §7Someone is currently facing Him! Wait for the battle to end before resetting.");
+      player.sendMessage("§7Someone is currently facing Him! Wait for the battle to end before resetting.");
       return;
     }
 
     if (isRecoveryStar && (herobrineAlive || liveBoss)) {
-      player.sendMessage("§5[The Hollow Receptacle]§r §7A Nether Star only reforges the loop if Herobrine is dead and the Heart was lost.");
+      player.sendMessage("§7A Nether Star only reforges the loop if Herobrine is dead and the Heart was lost.");
       return;
     }
 
@@ -132,13 +132,13 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
         try { hb.triggerEvent("meridian:set_neutral"); } catch (err) {}
         try { hb.setDynamicProperty("meridian:hb_in_combat", false); } catch (err) {}
       } catch (e) {
-        player.sendMessage("§c[The Hollow Receptacle]§r §7Could not manifest Herobrine here. Your item was NOT consumed.");
+        player.sendMessage("§7Could not manifest Herobrine here. Your item was NOT consumed.");
         return;
       }
 
       if (!consumeOneFromMainhand(player, heldId)) {
         try { hb.remove(); } catch (err) {}
-        player.sendMessage("§c[The Hollow Receptacle]§r §7Your held item changed before activation. Reset cancelled.");
+        player.sendMessage("§7Your held item changed before activation. Reset cancelled.");
         return;
       }
 
@@ -222,7 +222,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
             try { p.runCommand("fog @s remove meridian_heaven_fog"); } catch (e) {}
             try { p.runCommand("fog @s remove meridian_abyss"); } catch (e) {}
             p.teleport(owSpawn, { dimension: overworld, checkForBlocks: false });
-            p.sendMessage("§4[Loop Reset]§r §7All Abyss anchors, Convergence Pearls & Return Seals dissolved. Returned to the Overworld!");
+            p.sendMessage("§7All Abyss anchors, Convergence Pearls & Return Seals dissolved. Returned to the Overworld!");
           } catch (e) {}
         }
       }, 30);

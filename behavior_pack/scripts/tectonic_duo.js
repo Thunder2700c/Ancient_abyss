@@ -250,7 +250,6 @@ function raiseBedrockBarrier(mage, target) {
 
   if (placed > 0) {
     playMageCast(mage.dimension, { x: centerX, y: baseY, z: centerZ }, 0.75);
-    if (target.typeId === "minecraft:player") target.onScreenDisplay.setActionBar("§6The Tectonic Mage raises a stone barrier!");
   }
 }
 
@@ -306,7 +305,6 @@ function callStalactites(mage, target) {
   }
 
   playMageCast(dimension, targetLocation, 1.35);
-  if (target.typeId === "minecraft:player") target.onScreenDisplay.setActionBar("§6The Tectonic Mage calls down stone stalactites!");
 
   system.runTimeout(() => {
     if (!target.isValid || target.dimension.id !== dimension.id) return;
@@ -402,7 +400,6 @@ function startRam(colossus, target) {
       z: origin.z
     });
     colossus.dimension.playSound("mob.ravager.roar", origin, { volume: 2.2, pitch: 0.75 });
-    if (target.typeId === "minecraft:player") target.onScreenDisplay.setActionBar("§6The Tectonic Colossus charges like a battering ram!");
     ramStates.set(colossus.id, {
       targetId: target.id,
       untilTick: tick + 40,

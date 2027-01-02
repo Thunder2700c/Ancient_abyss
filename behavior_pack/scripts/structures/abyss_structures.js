@@ -148,7 +148,7 @@ export function getCoreLandmarks() {
     make("citadel_void", "Void Citadel — Singularity Spire", "void", 252, 4.15, "§5"),
     {
       id: "shattered_threshold",
-      label: "The Iron Threshold (60×60 Arena)",
+      label: "The Iron Threshold",
       kind: "survivor",
       x: SURVIVOR_ARENA_CENTER.x,
       z: SURVIVOR_ARENA_CENTER.z,
@@ -718,7 +718,7 @@ export function unsealHerobrineGate(dim) {
     dim.spawnParticle("minecraft:sonic_explosion", { x: cx + 0.5, y: y + 4, z: cz - 28.5 });
     dim.playSound("mob.warden.sonic_boom", { x: cx + 0.5, y: y + 4, z: cz - 28.5 }, { volume: 1.8, pitch: 0.6 });
     dim.playSound("random.anvil_break", { x: cx + 0.5, y: y + 4, z: cz - 28.5 }, { volume: 1.5, pitch: 0.5 });
-    world.sendMessage("§6[THE SEAL BREAKS]§r §eThe 7×6 Sealstone Gate ignites in gold! Step through to enter §4Herobrine's Sanctum§e.");
+    world.sendMessage("§eThe 7×6 Sealstone Gate ignites in gold! Step through to enter §4Herobrine's Sanctum§e.");
   } catch (e) {}
 }
 
@@ -752,7 +752,6 @@ async function generateLandmark(dim, lm) {
     markAreaChunksKnown(lm.x, lm.z, half);
     markBuilt(lm.id, lm.kind === "village" ? { x: lm.x, z: lm.z } : undefined);
     for (const p of dim.getPlayers({ location: { x: lm.x, y: 0, z: lm.z }, maxDistance: 72 })) {
-      try { p.onScreenDisplay.setActionBar(`${lm.titleColor}✦ Discovered: ${lm.label}`); } catch (e) {}
     }
   } catch (e) {
     console.warn("[meridian] Structure build failed for " + lm.id + ": " + e);
@@ -806,22 +805,22 @@ export function registerStructureCommands(customCommandRegistry) {
         const px = player.location.x;
         const pz = player.location.z;
         const anchor = getAbyssSpawnAnchor();
-        player.sendMessage("§3=== Ancient Abyss Landmarks (v2.10.2 · Spawn: " + anchor.x + ", " + anchor.z + ") ===");
+        player.sendMessage("§3Ancient Abyss Landmarks §8· Spawn: " + anchor.x + ", " + anchor.z);
         const nearestV = getNearestVillageSite(px, pz);
         const list = nearestV ? [...getCoreLandmarks(), nearestV] : getCoreLandmarks();
         for (const lm of list) {
           if (lm.kind === "survivor") {
-            player.sendMessage(`${lm.titleColor}${lm.label}§r §8[Craft & use Convergence Pearl]`);
+            player.sendMessage(`${lm.titleColor}${lm.label}§r §8— use a Convergence Pearl to enter.`);
             continue;
           }
           if (lm.kind === "herobrine") {
             const sealed = world.getDynamicProperty("meridian:herobrine_gate_sealed") !== false;
-            player.sendMessage(`${lm.titleColor}${lm.label}§r ${sealed ? "§4[SEALED — Defeat Broken Survivor]" : "§6[Beyond the Golden Gate]"}`);
+            player.sendMessage(`${lm.titleColor}${lm.label}§r ${sealed ? "§cSealed — defeat the Broken Survivor." : "§6Beyond the golden gate."}`);
             continue;
           }
           const info = getSurfaceInfo(lm.x, lm.z);
           const dist = Math.round(Math.hypot(lm.x - px, lm.z - pz));
-          const mark = builtIds.has(lm.id) ? "§a[built]" : "§7[undiscovered]";
+          const mark = builtIds.has(lm.id) ? "§a· discovered" : "§7· undiscovered";
           player.sendMessage(`${lm.titleColor}${lm.label}§r §f(${lm.x}, ${info.floorY + 1}, ${lm.z}) §7~${dist}m ${mark}`);
         }
       });

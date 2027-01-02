@@ -23,13 +23,14 @@ import {
   EntityDamageCause,
   GameMode,
 } from "@minecraft/server";
-import { ActionFormData } from "@minecraft/server-ui";
+import { ActionFormData, MessageFormData } from "@minecraft/server-ui";
 import {
   unsealHerobrineGate,
   SURVIVOR_ARENA_CENTER,
 } from "./structures/abyss_structures.js";
 import { playGateUnsealCutscene } from "./cutscenes.js";
 import { enterSovereignRealm } from "./sovereign_realm.js";
+import { emit, tintMap } from "./vfx.js";
 
 export const SURVIVOR_ID = "meridian:broken_survivor";
 const HEROBRINE_ID = "meridian:herobrine";
@@ -55,9 +56,9 @@ const BURST_WINDOW_TICKS = 14;
 const DODGE_EVERY_HITS = 3;
 const YIELD_HP_RATIO = 0.1;
 
-// Always-visible red title above his censored/redacted name ("Kaelen" erased by Herobrine)
-const SURVIVOR_TAG = "§c§lTHE BROKEN SURVIVOR\n§4[§kKaelen§r§4]";
-const CENSORED_NAME = "§4[§kKaelen§r§4]";
+// Clean title above his head (v3.0.0): no glitch-text name tag clutter.
+const SURVIVOR_TAG = "§c§lThe Broken Survivor";
+const SURVIVOR_NAME = "§cThe Broken Survivor";
 
 let tick = 0;
 const stateMap = new Map();
@@ -77,6 +78,27 @@ function dist2(a, b) {
   const dy = a.y - b.y;
   const dz = a.z - b.z;
   return dx * dx + dy * dy + dz * dz;
+}
+
+// Survivor VFX palette — tinted through the shared abyss_burst / abyss_ring_nova / abyss_slash particles.
+const FX_AMBER = { r: 1.0, g: 0.56, b: 0.18, a: 0.95 };
+const FX_CYAN = { r: 0.35, g: 0.86, b: 1.0, a: 0.95 };
+const FX_GOLD = { r: 1.0, g: 0.85, b: 0.36, a: 0.95 };
+const FX_GREEN = { r: 0.45, g: 1.0, b: 0.58, a: 0.9 };
+
+function fxBurst(survivor, yOffset, color, scale = 1.0, lifetime = 0.55) {
+  const loc = survivor.location;
+  emit(survivor.dimension, "meridian:abyss_burst", { x: loc.x, y: loc.y + yOffset, z: loc.z }, tintMap({ ...color, scale, lifetime }));
+}
+
+function fxRing(survivor, yOffset, color, scale = 1.8, lifetime = 0.55) {
+  const loc = survivor.location;
+  emit(survivor.dimension, "meridian:abyss_ring_nova", { x: loc.x, y: loc.y + yOffset, z: loc.z }, tintMap({ ...color, scale, lifetime }));
+}
+
+function fxSlash(survivor, yOffset, color, yaw = 0, scale = 1.35) {
+  const loc = survivor.location;
+  emit(survivor.dimension, "meridian:abyss_slash", { x: loc.x, y: loc.y + yOffset, z: loc.z }, tintMap({ ...color, scale, lifetime: 0.28, yaw: (yaw * 180) / Math.PI }));
 }
 
 function getLives(entity) {
@@ -101,13 +123,8 @@ function equipSurvivorWeapon(survivor, weapon, announcePlayer) {
   setHeldItem(survivor, "slot.weapon.mainhand", weapon === "sword" ? SWORD_ID : AXE_ID);
   try {
     survivor.dimension.playSound("armor.equip_diamond", survivor.location, { volume: 0.75, pitch: weapon === "sword" ? 1.25 : 0.85 });
-    if (announcePlayer?.isValid) {
-      announcePlayer.onScreenDisplay.setActionBar(
-        weapon === "sword"
-          ? `${CENSORED_NAME} §bdraws his Abyssalite Sword!`
-          : `${CENSORED_NAME} §6switches to his Abyssalite Axe!`
-      );
-    }
+    // v3.0.0: weapon swaps are shown through animation, sound, and a tinted spark burst.
+    fxBurst(survivor, 1.1, weapon === "sword" ? FX_CYAN : FX_AMBER, 0.8, 0.4);
   } catch (e) {}
 }
 
@@ -344,14 +361,16 @@ function popTotem(survivor, remaining) {
       } catch (e) {}
     }, 18);
     dim.spawnParticle("minecraft:totem_particle", { x: loc.x, y: loc.y + 1.0, z: loc.z });
+    fxRing(survivor, 0.05, FX_GOLD, 2.6, 0.7);
+    fxBurst(survivor, 1.1, FX_GOLD, 1.4, 0.8);
     dim.playSound("random.totem", loc, { volume: 1.6, pitch: 1.0 });
     survivor.addEffect("regeneration", 120, { amplifier: 1, showParticles: true });
     survivor.addEffect("resistance", 80, { amplifier: 1, showParticles: false });
     for (const p of dim.getPlayers({ location: loc, maxDistance: 28 })) {
       p.sendMessage(
         remaining > 0
-          ? `${CENSORED_NAME}§r §7His Totem of Undying shatters in golden sparks! (${remaining} left)`
-          : `${CENSORED_NAME}§r §cHis 3rd and final Totem breaks! No more second chances.`
+          ? `§7A Totem shatters. §f${remaining}§7 remain.`
+          : "§cThe last Totem shatters."
       );
     }
   } catch (e) {}
@@ -365,13 +384,13 @@ function grantSurvivorRewards(survivor) {
     const loc = survivor.location;
     dim.spawnItem(new ItemStack("meridian:broken_aegis_block", 1), loc);
     const axe = new ItemStack("meridian:abyssalite_axe", 1);
-    axe.nameTag = `§c${CENSORED_NAME}§c's Cracked Axe`;
+    axe.nameTag = "§cKaelen's Cracked Axe";
     dim.spawnItem(axe, loc);
     const shield = new ItemStack("minecraft:shield", 1);
     shield.nameTag = "§7Survivor's Aegis Shield";
     dim.spawnItem(shield, loc);
     for (const p of dim.getPlayers({ location: loc, maxDistance: 64 })) {
-      p.sendMessage("§b[Reward]§r §fDropped §bBroken Aegis Trophy§f, §cKaelen's Cracked Axe§f, and §7Survivor's Aegis Shield§f!");
+      p.sendMessage("§7The Broken Survivor yields: §fBroken Aegis§7, §cKaelen's Cracked Axe§7, and §fAegis Shield§7.");
     }
   } catch (e) {}
 }
@@ -397,24 +416,25 @@ function enterYieldState(survivor, attacker) {
     const h = survivor.getComponent(EntityComponentTypes.Health);
     if (h) h.setCurrentValue(Math.max(2, Math.ceil(h.effectiveMax * 0.08)));
     survivor.clearVelocity();
+    fxRing(survivor, 0.05, FX_GOLD, 2.2, 0.8);
     survivor.dimension.playSound("item.shield.block", survivor.location, { volume: 1.0, pitch: 0.65 });
   } catch (e) {}
 
   for (const p of survivor.dimension.getPlayers({ location: survivor.location, maxDistance: 28 })) {
     try {
       p.onScreenDisplay.setTitle("§c§lHE YIELDS", {
-        subtitle: `${CENSORED_NAME} §7drops his shield...`,
-        fadeInDuration: 10,
-        stayDuration: 60,
-        fadeOutDuration: 15,
+        subtitle: "§7The shield falls. The gate opens.",
+        fadeInDuration: 12,
+        stayDuration: 50,
+        fadeOutDuration: 18,
       });
     } catch (e) {}
-    p.sendMessage(`${CENSORED_NAME} §c(THE BROKEN SURVIVOR)§r: §7"Enough... stop swinging. My fight ends here."`);
+    p.sendMessage("§cThe Broken Survivor§7: \"Enough. My fight ends here.\"");
     system.runTimeout(() => {
       try {
-        if (p.isValid) p.sendMessage(`${CENSORED_NAME}§r: §7"Four lives wasted trying to keep you quiet... and you still hit like the dawn. Come talk to me."`);
+        if (p.isValid) p.sendMessage("§cThe Broken Survivor§7: \"Four lives spent keeping you quiet... and you still hit like dawn. Come talk to me.\"");
       } catch (e) {}
-    }, 45);
+    }, 50);
   }
 
   if (attacker && attacker.typeId === "minecraft:player") {
@@ -424,60 +444,60 @@ function enterYieldState(survivor, attacker) {
   }
 }
 
+const LORE_PAGES = {
+  identity: {
+    label: "The First Player",
+    body:
+      "§7He touches the scar beneath his eye.\n\n" +
+      "§f\"I was Kaelen. First through the ring, first to hear the Abyss breathe. When He looked at me, He took my name.\"\n\n" +
+      "§7\"Now I am only what broke. Feed the Hollow Receptacle and I wake at this fire with my blade drawn, remembering nothing.\"",
+  },
+  gate: {
+    label: "The Sovereign Sanctum",
+    body:
+      "§7He lowers his voice.\n\n" +
+      "§f\"Behind that golden gate is His Sanctum. He conquered the Abyss and sealed its doors from the Overworld and the Nether, then built a quiet place to rest.\"\n\n" +
+      "§7\"Do not strike first. Stand still and He may grant you Specter's Clarity. When you fight, only Abyssalite cuts his Glitch Barrier. Below a third of his strength, expect lightning, stone cages, and four phantoms.\"",
+  },
+  cocoon: {
+    label: "The Resonance Cocoon",
+    body:
+      "§7He nods toward the Resonance Cocoon beside the fire.\n\n" +
+      "§f\"Anchor your soul there before you draw steel. Four charges. Fall inside the fold and it pulls you back to this fire.\"",
+  },
+};
+
 function openPreFightMenu(player, survivor) {
   try {
     if (!player.isValid) return;
     const form = new ActionFormData()
-      .title("§c§lTHE BROKEN SURVIVOR §r" + CENSORED_NAME)
+      .title("§cThe Broken Survivor")
       .body(
-        "He kneels calmly beside the campfire, shield resting in the soot. Behind him, unbreakable Sealstone bars hold back a folded sheet of gold where §4Herobrine§r rests.\n\n" +
-        "\"I won't strike first. Use the §bResonance Cocoon (4/4)§r right there to anchor your soul — if you fall inside the fold, it pulls you right back here.\""
+        "§7He sits beside a dying fire, shield across his knees, watching the sealed gate behind him.\n\n" +
+        "§f\"Stay your blade. I kept this door for a reason.\""
       )
-      .button("§e\"Who are you? What happened?\"\n§8Learn the First Expedition's story", "textures/items/heart_of_herobrine")
-      .button("§b\"How do I survive Herobrine?\"\n§8Combat warnings & Void Seal tips", "textures/items/abyssalite_sword")
-      .button("§aStep Back to Camp\n§8Save spawn at the Cocoon & gear up", "textures/items/padded_treads")
-      .button("§cChallenge Him — Break the Seal\n§8Start the duel to unlock Herobrine's gate", "textures/items/convergence_pearl");
+      .button("§fWho are you?\n§8The first player", "textures/items/heart_of_herobrine")
+      .button("§fWhat waits behind the gate?\n§8The Sovereign Sanctum", "textures/items/abyssalite_sword")
+      .button("§fThe Resonance Cocoon\n§8How to anchor your soul", "textures/items/padded_treads")
+      .button("§6Challenge him\n§8Break the seal", "textures/items/convergence_pearl");
 
     form.show(player).then((res) => {
       if (res.canceled || !player.isValid || !survivor?.isValid) return;
-      if (res.selection === 0) showLoreBranch(player, survivor, "identity", "waiting");
-      else if (res.selection === 1) showLoreBranch(player, survivor, "herobrine", "waiting");
-      else if (res.selection === 2) {
-        player.sendMessage(`${CENSORED_NAME}§r: §7"Take your time. Tap that §bResonance Cocoon§7 first... if you fall, it pulls you back right here."`);
-      } else if (res.selection === 3) {
-        world.setDynamicProperty("meridian:survivor_waiting", false);
-        try { survivor.setDynamicProperty("meridian:survivor_mode", "combat"); } catch (e) {}
-        const st = getState(survivor);
-        st.yielding = false;
-        setMode(survivor, "meridian:set_combat");
-        player.sendMessage(`${CENSORED_NAME}§r: §c"Forgive me... then raise your blade!"`);
-        try {
-          survivor.dimension.playSound("mob.warden.heartbeat", survivor.location, { volume: 1.4, pitch: 0.7 });
-        } catch (e) {}
-      }
+      if (res.selection === 0) showLorePage(player, survivor, "identity", "waiting");
+      else if (res.selection === 1) showLorePage(player, survivor, "gate", "waiting");
+      else if (res.selection === 2) showLorePage(player, survivor, "cocoon", "waiting");
+      else if (res.selection === 3) confirmDuel(player, survivor);
     }).catch(() => {});
   } catch (e) {}
 }
 
-function showLoreBranch(player, survivor, topic, returnTo = "yield") {
-  let title = `${CENSORED_NAME} §c— The First Player`;
-  let body = "";
-  if (topic === "identity") {
-    body =
-      "He touches the jagged scar beneath his eye and stares at his own shaking hands.\n\n" +
-      "\"I had a name before this place. I swore I'd never forget it. When §4Him§r looked straight through me, the letters burned off my tag, off our banners, off my mind.\n\n" +
-      "Now all that renders is §4[§kKaelen§r§4]§r. Even when I die... when someone feeds the §5Hollow Receptacle§r... I wake up right back at this door, blade drawn, forgetting you ever spared me.\"";
-  } else if (topic === "herobrine") {
-    body =
-      "He lowers his voice to a terrified whisper.\n\n" +
-      "\"What waits behind that §6golden gate§r is §4His Sanctum§r. §4He conquered the Abyss§r and severed its gates from the Overworld and Nether to keep the rot down here. Then He carved that quiet flat sanctum to rest.\n\n" +
-      "\"If you step through, §lDO NOT STRIKE FIRST§r. Stand still in Adventure or Spectator and He may grant you §bSpecter's Clarity§r.\n\n" +
-      "When you fight Him: normal blades bounce off His §8Glitch Barrier§r — only §bAbyssalite§r cuts clean through. Watch for redstone torches summoning lightning, stone cages, and §ffour floating phantoms§r below 30% HP. And §cNEVER§r test Him in Creative or try to cheat His hall.\"";
-  }
+function showLorePage(player, survivor, topic, returnTo = "yield") {
+  const page = LORE_PAGES[topic];
+  if (!page) return;
   const form = new ActionFormData()
-    .title(title)
-    .body(body)
-    .button("§7← Back to choices");
+    .title(`§c${page.label}`)
+    .body(page.body)
+    .button("§7Back");
   form.show(player).then(() => {
     if (!player.isValid || !survivor?.isValid) return;
     if (returnTo === "waiting") openPreFightMenu(player, survivor);
@@ -485,36 +505,61 @@ function showLoreBranch(player, survivor, topic, returnTo = "yield") {
   }).catch(() => {});
 }
 
+function confirmDuel(player, survivor) {
+  const form = new MessageFormData()
+    .title("§cChallenge him?")
+    .body("§7He will not strike first. Once steel is drawn, the gate stays sealed until the duel ends.\n\n§8Tip: anchor at the Resonance Cocoon first.")
+    .button1("§cDraw your blade")
+    .button2("§7Not yet");
+  form.show(player).then((res) => {
+    if (res.canceled || !player.isValid || !survivor?.isValid) return;
+    if (res.selection !== 0) return;
+    startDuel(player, survivor);
+  }).catch(() => {});
+}
+
+function startDuel(player, survivor) {
+  world.setDynamicProperty("meridian:survivor_waiting", false);
+  try { survivor.setDynamicProperty("meridian:survivor_mode", "combat"); } catch (e) {}
+  const st = getState(survivor);
+  st.yielding = false;
+  setMode(survivor, "meridian:set_combat");
+  player.sendMessage("§cThe Broken Survivor§7: \"Then forgive me. Raise your blade.\"");
+  try {
+    survivor.dimension.playSound("mob.warden.heartbeat", survivor.location, { volume: 1.2, pitch: 0.7 });
+  } catch (e) {}
+}
+
 function openSurrenderMenu(player, survivor) {
   try {
     if (!player.isValid) return;
     const isAmnesiac = world.getDynamicProperty("survivor_amnesiac_seen") === true;
     const opening = isAmnesiac
-      ? "\"Wait... have we fought before? My shield broke in the exact same place...\""
-      : "\"Turn back while you still remember your own name. Behind that golden gate waits the Conqueror who sealed the Abyss away from the surface.\"";
+      ? "§f\"Wait... have we met before? My shield broke in this exact place...\""
+      : "§f\"Go back while you still remember your own name. Behind that golden gate waits the one who sealed the Abyss away from the surface.\"";
     const form = new ActionFormData()
-      .title("§c§lTHE BROKEN SURVIVOR §r" + CENSORED_NAME)
-      .body("He kneels among the soot, shield lowered, chest heaving.\n\n" + opening)
-      .button("§e\"Who are you? What happened to your name?\"\n§8Learn the First Expedition's story", "textures/items/heart_of_herobrine")
-      .button("§b\"How do I survive Herobrine?\"\n§8Hear his combat warnings", "textures/items/abyssalite_sword")
-      .button("§aWalk Away Alive\n§8Spare him & leave the threshold", "textures/items/padded_treads")
-      .button("§6Step Through the Golden Gate\n§8Enter Herobrine's hidden resting sanctum", "textures/items/inverted_recall_sigil");
+      .title("§cThe Broken Survivor")
+      .body("§7He kneels among the soot, shield lowered, chest heaving.\n\n" + opening)
+      .button("§fWho were you before this?\n§8The First Expedition", "textures/items/heart_of_herobrine")
+      .button("§fWhat waits behind the gate?\n§8The Sovereign Sanctum", "textures/items/abyssalite_sword")
+      .button("§aWalk away\n§8Leave him to his silence", "textures/items/padded_treads")
+      .button("§6Enter the Golden Gate\n§8Cross the fold into the Sanctum", "textures/items/inverted_recall_sigil");
 
     form.show(player).then((res) => {
       if (res.canceled || !player.isValid) return;
       if (res.selection === 0) {
-        if (survivor?.isValid) showLoreBranch(player, survivor, "identity", "yield");
+        if (survivor?.isValid) showLorePage(player, survivor, "identity", "yield");
       } else if (res.selection === 1) {
-        if (survivor?.isValid) showLoreBranch(player, survivor, "herobrine", "yield");
+        if (survivor?.isValid) showLorePage(player, survivor, "gate", "yield");
       } else if (res.selection === 2) {
-        player.sendMessage(`${CENSORED_NAME}§r: §7"Wise... stay quiet, and maybe He will forget your face too."`);
+        player.sendMessage("§cThe Broken Survivor§7: \"Wise. Stay quiet, and maybe He forgets your face too.\"");
         try {
           player.addEffect("regeneration", 200, { amplifier: 0, showParticles: false });
           player.addEffect("resistance", 200, { amplifier: 0, showParticles: false });
         } catch (e) {}
       } else if (res.selection === 3) {
         world.setDynamicProperty("survivor_amnesiac_seen", true);
-        player.sendMessage(`${CENSORED_NAME}§r: §8"Then remember what I tried to forget."`);
+        player.sendMessage("§cThe Broken Survivor§7: \"Then remember what I tried to forget.\"");
         crossArchwayToHerobrine(player, survivor);
       }
     }).catch(() => {});
@@ -537,7 +582,7 @@ async function crossArchwayToHerobrine(player, survivor) {
     dim.playSound("mob.endermen.portal", dest, { volume: 1.5, pitch: 0.55 });
     player.addEffect("darkness", 60, { amplifier: 0, showParticles: false });
     player.teleport(dest, { dimension: dim, checkForBlocks: true });
-    player.sendMessage("§6[The Folded Sanctum]§r §7Silence swallows the footsteps behind you. He is watching.");
+    player.sendMessage("§7Silence swallows the footsteps behind you. He is watching.");
   } catch (e) {}
 
   try {
@@ -587,14 +632,14 @@ function doAxeCrit(survivor, target, squadCount = 1) {
   try {
     survivor.applyImpulse({ x: (dx / dist) * 0.9, y: 0.34, z: (dz / dist) * 0.9 });
     survivor.dimension.playSound("game.player.attack.strong", b, { volume: 1.4, pitch: guardBreak ? 0.65 : 0.82 });
+    fxSlash(survivor, 1.2, FX_AMBER, Math.atan2(dz, dx), 1.6);
+    fxRing(survivor, 0.05, FX_AMBER, 1.7, 0.45);
     if (dist <= 4.6 && Math.abs(b.y - a.y) <= 2.8) {
+      fxBurst(survivor, 1.1, FX_AMBER, 1.0, 0.45);
       target.applyDamage(dmg, { cause: EntityDamageCause.entityAttack, damagingEntity: survivor });
       target.applyKnockback({ x: (dx / dist) * (guardBreak ? 1.25 : 0.95), z: (dz / dist) * (guardBreak ? 1.25 : 0.95) }, guardBreak ? 0.30 : 0.26);
       if (guardBreak) {
         target.addEffect("slowness", 45, { amplifier: 1, showParticles: false });
-        target.onScreenDisplay.setActionBar("§c[GUARD BREAK] §6Abyssalite Axe shatters your block!");
-      } else {
-        target.onScreenDisplay.setActionBar("§6Abyssalite Axe cleave! Heavy shield-break hit!");
       }
     }
   } catch (e) {}
@@ -614,10 +659,10 @@ function doSwordCombo(survivor, target, squadCount = 1) {
   try {
     survivor.applyImpulse({ x: (dx / dist) * 0.66, y: 0.14, z: (dz / dist) * 0.66 });
     survivor.dimension.playSound("game.player.attack.strong", b, { volume: 1.15, pitch: 1.32 });
+    fxSlash(survivor, 1.25, FX_CYAN, Math.atan2(dz, dx), 1.25);
     if (dist <= 4.2 && Math.abs(b.y - a.y) <= 2.4) {
       target.applyDamage(hit1, { cause: EntityDamageCause.entityAttack, damagingEntity: survivor });
       target.applyKnockback({ x: (dx / dist) * 0.35, z: (dz / dist) * 0.35 }, 0.16);
-      target.onScreenDisplay.setActionBar("§bAbyssalite Sword combo (1/3)!");
     }
     // Second slash (re-tracks target position!)
     system.runTimeout(() => {
@@ -630,6 +675,7 @@ function doSwordCombo(survivor, target, squadCount = 1) {
           flashAnim(survivor, "meridian:set_sword_slash", 8);
           survivor.applyImpulse({ x: (tdx / d2) * 0.42, y: 0.1, z: (tdz / d2) * 0.42 });
           survivor.dimension.playSound("game.player.attack.strong", target.location, { volume: 1.05, pitch: 1.48 });
+          fxSlash(survivor, 1.1, FX_CYAN, Math.atan2(tdz, tdx) + 0.5, 1.2);
           target.applyDamage(hit2, { cause: EntityDamageCause.entityAttack, damagingEntity: survivor });
         }
       } catch (e) {}
@@ -646,7 +692,7 @@ function doSwordCombo(survivor, target, squadCount = 1) {
           survivor.dimension.playSound("game.player.attack.strong", target.location, { volume: 1.25, pitch: 1.62 });
           target.applyDamage(hit3, { cause: EntityDamageCause.entityAttack, damagingEntity: survivor });
           target.applyKnockback({ x: (tdx / d3) * 0.8, z: (tdz / d3) * 0.8 }, 0.34);
-          target.onScreenDisplay.setActionBar("§bCombo finisher!");
+          fxBurst(survivor, 1.2, FX_CYAN, 1.1, 0.5);
         }
       } catch (e) {}
     }, 16);
@@ -662,6 +708,8 @@ function doWhirlwindCleave(survivor, targets) {
   try {
     dim.playSound("mob.ravager.roar", loc, { volume: 1.1, pitch: 1.45 });
     dim.spawnParticle("minecraft:sonic_explosion", { x: loc.x, y: loc.y + 1, z: loc.z });
+    fxRing(survivor, 0.05, FX_AMBER, 4.2, 0.6);
+    fxBurst(survivor, 1.1, FX_AMBER, 1.6, 0.6);
     for (const p of targets) {
       const dx = p.location.x - loc.x;
       const dz = p.location.z - loc.z;
@@ -669,7 +717,6 @@ function doWhirlwindCleave(survivor, targets) {
       if (dist <= 5.6 && Math.abs(p.location.y - loc.y) <= 3.0) {
         p.applyDamage(dmg, { cause: EntityDamageCause.entityAttack, damagingEntity: survivor });
         p.applyKnockback({ x: (dx / dist) * 1.35, z: (dz / dist) * 1.35 }, 0.28);
-        p.onScreenDisplay.setActionBar("§c[SWEEP] §6360° Cleave breaks the surround!");
       }
     }
   } catch (e) {}
@@ -695,14 +742,10 @@ function doDivideAndConquer(survivor, target, targets) {
     if (temporaryBlock(dim, h.location, "minecraft:web", 110)) {
       trapped += 1;
       try { h.addEffect("slowness", 70, { amplifier: 1, showParticles: true }); } catch (e) {}
-      try { h.onScreenDisplay.setActionBar("§6[ISOLATING] §7Pinned down while he hunts your teammate!"); } catch (e) {}
     }
   }
   doPearlFlank(survivor, target, targets, false);
   equipSurvivorWeapon(survivor, "sword", target);
-  try {
-    target.onScreenDisplay.setActionBar("§c[ISOLATED] §7He split your squad and blinked onto you!");
-  } catch (e) {}
 }
 
 function doEatGoldenApple(survivor, targets) {
@@ -723,11 +766,10 @@ function doEatGoldenApple(survivor, targets) {
     setMode(survivor, "meridian:set_parry");
     survivor.dimension.playSound("random.burp", survivor.location, { volume: 1.0, pitch: 1.05 });
     survivor.dimension.spawnParticle("minecraft:totem_particle", { x: survivor.location.x, y: survivor.location.y + 1.2, z: survivor.location.z });
+    fxRing(survivor, 0.05, FX_GREEN, 1.7, 0.6);
     survivor.addEffect("regeneration", 120, { amplifier: 2, showParticles: true });
     survivor.addEffect("absorption", 240, { amplifier: 1, showParticles: true });
-    for (const p of targets) {
-      p.onScreenDisplay.setActionBar(`§e[GOLDEN APPLE] §6He kites back to heal! (${st.gapsLeft} left this life)`);
-    }
+    // Golden Apple recovery is conveyed through particles/effects only.
     system.runTimeout(() => {
       try {
         if (survivor.isValid && !getState(survivor).yielding) {
@@ -747,16 +789,16 @@ function doSplashPotion(survivor, target, targets = [target]) {
   try {
     dim.playSound("random.glass", loc, { volume: 1.35, pitch: 0.9 });
     dim.spawnParticle("minecraft:dragon_breath_trail", { x: loc.x, y: loc.y + 1, z: loc.z });
+    emit(dim, "meridian:abyss_ring_nova", { x: loc.x, y: loc.y + 0.05, z: loc.z }, tintMap({ r: 0.72, g: 0.45, b: 1.0, a: 0.9, scale: 2.6, lifetime: 0.5 }));
+    emit(dim, "meridian:abyss_burst", { x: loc.x, y: loc.y + 1.0, z: loc.z }, tintMap({ r: 0.72, g: 0.45, b: 1.0, a: 0.9, scale: 1.1, lifetime: 0.6 }));
     // True AoE splash hits EVERY player within 4.5m — punishes tight squad dogpiles!
     for (const p of targets) {
       if (Math.hypot(p.location.x - loc.x, p.location.z - loc.z) > 4.5) continue;
       if (isSlowness) {
         p.addEffect("slowness", 85, { amplifier: 1, showParticles: true });
         p.addEffect("weakness", 65, { amplifier: 0, showParticles: false });
-        p.onScreenDisplay.setActionBar("§6Splash Slowness & Weakness!");
       } else {
         p.applyDamage(dmg, { cause: EntityDamageCause.magic, damagingEntity: survivor });
-        p.onScreenDisplay.setActionBar("§6Splash Potion of Harming!");
       }
     }
   } catch (e) {}
@@ -771,7 +813,6 @@ function doCobwebTrap(survivor, target, targets = [target]) {
       hits += 1;
       try {
         survivor.dimension.playSound("dig.cloth", p.location, { volume: 1.0, pitch: 0.6 });
-        p.onScreenDisplay.setActionBar("§6The Survivor traps you in cobwebs!");
       } catch (e) {}
     }
   }
@@ -782,7 +823,6 @@ function doLavaDrop(survivor, target) {
   if (temporaryBlock(survivor.dimension, loc, "minecraft:lava", 50)) {
     try {
       survivor.dimension.playSound("random.fizz", loc, { volume: 1.2, pitch: 1.0 });
-      target.onScreenDisplay.setActionBar("§cThe Survivor drops molten lava!");
     } catch (e) {}
   }
 }
@@ -793,36 +833,35 @@ function playPreFightMonologue(survivor, target, greetKey) {
   const amnesiac = world.getDynamicProperty("survivor_amnesiac_seen") === true;
   const beats = amnesiac
     ? [
-        [0, `${CENSORED_NAME} §c(THE BROKEN SURVIVOR)§r: §7"Turn back. Please... just turn around."`],
-        [65, `${CENSORED_NAME}§r: §7"Why do I feel like I've begged you before? My hands remember the weight of your blade..."`],
-        [135, `${CENSORED_NAME}§r: §c"It doesn't matter. Your noise will wake Him again. Raise your weapon!"`],
+        [0, "§cThe Broken Survivor§7: \"Turn back. Please... just turn around.\""],
+        [70, "§cThe Broken Survivor§7: \"Why do I feel like I have begged you before?\""],
+        [140, "§cThe Broken Survivor§7: \"It does not matter. Your noise will wake Him again.\""],
       ]
     : [
-        [0, `${CENSORED_NAME} §c(THE BROKEN SURVIVOR)§r: §7"Stop. Don't take another step. Do you know what you just woke up?"`],
-        [65, `${CENSORED_NAME}§r: §7"I came down here first. Before the villages went silent. Before the sky turned black."`],
-        [135, `${CENSORED_NAME}§r: §7"My friends screamed when He found us. I lay under their armor holding my breath for three days."`],
-        [205, `${CENSORED_NAME}§r: §7"I had a name once... He peeled it straight out of the world. §4[§kKaelen§r§4]§7 is all that's left."`],
-        [275, `${CENSORED_NAME}§r: §c"I can't let your footsteps reach the Throne. Forgive me — I have to silence you."`],
+        [0, "§cThe Broken Survivor§7: \"Stop. Do not wake what sleeps behind that gate.\""],
+        [75, "§cThe Broken Survivor§7: \"I was the first to descend. Kaelen. He took even my name.\""],
+        [155, "§cThe Broken Survivor§7: \"I cannot let you reach the Throne. Forgive me.\""],
       ];
+
+  try {
+    if (target.isValid) target.playSound("mob.warden.heartbeat", { volume: 0.8, pitch: 0.7 });
+    if (survivor.isValid) {
+      target.onScreenDisplay.setTitle("§c§lThe Broken Survivor", {
+        subtitle: "§7Gatekeeper of the Golden Gate",
+        fadeInDuration: 12,
+        stayDuration: 44,
+        fadeOutDuration: 16,
+      });
+    }
+  } catch (e) {}
 
   for (const [delay, line] of beats) {
     system.runTimeout(() => {
       try {
         if (!target.isValid || !survivor.isValid) return;
         target.sendMessage(line);
-        if (delay === 0) {
-          target.playSound("mob.warden.heartbeat", { volume: 0.9, pitch: 0.7 });
-        }
-        if (delay === beats[beats.length - 1][0]) {
-          target.onScreenDisplay.setTitle("§c§lTHE BROKEN SURVIVOR", {
-            subtitle: `${CENSORED_NAME} §7— Gatekeeper`,
-            fadeInDuration: 10,
-            stayDuration: 60,
-            fadeOutDuration: 15,
-          });
-        }
       } catch (e) {} finally {
-        introPlaying.delete(greetKey);
+        if (delay === beats[beats.length - 1][0]) introPlaying.delete(greetKey);
       }
     }, delay);
   }
@@ -879,8 +918,7 @@ function updateSurvivor(survivor) {
       if (!greetedPlayers.has(greetKey) && dist2(survivor.location, target.location) <= 225) {
         greetedPlayers.add(greetKey);
         try {
-          target.sendMessage(`${CENSORED_NAME} §c(THE BROKEN SURVIVOR)§r: §7"Wait. I won't attack you — not yet. Save your soul at the §bResonance Cocoon (4/4)§7 by the fire, then speak to me when you're ready."`);
-          target.onScreenDisplay.setActionBar(`${CENSORED_NAME} §7awaits your decision — interact to talk or challenge!`);
+          target.sendMessage("§cThe Broken Survivor§7: \"I will not strike first. Anchor yourself at the §bResonance Cocoon§7 by the fire, then speak to me.\"");
         } catch (e) {}
       }
     }
@@ -917,7 +955,7 @@ function updateSurvivor(survivor) {
     st.squadWarned = true;
     for (const p of targets) {
       try {
-        p.sendMessage(`${CENSORED_NAME}§r: §c"${targets.length} against one? Then I stop holding back."`);
+        p.sendMessage(`${SURVIVOR_NAME}§r: §c"${targets.length} against one? Then I stop holding back."`);
       } catch (e) {}
     }
   } else if (targets.length <= 1) {
@@ -1097,7 +1135,7 @@ export function initBrokenSurvivor() {
             setMode(hurt, "meridian:set_combat");
             try {
               if (attacker.isValid) {
-                attacker.sendMessage(`${CENSORED_NAME}§r: §c"So you chose violence... raise your guard!"`);
+                attacker.sendMessage(`${SURVIVOR_NAME}§r: §c"So you chose violence... raise your guard!"`);
               }
             } catch (e) {}
           });
@@ -1147,13 +1185,7 @@ export function initBrokenSurvivor() {
               const dz = attacker.location.z - hurt.location.z;
               const n = Math.hypot(dx, dz) || 1;
               if (!isProjectile) attacker.applyKnockback({ x: (dx / n) * 0.65, z: (dz / n) * 0.65 }, 0.28);
-              if (attacker.typeId === "minecraft:player") {
-                attacker.onScreenDisplay.setActionBar(
-                  isProjectile
-                    ? "§e[DEFLECTED] §6Shield blocks the projectile!"
-                    : (doRiposte ? "§c[RIPOSTE] §6He counters your rush!" : "§e[SEALED] §6Shield absorbs 85% damage!")
-                );
-              }
+              // Shield seal feedback is audio-visual only.
             }
             if (doRiposte) {
               st.parryUntil = 0;
@@ -1211,9 +1243,7 @@ export function initBrokenSurvivor() {
           if (shouldDodge && attacker?.isValid && attacker.typeId === "minecraft:player") {
             const squad = getArenaTargets(hurt, SCAN_RADIUS);
             doPearlFlank(hurt, attacker, squad.length > 0 ? squad : [attacker], false);
-            if (isProjectile) {
-              try { attacker.onScreenDisplay.setActionBar("§c[BLINK] §7He pearled straight onto you!"); } catch (e) {}
-            }
+            // Blink flank feedback is audio-visual only.
           }
         } catch (e) {} finally {
           parryReentry = false;

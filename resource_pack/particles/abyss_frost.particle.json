@@ -1,0 +1,71 @@
+{
+  "format_version": "1.10.0",
+  "particle_effect": {
+    "description": {
+      "identifier": "meridian:abyss_frost",
+      "basic_render_parameters": {
+        "material": "particles_add",
+        "texture": "textures/particle/abyss_frost"
+      }
+    },
+    "components": {
+      "minecraft:emitter_rate_instant": {
+        "num_particles": 1
+      },
+      "minecraft:emitter_lifetime_once": {
+        "active_time": 0.05
+      },
+      "minecraft:emitter_shape_point": {
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "direction": [
+          0,
+          0,
+          1
+        ]
+      },
+      "minecraft:particle_lifetime_expression": {
+        "max_lifetime": "math.random(3.2, 5.5)"
+      },
+      "minecraft:particle_initial_speed": "math.random(0.05, 0.25)",
+      "minecraft:particle_motion_dynamic": {
+        "linear_acceleration": [
+          0,
+          -0.03,
+          "math.random(0.02, 0.08)"
+        ],
+        "linear_drag_coefficient": 0.4
+      },
+      "minecraft:particle_appearance_billboard": {
+        "size": [
+          "0.085 * (1.0 - 0.3 * variable.particle_age / variable.particle_lifetime)",
+          "0.085 * (1.0 - 0.3 * variable.particle_age / variable.particle_lifetime)"
+        ],
+        "facing_camera_mode": "rotate_xyz",
+        "uv": {
+          "texture_width": 16,
+          "texture_height": 16,
+          "uv": [
+            0,
+            0
+          ],
+          "uv_size": [
+            16,
+            16
+          ]
+        }
+      },
+      "minecraft:particle_appearance_tinting": {
+        "color": [
+          "0.62",
+          "0.88",
+          "1.0",
+          "0.85 * math.sin(3.14159 * variable.particle_age / variable.particle_lifetime)"
+        ]
+      }
+    }
+  }
+}

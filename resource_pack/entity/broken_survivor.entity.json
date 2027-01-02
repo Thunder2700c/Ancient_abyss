@@ -21,11 +21,13 @@
         "axe_slam": "animation.broken_survivor.axe_slam",
         "sword_slash": "animation.broken_survivor.sword_slash",
         "yield": "animation.broken_survivor.yield",
-        "look": "animation.broken_survivor.look"
+        "look": "animation.broken_survivor.look",
+        "meridian_aura": "controller.animation.meridian.aura.survivor"
       },
       "scripts": {
         "animate": [
-          "movement"
+          "movement",
+          "meridian_aura"
         ]
       },
       "render_controllers": [
@@ -34,6 +36,16 @@
       "spawn_egg": {
         "base_color": "#3d4652",
         "overlay_color": "#a83844"
+      },
+      "particle_effects": {
+        "meridian_aura_fx": "meridian:necropolis_dust",
+        "meridian_impact_fx": "meridian:abyss_burst",
+        "meridian_slash_fx": "meridian:abyss_slash"
+      },
+      "sound_effects": {
+        "meridian_cast_sound": "armor.equip_diamond",
+        "meridian_impact_sound": "game.player.attack.strong",
+        "meridian_slash_sound": "game.player.attack.strong"
       }
     }
   }

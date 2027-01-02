@@ -90,7 +90,6 @@ function castSingularity(mage, target) {
   const dim = mage.dimension;
   const c = target.location;
   try {
-    if (target.typeId === "minecraft:player") target.onScreenDisplay.setActionBar("§5✦ A micro-singularity drags you inward!");
     dim.playSound("mob.endermen.stare", c, { volume: 1.4, pitch: 0.6 });
     for (let i = 0; i < 16; i++) {
       const a = (i * Math.PI) / 8;
@@ -145,7 +144,6 @@ function castGravityRoar(warden) {
       q.applyKnockback({ x: (dx / n) * 0.55, z: (dz / n) * 0.55 }, 0.28);
       q.addEffect("slowness", 45, { amplifier: 1, showParticles: true });
       q.applyDamage(6, { cause: EntityDamageCause.magic, damagingEntity: warden });
-      if (q.typeId === "minecraft:player") q.onScreenDisplay.setActionBar("§5✦ Singularity roar pulls you toward the core!");
     }
   } catch (e) {}
 }
@@ -156,7 +154,6 @@ function useSigil(player) {
   const ready = sigilReadyAt.get(player.id) ?? 0;
   if (now < ready) {
     const secs = Math.ceil((ready - now) / 1000);
-    player.onScreenDisplay.setActionBar(`§5[Inverted Recall] §7Recharging — §f${secs}s§7 left`);
     return;
   }
 
@@ -178,7 +175,7 @@ function useSigil(player) {
   const found = foundSameDim ?? foundOtherDim;
 
   if (!found) {
-    player.sendMessage("§5[Inverted Recall]§r §7No Rift Arcanist answers the sigil (none loaded).");
+    player.sendMessage("§7No Rift Arcanist answers the sigil (none loaded).");
     return;
   }
 
@@ -188,9 +185,8 @@ function useSigil(player) {
     found.d.spawnParticle("minecraft:portal", { x: l.x, y: l.y + 1, z: l.z });
     found.d.playSound("mob.endermen.portal", l, { volume: 1.8, pitch: 0.5 });
     sigilReadyAt.set(player.id, now + SIGIL_COOLDOWN_MS);
-    player.onScreenDisplay.setActionBar("§5✦ The sigil tears you to the Rift Arcanist's threshold!");
   } catch (e) {
-    player.sendMessage("§c[Inverted Recall]§r §7The tether failed; try again near a loaded area.");
+    player.sendMessage("§7The tether failed; try again near a loaded area.");
   }
 }
 

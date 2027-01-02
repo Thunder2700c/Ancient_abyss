@@ -21,7 +21,6 @@ import { initBrokenSurvivor } from "./broken_survivor.js";
 import { initHerobrine, registerHerobrineCommands } from "./herobrine.js";
 import { initAbyssStructures, registerStructureCommands } from "./structures/abyss_structures.js";
 import { initStoryDirector, registerStoryCommands } from "./story_director.js";
-import { initBossHud } from "./boss_hud.js";
 import { initGuidebook, registerGuideCommands } from "./guidebook.js";
 import { initPaddedTreads } from "./padded_treads.js";
 import { registerGloomDoorComponent } from "./gloom_door.js";
@@ -32,6 +31,7 @@ import { initSovereignRealm } from "./sovereign_realm.js";
 import { initHeavenLightingController } from "./heaven_lighting_controller.js";
 import { initAbyssalAnchor } from "./abyssal_anchor.js";
 import { initTrophyAuras } from "./trophy_auras.js";
+import { initVfx, registerVfxCommands } from "./vfx.js";
 
 // These modules register block/item event handlers or scheduled gameplay systems on import.
 import "./abyssal_silt.js";
@@ -53,8 +53,10 @@ system.beforeEvents.startup.subscribe((event) => {
   registerStructureCommands(event.customCommandRegistry);
   registerStoryCommands(event.customCommandRegistry);
   registerGuideCommands(event.customCommandRegistry);
+  registerVfxCommands(event.customCommandRegistry);
 });
 
+initVfx();
 initAbyssEnvironment();
 initTransit();
 initVoidTether();
@@ -72,7 +74,6 @@ initBrokenSurvivor();
 initHerobrine();
 initAbyssStructures();
 initStoryDirector();
-initBossHud();
 initGuidebook();
 initConvergence();
 initLivingAbyss();

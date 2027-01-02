@@ -104,7 +104,6 @@ function castBlizzard(mage, target) {
     }
     target.addEffect("blindness", 45, { amplifier: 0, showParticles: true });
     target.addEffect("slowness", 65, { amplifier: 3, showParticles: true });
-    if (target.typeId === "minecraft:player") target.onScreenDisplay.setActionBar("§b❄ A blinding blizzard locks your breath!");
   } catch (e) {}
 
   for (let i = 0; i < 8; i++) {
@@ -156,7 +155,6 @@ function castFreezingBeam(warden, target) {
     if (distSq(a, b) < 400) {
       target.applyDamage(6, { cause: EntityDamageCause.magic, damagingEntity: warden });
     }
-    if (target.typeId === "minecraft:player") target.onScreenDisplay.setActionBar("§b❄ A freezing sonic beam shatters your heat!");
   } catch (e) {}
 }
 
