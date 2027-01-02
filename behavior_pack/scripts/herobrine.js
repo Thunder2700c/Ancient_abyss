@@ -37,6 +37,7 @@ import {
 } from "@minecraft/server";
 import { attackerPierces, setAbyssConquered } from "./abyssalite.js";
 import { playHerobrinePhaseCutscene } from "./cutscenes.js";
+import { emitHerobrineWeather } from "./herobrine_weather.js";
 
 export const HEROBRINE_ID = "meridian:herobrine";
 const CLONE_TAG = "meridian:herobrine_clone";
@@ -638,6 +639,8 @@ function updateBoss(boss) {
     st.realBossInit = true;
     triggerEventSafe(boss, "meridian:set_real_boss");
   }
+  // Phase-driven weather VFX around the real Herobrine (rain -> blizzard -> sandstorm/maelstrom)
+  emitHerobrineWeather(boss, st, tick);
   const allNear = dim.getPlayers({ location: boss.location, maxDistance: 36 });
 
   // Track quiet Spectator / Adventure observers through solid walls!

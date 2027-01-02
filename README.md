@@ -2,21 +2,29 @@
 
 **The Ancient Abyss** is a large-scale Minecraft Bedrock add-on built around a new endgame dimension. It is designed to turn the Dragon Egg into the beginning of another adventure, with its own world, progression, equipment, creatures, encounters, and secrets.
 
-## Current release — v3.1.1 "Sovereign Sky" (hotfix)
+## Current release — v3.2.0 "Tempest Lens"
+
+**Requirements:** Minecraft Bedrock `1.26.50+` · Vibrant Visuals ON · Beta APIs ON · Upcoming Creator Features OFF · no ray tracing (`capabilities: ["pbr"]`).
+
+- **Camera Remote (`meridian:camera_view`):** craftable item (iron ingots + amethyst shard + redstone) that cycles four camera modes — Clear, Third Person, Shoulder View, and Shoulder View (Mount). Sneak + use opens a settings hub for shoulder side, horizontal/vertical offsets, camera and mount distances, 3D aim reticle toggle/range, and automation options.
+- **Shoulder camera presets:** six `meridian:shoulder_cam_2..7` `follow_orbit` presets (radius 2.5/3/4/5/6/7, view offset `[1.0, 0.3]`) adapted from J's Better Camera 2.0. Includes smooth easing, a 3D aim reticle particle, automatic mount camera via the Riding component, optional bow/crossbow camera switching, respawn item return, and a guarded fallback to the standard third-person camera if presets are unavailable.
+- **Herobrine weather VFX:** phase-driven weather around the real Herobrine — wind wisps while neutral, rain sheets/splashes in Phase 1, blizzard fronts in Phase 2, and blizzard/sandstorm/rain in Phase 3 — plus `meridian:hb_blizzard` / `meridian:hb_sandstorm` ambient loops. Emission respects `/meridian:vfx_quality`, chunk height bounds, and skips when no player is within 80 blocks.
+- **Adapted VFX assets:** 14 `meridian:hb_*` weather particles, 11 copied weather textures, and 8 copied ambient OGG clips from VFXCore v1.8.3 (XiaoCraft); camera script/preset/reticle concepts adapted from J's Better Camera 2.0 (Jerry). Full attribution and MD5 hashes are in `THIRD_PARTY_NOTICES.md`; verification sources are in `docs/VERIFICATION_SOURCES.md`.
+- **Validator hardened:** now also checks camera preset identifiers/fields, sound definitions and referenced audio files, item icons in `item_texture.json`, and known `meridian:shoulder_cam_*` references in scripts.
+
+## Previous release — v3.1.1 "Sovereign Sky" (hotfix)
 
 **Requirements:** Minecraft Bedrock `1.26.50+` · Vibrant Visuals ON · Beta APIs ON · Upcoming Creator Features OFF · no ray tracing (`capabilities: ["pbr"]`).
 
 - **Hotfix (v3.1.1):** Fixed the v3.1.0 startup break. The manifests accidentally replaced the script module dependency versions with the pack version, so the game rejected the script context, which cascaded into the Gloom Door component and custom dimensions failing. `@minecraft/server` and `@minecraft/server-ui` are now both declared as `"beta"` (the 1.21.120+ alias that always resolves to the installed beta module).
 - **Hotfix (v3.1.1):** Removed the invalid `weather` medium from `media_coefficients` in `sovereign_fog.json` and `heaven_herobrine_fog.json` so the fog schema validates and `meridian:sovereign_fog` resolves in the Sovereign biome.
 - **Hotfix (v3.1.1):** Initialized `variable.next_aura` on entry to the `cool` state in all five aura animation controllers, fixing the "unhandled request for unknown variable 'variable.next_aura'" content-log error.
-- **Validator hardened:** now rejects non-string script dependency versions, invalid fog medium keys, and referenced-but-never-assigned animation controller variables.
-
 - Fixed the Overworld whiteout when crossing from dirt/plains into sandy/desert biomes by recalibrating the global Vibrant Visuals lighting to vanilla's 100-lux scale and pairing it with a bounded ACES color grade (highlights no longer gain above 1.0); the dead, mis-identified global atmosphere override was removed.
 - Integrated Prizma/Realism-style sky and water visuals: realistic sun (`sun_vv.png`), moon phases, clouds, and weather textures, plus animated caustics and wave settings on water.
 - Upgraded Herobrine's Sovereign Realm with calibrated keyframed lighting (104 lux sun, pearlescent gold/violet palette, End flash, keyframed sky intensity), richer multi-stop sky scattering, temperature grading, and volumetric fog with cloud medium and Henyey-Greenstein phase.
 - Leaving the Sovereign Realm now also clears any lingering camera fade.
 
-## Previous release — v3.0.0 "Sovereign Eclipse"
+## Earlier release — v3.0.0 "Sovereign Eclipse"
 
 **Requirements:** Minecraft Bedrock `1.26.50+` · Vibrant Visuals ON · Beta APIs ON · Upcoming Creator Features OFF · no ray tracing (`capabilities: ["pbr"]`).
 

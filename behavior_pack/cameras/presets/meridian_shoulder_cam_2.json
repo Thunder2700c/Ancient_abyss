@@ -1,0 +1,13 @@
+{
+  "format_version": "1.21.70",
+  "minecraft:camera_preset": {
+    "identifier": "meridian:shoulder_cam_2",
+    "inherit_from": "minecraft:follow_orbit",
+    "player_effects": true,
+    "radius": 2.5,
+    "view_offset": [
+      1.0,
+      0.3
+    ]
+  }
+}

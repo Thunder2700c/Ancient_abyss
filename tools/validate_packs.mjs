@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // tools/validate_packs.mjs
-// Static validator for Ancient Abyss (v3.1.1). Run from the repo root:
+// Static validator for Ancient Abyss (v3.2.0). Run from the repo root:
 //   node tools/validate_packs.mjs
 // Exits non-zero when a hard error is found. Never modifies files.
 
@@ -342,6 +342,107 @@ for (const f of walk(join(RP, "animation_controllers"), (p) => p.endsWith(".json
   while ((m = assignRe.exec(src))) assigned.add(m[1]);
   for (const v of referenced) {
     if (!assigned.has(v)) err(`${relative(ROOT, f)}: variable.${v} is referenced but never assigned`);
+  }
+}
+
+// 12. Camera preset schema + identifier checks.
+const cameraPresetIds = new Set();
+const cameraPresetFiles = walk(join(BP, "cameras"), (p) => p.endsWith(".json"));
+for (const f of cameraPresetFiles) {
+  const d = parsed.get(f);
+  if (!d) continue;
+  const rel = relative(ROOT, f);
+  const preset = d["minecraft:camera_preset"];
+  if (!preset || typeof preset !== "object") {
+    err(`${rel}: missing minecraft:camera_preset`);
+    continue;
+  }
+  const id = preset.identifier;
+  if (typeof id !== "string" || !/^[a-z0-9_]+:[a-z0-9_]+$/.test(id)) {
+    err(`${rel}: invalid camera preset identifier '${id}'`);
+  } else {
+    if (cameraPresetIds.has(id)) err(`Duplicate camera preset identifier: ${id}`);
+    cameraPresetIds.add(id);
+  }
+  const inherit = preset.inherit_from;
+  if (typeof inherit === "string" && !/^minecraft:(free|follow_orbit|fixed_boom|third_person|third_person_front)$/.test(inherit)) {
+    err(`${rel}: unsupported inherit_from '${inherit}'`);
+  }
+  if (preset.radius !== undefined && (typeof preset.radius !== "number" || preset.radius < 0.1 || preset.radius > 100)) {
+    err(`${rel}: radius must be a number between 0.1 and 100`);
+  }
+  for (const key of ["view_offset", "entity_offset"]) {
+    if (preset[key] === undefined) continue;
+    const expected = key === "view_offset" ? 2 : 3;
+    if (!Array.isArray(preset[key]) || preset[key].length !== expected || preset[key].some((v) => typeof v !== "number" || !Number.isFinite(v))) {
+      err(`${rel}: ${key} must be an array of ${expected} numbers`);
+    }
+  }
+  if (preset.player_effects !== undefined && typeof preset.player_effects !== "boolean") {
+    err(`${rel}: player_effects must be boolean`);
+  }
+}
+for (const f of scriptFiles) {
+  const src = readFileSync(f, "utf8");
+  const presetRe = /"(meridian:shoulder_cam_\d+)"/g;
+  let m;
+  while ((m = presetRe.exec(src))) {
+    if (!cameraPresetIds.has(m[1])) err(`${relative(ROOT, f)} references unknown camera preset '${m[1]}'`);
+  }
+}
+
+// 13. Sound definitions + sound files + item icons.
+const soundIds = new Set();
+const soundDefPath = join(RP, "sounds", "sound_definitions.json");
+if (existsSync(soundDefPath)) {
+  const d = parsed.get(soundDefPath);
+  for (const [id, def] of Object.entries(d?.sound_definitions ?? {})) {
+    soundIds.add(id);
+    if (!Array.isArray(def?.sounds) || def.sounds.length === 0) {
+      err(`sounds/sound_definitions.json: ${id} has no sounds entries`);
+      continue;
+    }
+    for (const entry of def.sounds) {
+      const name = typeof entry === "string" ? entry : entry?.name;
+      if (typeof name !== "string" || !name) {
+        err(`sounds/sound_definitions.json: ${id} has an entry without a name`);
+        continue;
+      }
+      const base = join(RP, name);
+      if (!["", ".ogg", ".fsb", ".wav", ".mp3"].some((ext) => existsSync(base + ext))) {
+        err(`sounds/sound_definitions.json: ${id} references missing audio file '${name}'`);
+      }
+    }
+  }
+}
+for (const f of scriptFiles) {
+  const src = readFileSync(f, "utf8");
+  const re = /(?:const|let|var)\s+SOUND_[A-Z0-9_]+\s*=\s*"(meridian:[a-z0-9_]+)"/g;
+  let m;
+  while ((m = re.exec(src))) {
+    if (!soundIds.has(m[1])) err(`${relative(ROOT, f)} references undefined sound event '${m[1]}'`);
+  }
+}
+const itemTexturePath = join(RP, "textures", "item_texture.json");
+const itemTextureData = parsed.get(itemTexturePath)?.texture_data ?? {};
+for (const f of walk(join(BP, "items"), (p) => p.endsWith(".json"))) {
+  const d = parsed.get(f);
+  const item = d?.["minecraft:item"];
+  if (!item) continue;
+  const icon = item.components?.["minecraft:icon"];
+  const iconKey = typeof icon === "string" ? icon : icon?.textures?.default ?? icon?.textures;
+  if (typeof iconKey !== "string") {
+    err(`${relative(ROOT, f)}: item is missing a string minecraft:icon key`);
+    continue;
+  }
+  const texEntry = itemTextureData[iconKey];
+  const texPath = typeof texEntry === "string" ? texEntry : texEntry?.textures;
+  if (typeof texPath !== "string") {
+    err(`${relative(ROOT, f)}: icon '${iconKey}' is not defined in textures/item_texture.json`);
+    continue;
+  }
+  if (!existsSync(join(RP, texPath + ".png"))) {
+    err(`${relative(ROOT, f)}: icon texture missing at '${texPath}.png'`);
   }
 }
 

@@ -82,6 +82,9 @@
     },
     "convergence_pearl": {
       "textures": "textures/items/convergence_pearl"
+    },
+    "camera_remote": {
+      "textures": "textures/items/camera_remote"
     }
   }
 }

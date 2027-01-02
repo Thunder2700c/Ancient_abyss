@@ -1,0 +1,71 @@
+{
+  "format_version": "1.14.0",
+  "sound_definitions": {
+    "meridian:hb_blizzard": {
+      "category": "ambient",
+      "sounds": [
+        {
+          "name": "sounds/herobrine_weather/blizzard",
+          "volume": 0.22,
+          "pitch": 1.0,
+          "is3D": false,
+          "stream": true
+        },
+        {
+          "name": "sounds/herobrine_weather/blizzard_2",
+          "volume": 0.22,
+          "pitch": 1.0,
+          "is3D": false,
+          "stream": true
+        },
+        {
+          "name": "sounds/herobrine_weather/blizzard_3",
+          "volume": 0.22,
+          "pitch": 1.0,
+          "is3D": false,
+          "stream": true
+        },
+        {
+          "name": "sounds/herobrine_weather/blizzard_4",
+          "volume": 0.22,
+          "pitch": 1.0,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    },
+    "meridian:hb_sandstorm": {
+      "category": "ambient",
+      "sounds": [
+        {
+          "name": "sounds/herobrine_weather/sandstorm",
+          "volume": 0.2,
+          "pitch": 1.0,
+          "is3D": false,
+          "stream": true
+        },
+        {
+          "name": "sounds/herobrine_weather/sandstorm_2",
+          "volume": 0.2,
+          "pitch": 1.0,
+          "is3D": false,
+          "stream": true
+        },
+        {
+          "name": "sounds/herobrine_weather/sandstorm_3",
+          "volume": 0.2,
+          "pitch": 1.0,
+          "is3D": false,
+          "stream": true
+        },
+        {
+          "name": "sounds/herobrine_weather/sandstorm_4",
+          "volume": 0.2,
+          "pitch": 1.0,
+          "is3D": false,
+          "stream": true
+        }
+      ]
+    }
+  }
+}

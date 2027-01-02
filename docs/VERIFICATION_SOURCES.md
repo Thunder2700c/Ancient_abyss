@@ -310,3 +310,55 @@ Static verification does not establish successful retail-client runtime behavior
 **Files changed in v3.1.1:** `behavior_pack/manifest.json`, `resource_pack/manifest.json`, `resource_pack/fogs/sovereign_fog.json`, `resource_pack/fogs/heaven_herobrine_fog.json`, `resource_pack/animation_controllers/meridian_aura.animation_controllers.json`, `tools/validate_packs.mjs` (new guards for script dependency version strings, fog media keys, and unassigned Molang variables), `README.md`, `development-logs/phase34-v3.1.1-hotfix.md`.
 
 **Static checks:** `node tools/validate_packs.mjs` -> 0 errors / 0 warnings (347 JSON, 46 scripts); `node --check` on all 46 behavior scripts -> clean. No in-game test was available in this environment; device confirmation by the player is still required.
+
+---
+
+## v3.2.0 "Tempest Lens" — Camera Remote + Herobrine weather VFX (static verification)
+
+### Camera system sources checked
+1. Microsoft Learn — Third Person Camera Preset Overview
+   https://learn.microsoft.com/en-us/minecraft/creator/documents/camerasystem/camerapresetthirdperson?view=minecraft-bedrock-stable
+   Defines `minecraft:follow_orbit` / `fixed_boom` parameters (`radius` 0.1–100, `view_offset`, `entity_offset`, `starting_rot_*`) and the JSON sample `{ format_version, minecraft:camera_preset: { identifier, inherit_from: "minecraft:follow_orbit", radius, view_offset } }`. The page still carries an "experimental" banner for the third-person presets.
+2. Minecraft Wiki — `/camera` command history
+   https://minecraft.wiki/w/Commands/camera
+   Version history states the `view_offset` option, the `entity_offset` option, and `minecraft:follow_orbit` became available **without** the "Creator Cameras: New Third-Person Presets" experimental toggle in 1.21.40.22, and `minecraft:fixed_boom` in 1.21.70.24. On the 1.26.50+ target these presets are therefore expected to load with Upcoming Creator Features OFF; `camera_system.js` nevertheless includes a guarded fallback to the stable `minecraft:third_person` camera via both command and `Camera.setCamera` for worlds/commands where a preset is rejected.
+3. Microsoft Learn — `/camera` command reference
+   https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/camera?view=minecraft-bedrock-stable
+   Confirmed command syntax `camera <players> set <preset> ease <time> <easing> view_offset <x> <y>`, `camera @s clear`, and `view_offset` on `set`.
+4. Microsoft Learn — Script API `Camera` class & option types
+   https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/camera?view=minecraft-bedrock-stable
+   https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/camerafixedboomoptions?view=minecraft-bedrock-stable
+   https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/camerasetposoptions?view=minecraft-bedrock-stable
+   https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/camerasetlocationoptions?view=minecraft-bedrock-stable
+   https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/camerasetrotoptions?view=minecraft-bedrock-stable
+   Confirmed `setCamera(preset, options)` overloads, `CameraFixedBoomOptions.viewOffset`/`entityOffset`, `EaseOptions.easeTime`/`easeType` (`EasingType.InOutQuad`), and `Camera.clear()`.
+5. Microsoft Learn — `EntityComponentTypes` / `EntityRidingComponent`
+   https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/entitycomponenttypes?view=minecraft-bedrock-stable
+   https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/entityridingcomponent?view=minecraft-bedrock-stable
+   Confirmed `EntityComponentTypes.Riding` (`minecraft:riding`) and `entityRidingOn` for auto mount detection; `Equippable` + `EquipmentSlot.Mainhand` for bow detection; `Health` and `Inventory` component checks.
+6. Microsoft Learn — `Dimension.getBlockFromRay` / `getEntitiesFromRay`, `EntityRaycastHit`, `Direction`
+   https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/dimension?view=minecraft-bedrock-stable
+   https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/entityraycasthit?view=minecraft-bedrock-stable
+   Verified block- and entity-raycast usage for the 3D aim reticle (`block`, `face`, `faceLocation`; `entity`, `distance`).
+7. Microsoft Learn — `ModalFormData` beta options / UI
+   https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server-ui/modalformdata?view=minecraft-bedrock-stable
+   https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server-ui/modalformdataslideroptions?view=minecraft-bedrock-stable
+   https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server-ui/modalformdatadropdownoptions?view=minecraft-bedrock-stable
+   https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server-ui/modalformdatatoggleoptions?view=minecraft-bedrock-stable
+   Confirmed `header`/`divider`/`label`, `slider(label,min,max,{valueStep,defaultValue,tooltip})`, `dropdown(...,{defaultValueIndex,tooltip})`, `toggle(...,{defaultValue})`, and filtering `response.formValues` for `undefined` header/divider slots.
+8. Microsoft Learn — `Player` / `Entity` / `MolangVariableMap` / `EasingType`
+   https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/player?view=minecraft-bedrock-stable
+   https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/entity?view=minecraft-bedrock-stable
+   https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/molangvariablemap?view=minecraft-bedrock-stable
+   Verified `playSound`, `stopSound` (pre-release, wrapped in try/catch with `stopsound` fallback), `isSneaking`, `getHeadLocation`, `getViewDirection`, `getRotation`, `runCommand`, `MolangVariableMap.setFloat("variable.size", ...)`, and `EasingType.InOutQuad`.
+9. Item/recipe schema — matched existing working files in this repo
+   `behavior_pack/items/abyss_codex.json` and `behavior_pack/recipes/abyss_codex.json` (`format_version: "1.21.60"`, `menu_category: { category: "items", group: "meridian:itemGroup.name.abyss_items" }`, `minecraft:icon`, `minecraft:glint`, `minecraft:hand_equipped`, `minecraft:use_modifiers`, `minecraft:cooldown`; shapeless recipe with unlock list). `resource_pack/textures/item_texture.json` got the `camera_remote` key pointing at `textures/items/camera_remote`.
+
+### Weather VFX sources checked
+1. VFXCore v1.8.3 (user-supplied, author XiaoCraft) — `VFXCore [RP]/particles/*.json`, `textures/particle/*.png`, `sounds/vfxcore/*.ogg`, `sounds/sound_definitions.json`, `VFXCore [BP]/scripts/modules/weatherFx.js` and `sounds.js`. Studied particle schema (`format_version: "1.10.0"`, `particles_blend`, `emitter_rate_steady`/instant, `emitter_lifetime_once`), emission cadence (immersive rain every 8 ticks; blizzard every 28 ticks; sandstorm every 24 ticks), and sound definitions (`format_version: "1.14.0"`, category `ambient`, `is3D: false`, `stream: true`). Weather particle JSONs were adapted under `meridian:hb_*`; copied textures and OGGs are listed with MD5 hashes in `THIRD_PARTY_NOTICES.md`.
+2. Existing pack particle format & helpers — `behavior_pack/scripts/vfx.js` (`emit`, `qualityScale`, `getHeightRange`, `hasPlayerNearby`, `clampLocation`) and existing `resource_pack/particles/*.particle.json` already use `format_version: "1.10.0"` and `meridian:*` identifiers.
+3. Skill-doc guardrails followed: clamped Y against `dimension.heightRange`, skip emission when no player is within 80 blocks, throttled via the existing 8-tick Herobrine `tickLoop`, guarded all entity handles with `isValid`, and stopped ambient loops on player leave / out of combat / boss death.
+
+### Static-only limits (v3.2.0)
+- Verification in this environment was limited to `node tools/validate_packs.mjs` (now also checking camera presets, sound definitions/audio files, and item icons) and `node --check` on every behavior script. No Minecraft client was available here.
+- Player-side checks still needed: v3.1.1 content-log errors cleared, Camera Remote recipe/crafting and all four modes in-game, shoulder offsets/reticle/bow/mount automation, Herobrine phase weather particles + ambient loop volume/performance on mobile, and whether any custom `camera_preset` content-log warning appears on 1.26.50+.
