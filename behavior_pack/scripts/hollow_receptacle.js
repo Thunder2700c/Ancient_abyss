@@ -150,8 +150,8 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
 
       world.sendMessage(
         isRecoveryStar
-          ? "§4§l[REALITY REFORGED]§r §eThe Nether Star sparks a new Heart inside the receptacle. The loop resets!"
-          : "§4§l[REALITY TEAR]§r §cThe Heart snaps shut inside the receptacle. The eternal loop resets!"
+          ? "§eThe Nether Star sparks a new Heart inside the receptacle. The loop resets!"
+          : "§cThe Heart snaps shut inside the receptacle. The eternal loop resets!"
       );
 
       world.setDynamicProperty("herobrine_alive", true);

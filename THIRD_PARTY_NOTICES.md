@@ -35,3 +35,13 @@ All new v3.0.0-dev assets were authored fresh for this repository; no third-part
   `broken_survivor.animation.json` — authored fresh. Reference packs were read for schema/technique study only.
 - `behavior_pack/scripts/vfx.js` and `tools/validate_packs.mjs` — authored fresh (technique inspired by the
   phase-spread scheduler pattern observed in VFXCore; no code copied).
+
+### Final pass addition (v3.0.0-dev)
+- `resource_pack/textures/particle/abyss_eclipse.png` (96x96) — authored fresh via a procedural Python
+  generator in this session (dark occulting moon disc + rayed white corona alpha mask + dashed orbit ring
+  with 8 nodes). No source image, texture, or third-party bytes were used or copied.
+- `resource_pack/particles/sovereign_eclipse_nova.particle.json` — authored fresh for
+  `meridian:sovereign_eclipse_nova` (blend-material eclipse billboard tintable via `variable.tint_*`).
+- Wiring in `heaven_lighting_controller.js`, `structures/abyss_structures.js`, `broken_survivor.js` and
+  the `meridian_aura.animation_controllers.json` rewrite were written fresh for this repository. Reference
+  packs were only read to verify Molang/controller syntax; no code or asset bytes were copied from them.

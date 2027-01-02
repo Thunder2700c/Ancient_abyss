@@ -248,3 +248,30 @@ Static verification does not establish successful retail-client runtime behavior
 ### Known static limits
 - `node tools/validate_packs.mjs` + `node --check` only. No Minecraft runtime test was performed; visual balance,
   particle culling, aura pulse cadence, locator placement on skeletons, and mobile FPS still need in-game review.
+
+### Final bug-fix pass + "Sovereign Eclipse" nova (v3.0.0-dev)
+
+1. Animation-controller timers no longer use the `%` operator. Earlier controller drafts used
+   `query.life_time % <period>`, which had no precedent in any of the reference packs; the rewritten
+   `meridian_aura.animation_controllers.json` uses the verified `on_entry` variable assignment +
+   `query.life_time >= variable.<timer>` / `q.life_time - v.<timer>` pattern seen in
+   - Actions & Stuff controllers (`on_entry: ["v.epervz=Math.random(3,6);"]`, transition `q.state_time>=v.epervz`),
+   - Project Luna `luna_attack.animation_controllers.json` (`q.life_time - v.luna_atk_t0 > v.luna_atk_len`),
+   - Realism Enhanced Visuals (state-time timeouts `q.state_time > 3.0`).
+   State-level `particle_effects` are one-shot on state entry (state transitions straight back to `cool`),
+   same pattern as Project Luna `blood_moon.animation_controllers.json` and the BoB particle controllers.
+   Gesture one-shots are non-looping (`loop: false`) and fall back to `query.state_time >= N` in case
+   `query.all_animations_finished` is late, so they can never latch.
+2. `meridian:sovereign_eclipse_nova` particle uses `particles_blend` (dark disc must occlude, additive
+   cannot darken) with `Math.clamp(...)` inside particle expressions — `Math.clamp` in particle JSON is used
+   in Better on Bedrock `ambient_lights.particle.json` etc.; alpha fade `Math.pow(1 - t, ...)` style is a
+   plain Molang expression built from the same `variable.particle_age / variable.particle_lifetime` ratio
+   already used by the project's v3 particles.
+3. `cutscenes.js`: `safeClearCamera` / `playerLeave` now cancel every pending `system.runTimeout` handle via
+   `system.clearRun` (Script API `system.clearRun(runId)`), and the safety-release timeout only clears the
+   camera if its own timer array is still the active sequence for that player.
+
+### Static checks after this pass
+- `node tools/validate_packs.mjs` -> 0 errors, 0 warnings (348 JSON, 46 scripts, 28 particles).
+- `node --check` on every behavior script -> clean.
+- No in-game runtime test was performed for this pass either.

@@ -451,7 +451,7 @@ async function tryIgnite(dimension, altar, player, viaEchoShard = false) {
         }
         if (!attuned) {
           world.setDynamicProperty(EGG_ATTUNED_PROP, true);
-          world.sendMessage("§3§l[SPIRAL RING ATTUNED]§r §dThe Dragon Egg's echo is bound — future Spiral Gates need NO Egg!");
+          world.sendMessage("§dThe Dragon Egg's echo is bound — future Spiral Gates no longer need the Egg.");
         }
         ignitedAltars.add(altarKey);
         saveSet(ALTARS_PROPERTY, ignitedAltars);

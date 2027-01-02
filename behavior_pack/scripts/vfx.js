@@ -3,7 +3,7 @@
 // Patterned after the phase-spread scheduler / Molang-tinted emission approach studied
 // in the reference packs (VFXCore, Project Luna) but authored fresh for the meridian namespace.
 //
-// Responsibilites:
+// Responsibilities:
 // - one throttled heartbeat task scheduler with per-task phase offsets and auto-retirement;
 // - safe particle emission clamped to dimension.heightRange;
 // - a persisted quality setting (Low / Normal / High) stored in world dynamic property;

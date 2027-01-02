@@ -91,3 +91,45 @@ Manifest versions intentionally remain at 2.10.2 until the release candidate is 
 - In-game checklist: title card timing/readability, survivor menus on phone UI, aura cadence & locator positions,
   particle density on low-end devices, Vibrant Visuals look, clean content log.
 - Two reference add-ons from `/sdcard/Download/abyss_ref/` remain unidentified; nothing in this phase depends on them.
+
+## Final bug-fix pass + "Sovereign Eclipse" nova
+
+### Bug fixes
+1. **Animation controllers (`resource_pack/animation_controllers/meridian_aura.animation_controllers.json`)**
+   - Removed every `query.life_time % <period>` modulo expression (unverified Molang operator, no reference-pack
+     precedent). Aura pulses and gesture schedulers now use the verified `on_entry` variable timer pattern:
+     `variable.next_aura = query.life_time + <period>;` with `query.life_time >= variable.next_aura`.
+   - Aura `pulse` state emits one-shot `particle_effects` and transitions straight back to `cool`; gesture
+     one-shots are non-looping and exit on `query.all_animations_finished || query.state_time >= N`.
+2. **Cutscene camera cleanup (`behavior_pack/scripts/cutscenes.js`)**
+   - `safeClearCamera`, `playSequence` re-entry and `playerLeave` now cancel all pending `system.runTimeout`
+     handles through a shared `cancelSequence(playerId)` helper (`system.clearRun`), so stale shot timers can no
+     longer re-apply a camera after death, skip, leave or a newer sequence.
+   - Safety-release timeout now only clears the camera if its own timer list is still the active sequence.
+3. **Presentation leftovers**
+   - Removed bracketed chat tags still present after the overlay cleanup: `hollow_receptacle.js` (`[REALITY
+     REFORGED]` / `[REALITY TEAR]`), `ritual.js` (`[SPIRAL RING ATTUNED]`), `sovereign_realm.js`
+     (`[THE SOVEREIGN SANCTUM]`).
+   - `trade_handler.js` `showTradeResult` prefix was stripped to empty strings by the earlier regex; restored to
+     clean `§a✦ ` / `§c✦ ` glyph prefixes.
+   - `echo_dweller.js` `/meridian:dweller_trust` + trust message unified to the same clean `§7... §f... §8(...)`
+     style; `vfx.js` header typo `Responsibilites` fixed.
+
+### Fresh cool addition — "Sovereign Eclipse" nova
+- New authored sprite `resource_pack/textures/particle/abyss_eclipse.png` (96x96 procedural: opaque dark moon
+  disc, white rayed corona mask tintable to gold, dashed orbit ring with 8 nodes).
+- New authored particle `resource_pack/particles/sovereign_eclipse_nova.particle.json`
+  (`meridian:sovereign_eclipse_nova`, `particles_blend`, grows 0.55x -> 1.1x over lifetime, alpha fades out,
+  tinted via `vfx.js` `tintMap`, quality-scaled).
+- Hooks:
+  - `heaven_lighting_controller.js`: phase 1 (pale 2.1x), phase 2 (gold 3.6x), phase 3 (gold 4.8x + pale 9x
+    sky eclipse at y=26), recurring overhead eclipse (gold 10x at y=30) during phase 3, and a pale 6x finale
+    eclipse on Herobrine's death.
+  - `structures/abyss_structures.js` `unsealHerobrineGate`: gold 4.4x eclipse on the golden gate when it unseals.
+  - `broken_survivor.js`: amber 2.4x eclipse when the duel begins; gold 3.0x eclipse when he yields.
+- All bytes fresh-authored; documented in `THIRD_PARTY_NOTICES.md` and `docs/VERIFICATION_SOURCES.md`.
+
+### Validation
+- `node tools/validate_packs.mjs` -> 0 error(s), 0 warning(s) (348 JSON files, 46 scripts, 28 particles).
+- `node --check` on all behavior scripts -> clean.
+- Still static-only: in-game check (Vibrant Visuals ON, Beta APIs ON) remains pending.

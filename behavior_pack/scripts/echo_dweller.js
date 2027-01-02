@@ -209,7 +209,7 @@ export function registerDwellerCommands(customCommandRegistry) {
       }
       system.run(() => {
         const trust = addTrust(player, 5);
-        player.sendMessage("Trust is now " + trust + " (tier " + getTrustTier(player) + ").");
+        player.sendMessage("§7Echo Dweller trust is now §f" + trust + " §8(Tier " + getTrustTier(player) + ")");
       });
       return { status: CustomCommandStatus.Success, message: "Adding trust..." };
     }

@@ -166,7 +166,7 @@ export async function enterSovereignRealm(player) {
     system.runTimeout(() => {
       if (!player.isValid) return;
       playHerobrineDomainCutscene(player, { x: 0.5, y: 1, z: 0.5 });
-      player.sendMessage("§6§l[THE SOVEREIGN SANCTUM]§r §7Gold gleams over endless slate. Ahead, the Conqueror waits.");
+      player.sendMessage("§7Gold gleams over endless slate. Ahead, the Conqueror waits.");
       player.sendMessage("§8\"He conquered the Abyss and severed its gates to keep the rot down here. Now He rests ahead.\"");
     }, 15);
   } catch (e) {

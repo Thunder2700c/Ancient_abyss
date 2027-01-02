@@ -12,21 +12,25 @@ import { world, system, EasingType } from "@minecraft/server";
 
 const activeCutscenes = new Map();
 
+function cancelSequence(playerId) {
+  const pending = activeCutscenes.get(playerId);
+  if (!pending) return;
+  for (const tid of pending) {
+    try { system.clearRun(tid); } catch (e) {}
+  }
+  activeCutscenes.delete(playerId);
+}
+
 function safeClearCamera(player) {
+  if (player?.id) cancelSequence(player.id);
   try {
     if (player?.isValid) player.camera.clear();
   } catch (e) {}
-  if (player?.id) activeCutscenes.delete(player.id);
 }
 
 function playSequence(player, shots, totalTicks) {
   if (!player?.isValid) return;
-  const prev = activeCutscenes.get(player.id);
-  if (prev) {
-    for (const tid of prev) {
-      try { system.clearRun(tid); } catch (e) {}
-    }
-  }
+  cancelSequence(player.id);
   const timers = [];
   activeCutscenes.set(player.id, timers);
 
@@ -67,6 +71,8 @@ function playSequence(player, shots, totalTicks) {
 
   // Guaranteed safety camera release so nobody can EVER be stuck in free-cam.
   timers.push(system.runTimeout(() => {
+    // Only release if this sequence is still the active one for the player.
+    if (activeCutscenes.get(player.id) !== timers) return;
     try {
       if (player.isValid) player.camera.clear();
     } catch (e) {}
@@ -201,7 +207,7 @@ export function skipCutscene(player) {
 
 export function initCutscenes() {
   world.afterEvents.worldLoad.subscribe(() => {
-    world.afterEvents.playerLeave.subscribe((event) => activeCutscenes.delete(event.playerId));
+    world.afterEvents.playerLeave.subscribe((event) => cancelSequence(event.playerId));
     world.afterEvents.entityDie.subscribe((event) => {
       if (event.deadEntity?.typeId === "minecraft:player") safeClearCamera(event.deadEntity);
     });

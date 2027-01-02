@@ -20,6 +20,7 @@ import {
   CustomCommandStatus,
 } from "@minecraft/server";
 import { getAbyss, isInAbyss } from "../dimension.js";
+import { emit, tintMap } from "../vfx.js";
 import {
   getSurfaceInfo,
   getWorldSeedHash,
@@ -718,6 +719,12 @@ export function unsealHerobrineGate(dim) {
     dim.spawnParticle("minecraft:sonic_explosion", { x: cx + 0.5, y: y + 4, z: cz - 28.5 });
     dim.playSound("mob.warden.sonic_boom", { x: cx + 0.5, y: y + 4, z: cz - 28.5 }, { volume: 1.8, pitch: 0.6 });
     dim.playSound("random.anvil_break", { x: cx + 0.5, y: y + 4, z: cz - 28.5 }, { volume: 1.5, pitch: 0.5 });
+    emit(
+      dim,
+      "meridian:sovereign_eclipse_nova",
+      { x: cx + 0.5, y: y + 4, z: cz - 28.5 },
+      tintMap({ r: 1.0, g: 0.86, b: 0.42, a: 0.95, scale: 4.4, lifetime: 1.5 })
+    );
     world.sendMessage("§eThe 7×6 Sealstone Gate ignites in gold! Step through to enter §4Herobrine's Sanctum§e.");
   } catch (e) {}
 }

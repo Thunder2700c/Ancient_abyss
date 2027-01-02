@@ -7,11 +7,14 @@
         "cool": {
           "transitions": [
             {
-              "pulse": "query.life_time % 0.6 < 0.06"
+              "pulse": "query.life_time >= variable.next_aura"
             }
           ]
         },
         "pulse": {
+          "on_entry": [
+            "variable.next_aura = query.life_time + 0.6;"
+          ],
           "particle_effects": [
             {
               "effect": "meridian_aura_fx",
@@ -20,7 +23,7 @@
           ],
           "transitions": [
             {
-              "cool": "query.life_time % 0.6 >= 0.06"
+              "cool": "1.0"
             }
           ]
         }
@@ -32,11 +35,14 @@
         "cool": {
           "transitions": [
             {
-              "pulse": "query.life_time % 0.5 < 0.06"
+              "pulse": "query.life_time >= variable.next_aura"
             }
           ]
         },
         "pulse": {
+          "on_entry": [
+            "variable.next_aura = query.life_time + 0.5;"
+          ],
           "particle_effects": [
             {
               "effect": "meridian_aura_fx",
@@ -45,7 +51,7 @@
           ],
           "transitions": [
             {
-              "cool": "query.life_time % 0.5 >= 0.06"
+              "cool": "1.0"
             }
           ]
         }
@@ -57,11 +63,14 @@
         "cool": {
           "transitions": [
             {
-              "pulse": "query.life_time % 0.75 < 0.06"
+              "pulse": "query.life_time >= variable.next_aura"
             }
           ]
         },
         "pulse": {
+          "on_entry": [
+            "variable.next_aura = query.life_time + 0.75;"
+          ],
           "particle_effects": [
             {
               "effect": "meridian_aura_fx",
@@ -70,7 +79,7 @@
           ],
           "transitions": [
             {
-              "cool": "query.life_time % 0.75 >= 0.06"
+              "cool": "1.0"
             }
           ]
         }
@@ -82,11 +91,14 @@
         "cool": {
           "transitions": [
             {
-              "pulse": "query.life_time % 0.4 < 0.06"
+              "pulse": "query.life_time >= variable.next_aura"
             }
           ]
         },
         "pulse": {
+          "on_entry": [
+            "variable.next_aura = query.life_time + 0.4;"
+          ],
           "particle_effects": [
             {
               "effect": "meridian_aura_fx",
@@ -95,7 +107,7 @@
           ],
           "transitions": [
             {
-              "cool": "query.life_time % 0.4 >= 0.06"
+              "cool": "1.0"
             }
           ]
         }
@@ -107,11 +119,14 @@
         "cool": {
           "transitions": [
             {
-              "pulse": "query.life_time % 0.8 < 0.06"
+              "pulse": "query.life_time >= variable.next_aura"
             }
           ]
         },
         "pulse": {
+          "on_entry": [
+            "variable.next_aura = query.life_time + 0.8;"
+          ],
           "particle_effects": [
             {
               "effect": "meridian_aura_fx"
@@ -119,7 +134,7 @@
           ],
           "transitions": [
             {
-              "cool": "query.life_time % 0.8 >= 0.06"
+              "cool": "1.0"
             }
           ]
         }
@@ -129,9 +144,12 @@
       "initial_state": "resting",
       "states": {
         "resting": {
+          "on_entry": [
+            "variable.next_gesture = query.life_time + 8.0;"
+          ],
           "transitions": [
             {
-              "gesture": "query.is_alive && query.life_time % 8.0 >= 0.05 && query.life_time % 8.0 < 0.12"
+              "gesture": "query.is_alive && query.life_time >= variable.next_gesture"
             }
           ]
         },
@@ -141,7 +159,7 @@
           ],
           "transitions": [
             {
-              "resting": "query.all_animations_finished"
+              "resting": "query.all_animations_finished || query.state_time >= 2.0"
             }
           ]
         }
@@ -151,9 +169,12 @@
       "initial_state": "resting",
       "states": {
         "resting": {
+          "on_entry": [
+            "variable.next_gesture = query.life_time + 7.0;"
+          ],
           "transitions": [
             {
-              "gesture": "query.is_alive && query.life_time % 7.0 >= 0.05 && query.life_time % 7.0 < 0.12"
+              "gesture": "query.is_alive && query.life_time >= variable.next_gesture"
             }
           ]
         },
@@ -163,7 +184,7 @@
           ],
           "transitions": [
             {
-              "resting": "query.all_animations_finished"
+              "resting": "query.all_animations_finished || query.state_time >= 2.2"
             }
           ]
         }
@@ -173,9 +194,12 @@
       "initial_state": "resting",
       "states": {
         "resting": {
+          "on_entry": [
+            "variable.next_gesture = query.life_time + 9.0;"
+          ],
           "transitions": [
             {
-              "gesture": "query.is_alive && query.life_time % 9.0 >= 0.05 && query.life_time % 9.0 < 0.12"
+              "gesture": "query.is_alive && query.life_time >= variable.next_gesture"
             }
           ]
         },
@@ -185,7 +209,7 @@
           ],
           "transitions": [
             {
-              "resting": "query.all_animations_finished"
+              "resting": "query.all_animations_finished || query.state_time >= 1.7"
             }
           ]
         }

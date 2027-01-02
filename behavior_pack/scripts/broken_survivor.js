@@ -417,6 +417,13 @@ function enterYieldState(survivor, attacker) {
     if (h) h.setCurrentValue(Math.max(2, Math.ceil(h.effectiveMax * 0.08)));
     survivor.clearVelocity();
     fxRing(survivor, 0.05, FX_GOLD, 2.2, 0.8);
+    const yLoc = survivor.location;
+    emit(
+      survivor.dimension,
+      "meridian:sovereign_eclipse_nova",
+      { x: yLoc.x, y: yLoc.y + 2.2, z: yLoc.z },
+      tintMap({ ...FX_GOLD, scale: 3.0, lifetime: 1.3 })
+    );
     survivor.dimension.playSound("item.shield.block", survivor.location, { volume: 1.0, pitch: 0.65 });
   } catch (e) {}
 
@@ -524,6 +531,15 @@ function startDuel(player, survivor) {
   const st = getState(survivor);
   st.yielding = false;
   setMode(survivor, "meridian:set_combat");
+  try {
+    const loc = survivor.location;
+    emit(
+      survivor.dimension,
+      "meridian:sovereign_eclipse_nova",
+      { x: loc.x, y: loc.y + 2.4, z: loc.z },
+      tintMap({ ...FX_AMBER, scale: 2.4, lifetime: 1.0 })
+    );
+  } catch (e) {}
   player.sendMessage("§cThe Broken Survivor§7: \"Then forgive me. Raise your blade.\"");
   try {
     survivor.dimension.playSound("mob.warden.heartbeat", survivor.location, { volume: 1.2, pitch: 0.7 });

@@ -259,7 +259,7 @@ function consumeCosts(container, costs) {
 }
 
 function showTradeResult(player, message, success) {
-  const prefix = success ? "" : "";
+  const prefix = success ? "§a✦ " : "§c✦ ";
   try { player.sendMessage(prefix + message); } catch (e) {}
 }
 

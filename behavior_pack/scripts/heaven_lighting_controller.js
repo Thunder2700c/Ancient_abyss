@@ -27,7 +27,7 @@
 
 import { world, system, EntityComponentTypes } from "@minecraft/server";
 import { SOVEREIGN_ID } from "./sovereign_realm.js";
-import { emit, getVfxQuality } from "./vfx.js";
+import { emit, getVfxQuality, qualityScale, tintMap } from "./vfx.js";
 
 export const HEAVEN_FOG_ID = "meridian:heaven_herobrine_fog";
 export const HEAVEN_FOG_KEY = "meridian_heaven_fog";
@@ -49,6 +49,9 @@ const PARTICLE_AURORA = "meridian:heaven_aurora_ribbon";
 const PARTICLE_SHOCKWAVE = "meridian:heaven_shockwave";
 const PARTICLE_FLARE = "meridian:heaven_flare";
 const PARTICLE_MOTES = "meridian:heaven_motes";
+const PARTICLE_ECLIPSE = "meridian:sovereign_eclipse_nova";
+const ECLIPSE_GOLD = { r: 1.0, g: 0.88, b: 0.5, a: 0.95 };
+const ECLIPSE_PALE = { r: 1.0, g: 0.96, b: 0.82, a: 0.9 };
 
 // Corner beacon coordinates matching ensureSovereignOriginBuilt() in sovereign_realm.js
 const DAIS_PILLARS = [
@@ -229,6 +232,19 @@ function spawnCelestialBurst(dim, x, z, groundY, phase, withSigil = false) {
   } catch (e) {}
 }
 
+// Sovereign Eclipse nova: freshly authored dark-disc eclipse with a rayed, tintable corona.
+function spawnEclipseNova(dim, x, y, z, scale = 3.4, tint = ECLIPSE_GOLD, lifetime = 1.3) {
+  try {
+    const s = scale * qualityScale(getVfxQuality());
+    emit(
+      dim,
+      PARTICLE_ECLIPSE,
+      { x, y: clampY(dim, y), z },
+      tintMap({ ...tint, scale: s, lifetime })
+    );
+  } catch (e) {}
+}
+
 function announcePhaseShift(player, prevPhase, phase, realBoss) {
   if (phase <= prevPhase || phase === 0) return;
   try {
@@ -239,6 +255,7 @@ function announcePhaseShift(player, prevPhase, phase, realBoss) {
     if (phase === 1) {
       player.playSound("block.amethyst_block.chime", { volume: 0.7, pitch: 0.75 });
       emit(dim, PARTICLE_FLARE, { x: pulseAnchor.x, y: clampY(dim, pulseAnchor.y + 2.0), z: pulseAnchor.z });
+      spawnEclipseNova(dim, pulseAnchor.x, pulseAnchor.y + 2.6, pulseAnchor.z, 2.1, ECLIPSE_PALE, 1.0);
       player.onScreenDisplay.setTitle("§e§lTHE SKY DRIFTS", {
         subtitle: "§7The sun begins to turn.",
         fadeInDuration: 12,
@@ -249,6 +266,7 @@ function announcePhaseShift(player, prevPhase, phase, realBoss) {
       player.playSound("ambient.weather.thunder", { volume: 0.9, pitch: 1.25 });
       player.playSound("block.amethyst_block.chime", { volume: 0.85, pitch: 1.15 });
       spawnCelestialBurst(dim, pulseAnchor.x, pulseAnchor.z, gy, phase, true);
+      spawnEclipseNova(dim, pulseAnchor.x, pulseAnchor.y + 2.8, pulseAnchor.z, 3.6, ECLIPSE_GOLD, 1.35);
       emit(dim, PARTICLE_PULSE, pulseLoc);
       emit(dim, PARTICLE_CLOCK, pulseLoc);
       emit(dim, PARTICLE_CLOCK, { x: pulseAnchor.x, y: clampY(dim, pulseAnchor.y + 3.2), z: pulseAnchor.z });
@@ -265,6 +283,8 @@ function announcePhaseShift(player, prevPhase, phase, realBoss) {
       player.playSound("mob.warden.sonic_boom", { volume: 0.8, pitch: 1.6 });
       spawnCelestialBurst(dim, pulseAnchor.x, pulseAnchor.z, gy, phase, true);
       spawnCelestialBurst(dim, pulseAnchor.x, pulseAnchor.z, gy, phase, false);
+      spawnEclipseNova(dim, pulseAnchor.x, pulseAnchor.y + 3.2, pulseAnchor.z, 4.8, ECLIPSE_GOLD, 1.6);
+      spawnEclipseNova(dim, pulseAnchor.x, 26.0, pulseAnchor.z, 9.0, ECLIPSE_PALE, 2.2);
       emit(dim, PARTICLE_PULSE, pulseLoc);
       emit(dim, PARTICLE_CLOCK, pulseLoc);
       emit(dim, PARTICLE_CLOCK, { x: pulseAnchor.x, y: clampY(dim, pulseAnchor.y + 3.4), z: pulseAnchor.z });
@@ -422,6 +442,9 @@ function spawnOverheadClock(dim, phase) {
     }
     if (phase >= 3 && heartbeatCount % 3 === 0) {
       emit(dim, PARTICLE_FLARE, { x: 0.5, y: clampY(dim, 22.3), z: 0.5 });
+    }
+    if (phase >= 3 && heartbeatCount % 48 === 0) {
+      spawnEclipseNova(dim, 0.5, 30.0, 0.5, 10.0, ECLIPSE_GOLD, 2.6);
     }
   } catch (e) {}
 }
@@ -665,6 +688,7 @@ export function initHeavenLightingController() {
         emit(dim, PARTICLE_PULSE, loc);
         emit(dim, PARTICLE_CLOCK, loc);
         spawnCelestialBurst(dim, x, z, gy, 3, true);
+        spawnEclipseNova(dim, x, dead.location.y + 3.0, z, 6.0, ECLIPSE_PALE, 2.0);
         emit(dim, PARTICLE_CLOCK, { x, y: clampY(dim, 20.5), z });
         emit(dim, PARTICLE_NEBULA, { x: 0.5, y: clampY(dim, 22.0), z: 0.5 });
         for (let i = 0; i < 4; i++) {
