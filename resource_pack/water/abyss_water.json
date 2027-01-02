@@ -12,7 +12,23 @@
     "caustics": {
       "enabled": true,
       "frame_length": 0.05,
+      "texture": "textures/caustic/caustics.png",
+      "scale": 0.42,
       "power": 3
+    },
+    "waves": {
+      "enabled": true,
+      "depth": 0.14,
+      "frequency": 0.5,
+      "frequency_scaling": 1.25,
+      "mix": 0.2,
+      "octaves": 8,
+      "pull": 0.34,
+      "sampleWidth": 0.1,
+      "shape": 2.2,
+      "speed": 1.2,
+      "speed_scaling": 1.04,
+      "direction_increment": 28.0
     },
     "biome_water_color_contribution": 0.62
   }

@@ -2,7 +2,16 @@
 
 **The Ancient Abyss** is a large-scale Minecraft Bedrock add-on built around a new endgame dimension. It is designed to turn the Dragon Egg into the beginning of another adventure, with its own world, progression, equipment, creatures, encounters, and secrets.
 
-## Current release — v3.0.0 "Sovereign Eclipse"
+## Current release — v3.1.0 "Sovereign Sky"
+
+**Requirements:** Minecraft Bedrock `1.26.50+` · Vibrant Visuals ON · Beta APIs ON · Upcoming Creator Features OFF · no ray tracing (`capabilities: ["pbr"]`).
+
+- Fixed the Overworld whiteout when crossing from dirt/plains into sandy/desert biomes by recalibrating the global Vibrant Visuals lighting to vanilla's 100-lux scale and pairing it with a bounded ACES color grade (highlights no longer gain above 1.0); the dead, mis-identified global atmosphere override was removed.
+- Integrated Prizma/Realism-style sky and water visuals: realistic sun (`sun_vv.png`), moon phases, clouds, and weather textures, plus animated caustics and wave settings on water.
+- Upgraded Herobrine's Sovereign Realm with calibrated keyframed lighting (104 lux sun, pearlescent gold/violet palette, End flash, keyframed sky intensity), richer multi-stop sky scattering, temperature grading, and volumetric fog with cloud medium and Henyey-Greenstein phase.
+- Leaving the Sovereign Realm now also clears any lingering camera fade.
+
+## Previous release — v3.0.0 "Sovereign Eclipse"
 
 **Requirements:** Minecraft Bedrock `1.26.50+` · Vibrant Visuals ON · Beta APIs ON · Upcoming Creator Features OFF · no ray tracing (`capabilities: ["pbr"]`).
 

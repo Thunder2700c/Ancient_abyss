@@ -11,18 +11,23 @@
     },
     "caustics": {
       "enabled": true,
-      "frame_length": 0.035,
-      "power": 4
+      "frame_length": 0.066,
+      "texture": "textures/caustic/caustics.png",
+      "scale": 0.37,
+      "power": 2
     },
     "waves": {
       "enabled": true,
-      "depth": 0.3,
-      "frequency": 0.04,
+      "depth": 0.22,
+      "frequency": 0.65,
+      "frequency_scaling": 1.2,
+      "mix": 0.3,
+      "octaves": 10,
+      "pull": 0.36,
+      "sampleWidth": 0.12,
+      "shape": 2.6,
       "speed": 1.8,
-      "pull": 0.35,
-      "mix": 0.45,
-      "octaves": 8,
-      "frequency_scaling": 1.9,
+      "speed_scaling": 1.05,
       "direction_increment": 42.0
     },
     "biome_water_color_contribution": 0.55

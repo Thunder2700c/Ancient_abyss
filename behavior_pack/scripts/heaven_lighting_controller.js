@@ -196,6 +196,10 @@ export function clearHeavenFogForPlayer(player) {
   try {
     player.runCommand("fog @s remove " + HEAVEN_FOG_KEY);
   } catch (e) {}
+  // Safety: cancel any lingering timed/held white-gold camera fade when a player leaves the realm.
+  try {
+    player.runCommand("camera @s clear");
+  } catch (e) {}
 }
 
 function syncHeavenFog(player, phase) {

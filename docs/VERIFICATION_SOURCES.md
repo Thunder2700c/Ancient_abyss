@@ -275,3 +275,23 @@ Static verification does not establish successful retail-client runtime behavior
 - `node tools/validate_packs.mjs` -> 0 errors, 0 warnings (348 JSON, 46 scripts, 28 particles).
 - `node --check` on every behavior script -> clean.
 - No in-game runtime test was performed for this pass either.
+
+### v3.1.0 "Sovereign Sky" — Overworld desert whiteout + Prizma/Realism sky integration
+
+**Whiteout diagnosis (static, verified against vanilla 1.26.50.4 and reference packs):**
+- Vanilla `resource_pack/lighting/global.json` at tag `v1.26.50.4` uses sun illuminance 100 lux (`minecraft:default_lighting`), moon 0.4 lux, ambient 0.02 lux. Prizma Visuals 1.3.10 peaks at 90 lux; Realism Enhanced Visuals 1.1.0 peaks at 108 lux. Our previous global override peaked at 109,880 lux, and paired it with ACES plus an un-enabled highlights block whose gain reached 1.16.
+- Vanilla `plains.client_biome.json` binds `minecraft:default_lighting`, `minecraft:default_color_grading`, `minecraft:default_atmospherics`; `desert.client_biome.json` binds `minecraft:desert_lighting`, `minecraft:desert_color_grading` (`generic` tone mapping, 4400 K), `minecraft:desert_atmospherics`. Since 1.21.90 vanilla per-biome files take precedence over global defaults, so a 109,880-lux global default mixed across biome boundaries with 100-lux vanilla per-biome settings and mismatched tone mapping, causing the sandy/desert whiteout.
+- Our old `resource_pack/atmospherics/global.json` declared `minecraft:default_atmosphere` (singular) instead of vanilla's `minecraft:default_atmospherics`, so it never applied; it was removed.
+
+**Changes verified against:**
+- Microsoft Learn Light Sources: `https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/lightingcustomization?view=minecraft-bedrock-stable` — schema for `orbital`, `flash`, `ambient` (0.0–5.0 lux, keyframed since 1.26.0), `sky.intensity` (0.1–1.0, keyframed since 1.26.0), `emissive.desaturation`.
+- Microsoft Learn Color Grading and Tone Mapping: `https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/colorgradingtonemappingcustomization?view=minecraft-bedrock-stable` — `shadows`/`highlights` require `enabled: true`; `shadowsMax` 0.1–1.0; `highlightsMin` 1.0–4.0; gain/contrast/gamma/offset/saturation ranges; `temperature` (`white_balance`/`color_temperature`, 1000–15000 K); tone mapping operators including `aces` and `generic`.
+- Microsoft Learn Biome Customization: `https://learn.microsoft.com/en-us/minecraft/creator/documents/vibrantvisuals/biomecustomization?view=minecraft-bedrock-stable` — per-biome JSON bindings and 1.21.90 precedence rule.
+- `Mojang/bedrock-samples` `v1.26.50.4`: `resource_pack/lighting/global.json`, `lighting/desert_lighting.json`, `atmospherics/atmospherics.json`, `atmospherics/desert_atmospherics.json`, `color_grading/color_grading.json`, `color_grading/desert_color_grading.json`, `biomes/desert.client_biome.json`, `biomes/plains.client_biome.json`, `water/water.json`; JSON schema directories confirmed `client/biome/1.21.130`, `server/biome/1.21.110`, and `client_server/dimension/1.26.50` exist in 1.26.50 (our existing biome/dimension format versions remain valid).
+- Reference packs (user-authorized): Prizma Visuals 1.3.10 (`lighting/`, `fogs/General.json` 1.21.90 cloud medium + `henyey_greenstein_g`, `water/water.json` caustics texture + waves), Realism Enhanced Visuals 1.1.0 (`lighting/global.json` 1.26.0 keyframed orbital offset/sky intensity/flash, `fogs/general_fog.json` 1.21.90 transition fog + cloud medium, `water/water.json`), Project Luna 2.0.0 (`water/*.json` 1.26.0 `sampleWidth`/`shape`/`speed_scaling`; `fogs/*.json` 1.21.90 HG).
+
+**Copied binary assets (unmodified; see `THIRD_PARTY_NOTICES.md`):** Prizma `clouds.png`, `sun.png`, `caustic/caustics.png`; Realism `sun_vv.png`, `moon_phases.png`, `weather.png`.
+
+**Files changed:** `resource_pack/lighting/global.json`, `resource_pack/color_grading/global.json`, `resource_pack/atmospherics/global.json` (deleted), `resource_pack/water/{global,sovereign_water,abyss_water}.json`, `resource_pack/lighting/sovereign_lighting.json`, `resource_pack/atmospherics/sovereign_atmosphere.json`, `resource_pack/color_grading/sovereign_color_grading.json`, `resource_pack/fogs/{sovereign_fog,heaven_herobrine_fog}.json`, `behavior_pack/scripts/heaven_lighting_controller.js` (`clearHeavenFogForPlayer` now issues guarded `camera @s clear`), pack manifests bumped to 3.1.0, `README.md`, `THIRD_PARTY_NOTICES.md`, `development-logs/phase33-desert-whiteout-prizma-sky.md`.
+
+**Static checks:** `node tools/validate_packs.mjs` -> 0 errors / 0 warnings (347 JSON, 46 scripts); `node --check` on every behavior script -> clean. No in-game runtime test was performed.
